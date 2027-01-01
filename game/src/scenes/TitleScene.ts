@@ -107,6 +107,9 @@ const NEAR_SHOWCASE: ShowcaseEntry[] = [
   { name: 'Hafnium Oxide', size: 32, dx: 280, dy: 58, duration: 1400, delay: 180 },
 ];
 
+// How much of the stack the two rows take.
+const SHOWCASE_H = Math.max(...[...FAR_SHOWCASE, ...NEAR_SHOWCASE].map(({ size, dy }) => dy + size * 0.9)) + 12;
+
 // How much closer together the back row stands in the edition on a phone or a tablet, whose
 // full screen button may lie over the corner that its last crystal reaches there.
 const SHOWCASE_BESIDE_BUTTON = () => (fullscreenCorner() ? (CANVAS_W / 2 - fullscreenCorner() - 24) / 360 : 1);
@@ -453,11 +456,11 @@ export class TitleScene extends Phaser.Scene {
     const root = this.add.container(0, 0);
     this.root = root;
 
-    // In the picture of the edition they hang higher, over the country and not before it.
-    const top = edition()?.TITLE_LOOK.crystalsTop;
-    const showcase = top === undefined ? root : this.add.container(0, 0);
-    if (showcase !== root) root.add(showcase);
-    let y = this.drawShowcaseCrystals(showcase, 8, top === undefined ? 1 : SHOWCASE_BESIDE_BUTTON());
+    // In the picture of the edition the crystals hang at one height of the canvas, wherever the
+    // stack comes to stand, so they are drawn at the end.
+    const crystalsTop = edition()?.TITLE_LOOK.crystalsTop;
+    if (crystalsTop === undefined) this.drawShowcaseCrystals(root, 8);
+    let y = 8 + SHOWCASE_H;
 
     const title = this.add
       .text(CANVAS_W / 2, y, capitals('World of Quantum Materials'), {
@@ -543,8 +546,7 @@ export class TitleScene extends Phaser.Scene {
     // off neither end rather than being centered off the bottom of the screen.
     const centered = TITLE_STARS.topReserve + Math.round((CANVAS_H - TITLE_STARS.topReserve - y) / 2);
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
-    // At one height, wherever the texts below leave the stack.
-    if (top !== undefined) showcase.y = top - 8 - root.y;
+    if (crystalsTop !== undefined) this.drawShowcaseCrystals(root, crystalsTop - root.y, SHOWCASE_BESIDE_BUTTON());
   }
 
   // "New Game (erase save)" is destructive and irreversible (localStorage,
@@ -837,11 +839,8 @@ export class TitleScene extends Phaser.Scene {
   // Draws both showcase rows (FAR_SHOWCASE/NEAR_SHOWCASE above) into `root`,
   // each crystal bobbing on its own independent duration/delay so the whole
   // roster reads as alive rather than a single synchronized animation.
-  // Returns the y position just past the showcase, for the caller's running
-  // `y`.
-  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number, closer: number): number {
+  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number, closer = 1) {
     const centerX = CANVAS_W / 2;
-    let maxBottom = topY;
     [...FAR_SHOWCASE, ...NEAR_SHOWCASE].forEach((entry) => {
       const look = findMaterialByName(entry.name) ?? PLAYER_MATERIAL;
       const crystal = makeCrystal(this, entry.size, look.color, look.variant, { seed: look.name });
@@ -858,9 +857,7 @@ export class TitleScene extends Phaser.Scene {
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
-      maxBottom = Math.max(maxBottom, entryY + entry.size * 0.9);
     });
-    return maxBottom + 12;
   }
 
   // Reads the slot again, since this screen may have been open for long and

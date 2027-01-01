@@ -135,20 +135,21 @@ const canvasOf = (width: number, height: number) => {
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   return [canvas, canvas.getContext('2d')!] as const;
 };
-function raysOf({ colors = (x) => x }: Curtain): HTMLCanvasElement[] {
-  return Array.from({ length: SHARES + 1 }, (_, i) => {
-    const [canvas, ctx] = canvasOf(RAY_W, RAY_H);
+// The rays of a curtain on one sheet, from the left end of the sky to the right one.
+function raysOf({ colors = (x) => x }: Curtain): HTMLCanvasElement {
+  const [sheet, ctx] = canvasOf((SHARES + 1) * RAY_W, RAY_H);
+  for (let i = 0; i <= SHARES; i++) {
     const light = ctx.createLinearGradient(0, RAY_H, 0, 0);
     for (const [at, color, a] of rayAt(colors(i / SHARES))) light.addColorStop(at, css(color, a));
     ctx.fillStyle = light;
-    ctx.fillRect(0, 0, RAY_W, RAY_H);
-    ctx.globalCompositeOperation = 'destination-in';
-    const soft = ctx.createLinearGradient(0, 0, RAY_W, 0);
-    for (const [at, a] of [[0, 0], [0.25, 0.5], [0.5, 1], [0.75, 0.5], [1, 0]]) soft.addColorStop(at, css(0, a));
-    ctx.fillStyle = soft;
-    ctx.fillRect(0, 0, RAY_W, RAY_H);
-    return canvas;
-  });
+    ctx.fillRect(i * RAY_W, 0, RAY_W, RAY_H);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  const soft = ctx.createLinearGradient(0, 0, sheet.width, 0);
+  for (let i = 0; i <= SHARES; i++) for (const [at, a] of [[0, 0], [0.25, 0.5], [0.5, 1], [0.75, 0.5], [1, 0]]) soft.addColorStop((i + at) / (SHARES + 1), css(0, a));
+  ctx.fillStyle = soft;
+  ctx.fillRect(0, 0, sheet.width, RAY_H);
+  return sheet;
 }
 function footAt(points: Curtain['foot'], x: number): number {
   const i = Math.min(points.length - 2, Math.max(1, points.findIndex(([at]) => at > x) - 1));
@@ -184,7 +185,7 @@ function paintCurtain(ctx: CanvasRenderingContext2D, curtain: Curtain) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, Math.max(0, 0.3 * light * fold * (0.25 + 1.5 * bright) * run ** 0.55));
     ctx.transform(1, 0, -0.34 * (x / CANVAS_W - 0.5), 1, x, y);
-    ctx.drawImage(rays[Math.round(SHARES * Math.min(1, Math.max(0, x / CANVAS_W)))], -RAY_W / 2, -up, RAY_W, up);
+    ctx.drawImage(rays, RAY_W * Math.round(SHARES * Math.min(1, Math.max(0, x / CANVAS_W))), 0, RAY_W, RAY_H, -RAY_W / 2, -up, RAY_W, up);
     ctx.restore();
   }
 }
@@ -340,7 +341,7 @@ export function paintTitleLine(scene: Phaser.Scene, y: number): { line: Phaser.G
       ctx.globalAlpha = light;
       ctx.drawImage(layer, 0, 0, w, h);
     }
-  }, { k });
+  }, { onGpu: true, k });
   return { line: line.setPosition((CANVAS_W - w) / 2, y - LINE_ROOM).setName(text), height: LINE_UP + LINE_DOWN };
 }
 // A spark of the map here would flicker beside the line, which stands a little higher with a

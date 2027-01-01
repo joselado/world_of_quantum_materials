@@ -7475,7 +7475,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         // Each crystal knows how far it goes up and down once it has begun to.
         const afloat = await until(() => {
           const title = window.__game.scene.getScene('Title');
-          return title.root.list.find((o) => o.type === 'Container').list.every((o) => title.tweens.getTweensOf(o).some((t) => t.data.some((d) => d.key === 'y' && d.start)));
+          return title.root.list.filter((o) => o.type === 'Container').every((o) => title.tweens.getTweensOf(o).some((t) => t.data.some((d) => d.key === 'y' && d.start)));
         }, null, 15000);
         if (!afloat) return `${where}: the crystals never floated`;
         const got = await page.evaluate(async () => {
@@ -7484,14 +7484,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
           ctx.fill(qumatuomiOutline(1));
           const land = Math.floor(ctx.getImageData(0, 0, w, h).data.findIndex((v, i) => i % 4 === 3 && v > 127) / 4 / w);
           const title = window.__game.scene.getScene('Title');
-          const row = title.root.list.find((o) => o.type === 'Container');
           const canvas = window.__game.canvas.getBoundingClientRect();
           const k = canvas.width / 854;
           const button = document.getElementById('fullscreen')?.getBoundingClientRect();
-          const bodies = row.list.map((o, i) => {
+          const bodies = title.root.list.filter((o) => o.type === 'Container').map((o, i) => {
             const reach = 1.25 * (i < 9 ? 15 : 32);
             const bob = title.tweens.getTweensOf(o).flatMap((t) => t.data.filter((d) => d.key === 'y').flatMap((d) => [d.start, d.end]));
-            const up = title.root.y + row.y;
+            const up = title.root.y;
             return { left: o.x - reach, right: o.x + reach, top: up + Math.min(o.y, ...bob) - reach, bottom: up + Math.max(o.y, ...bob) + reach };
           });
           return {
