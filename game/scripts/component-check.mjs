@@ -3940,6 +3940,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
     await tapKey('Space');
     for (let i = 0; i < 3 && (await thrown()).length < 2; i++) await tapKey('Space');
     expect('the attack after its question', await until(() => window.__game.scene.getScene('Battle')['turnLock'] || window.__thrown.length > 1, null, 4000), await thrown());
+    // The scene is the same object in the tests after this one.
+    await page.evaluate(() => delete window.__game.scene.getScene('Battle')['playerAttack']);
 
     const desk = page;
     await wirePage();
