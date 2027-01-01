@@ -792,7 +792,13 @@ so `music: every Modern score` asks for all twenty. It then plays the largest,
 waits for its samples to come from the workers, and listens that something
 sounds. At last it leaves a world for a battle and comes back: the world's music
 has to fade under the battle's opening, neither cut off nor still there later, and
-to go on afterwards from a section and not from its first bar.
+to go on afterwards from a section and not from its first bar, in the frame it is asked for.
+
+**The click test listens for faults in the Modern mix.** `music: no click in the Modern music`
+renders three scores without their drums, whose strokes begin as abruptly as a fault does, and
+looks for a sample that stands far from the curve through its neighbours. It plants a click of its
+own first and has to find it. It also counts the sources a second of a battle starts, which is the
+load the audio thread carries.
 
 **The sound test renders every cue offline.** `sound: the interface and its volumes`
 fails when a cue is silent or clips, when a button, a pickup, a victory or a defeat asks for

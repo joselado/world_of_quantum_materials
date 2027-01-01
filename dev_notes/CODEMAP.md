@@ -960,41 +960,59 @@ game/src/
     instruments.ts              INSTRUMENTS: every sample the Modern scores play, synthesized
                                   in plain arithmetic (no Web Audio, so it runs in a worker).
                                   An instrument is sampled every few semitones (zoneOf).
-    instrumentWorker.ts,        Makes the samples off the main thread, up to three workers at
-    sampleBank.ts                 once, and on the main thread one to a task where a browser
-                                  refuses the workers. The worker is inlined into the bundle
+    mixer.ts                    Mixer: plays a Modern score in plain arithmetic into three stereo
+                                  stems (dry, to the hall, to the echo), chunk after chunk and round
+                                  its loop. Envelopes, vibrato, lowpass, drive and panning of every
+                                  voice are computed here as the Web Audio nodes would. Pure, like
+                                  instruments.ts. A new setting of a VoiceConfig is played here.
+    instrumentWorker.ts,        The workers of the Modern music, one script: up to three make the
+    sampleBank.ts                 samples and one more holds them and mixes (the main thread does
+                                  both, one zone or chunk to a task, where a browser refuses the
+                                  workers). sampleBank.open() gives a StemStream: ask() for a chunk (made into
+                                  AudioBuffers as it arrives, not in the frame a battle begins in),
+                                  pour() them where they go. The worker is inlined into the bundle
                                   (`?worker&inline`), so the single-file build has it too.
     music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
                                   styles are keyed `overworld:${world}`/`battle:${world}`, and
                                   setStyle(MusicStyle) picks one + restarts the current track,
                                   makeBattleScore() generates worlds 2-10's battle themes
                                   (classic world 1 is hand-written), duck() for attack beats.
-                                  play() hands notes to the audio graph SCHEDULE_AHEAD_S ahead
-                                  of the audio clock, topped up every SCHEDULE_TICK_MS, never a
-                                  whole loop at once: a scheduled note is live nodes on the
-                                  audio thread until it has sounded, and a battle loop in one
-                                  go is about two thousand of them. scheduleTrack takes the
+                                  play() hands music to the audio graph a little ahead of the audio
+                                  clock, topped up every SCHEDULE_TICK_MS. Classic notes go
+                                  SCHEDULE_AHEAD_S ahead, never a whole loop at once: a scheduled
+                                  note is live nodes on the audio thread until it has sounded, and
+                                  a battle loop in one go is about two thousand of them. The Modern
+                                  stems go MODERN_AHEAD_S ahead in buffers of CHUNK_S, each begun on
+                                  the frame the one before it ended on, so the audio thread carries
+                                  a few sources, the hall and the echo whatever the score. Do not
+                                  play Modern notes as live nodes: a battle then holds over a hundred
+                                  sources, a fifth of a laptop's core and more than a phone's audio
+                                  thread has, and an envelope whose first event falls a hair after
+                                  the frame its source begins in lets one sample through at full
+                                  gain, which is a click. scheduleTrack takes the
                                   window of start times to schedule, and a note's time is the
                                   same running sum whichever window it falls in.
                                   renderScore(which, style, seconds) renders a score offline
                                   into an AudioBuffer through the same master bus, ambience
-                                  bus and schedulers play() uses (the OfflineAudioContext is
-                                  suspended every two seconds to be handed the next notes,
+                                  bus, stems and schedulers play() uses (the OfflineAudioContext is
+                                  suspended every two seconds to be handed the next slice,
                                   since play()'s lookahead timer cannot drive one), for
                                   captures outside the game loop (the promotional video,
                                   PROMO_VIDEO_BUILD_TASK.md);
                                   the live engine's context and timers are not involved.
-                                  play() opens a Session (classicSession/modernSession: the
-                                  graph of one track, its schedule() and its end()), and
-                                  begin() crossfades to it and loops it. A Classic score is
+                                  openClassic()/openModern() build a Session (the graph of one
+                                  track and its end()) with a Feed that hands over what sounds
+                                  up to a time, and begin() crossfades to it and keeps it fed. A Classic score is
                                   replaced in 0.15 s; a Modern one recedes under the next
                                   (MODERN_TO_BATTLE, MODERN_TO_WORLD), each track having a gain
                                   that brings it in, one that takes it out and the one duck()
-                                  dips. entersAt() lets a world's Modern score go on after a
-                                  battle from the section it was nearest to. A Modern score whose
+                                  dips. leaves() notes where a world's Modern score goes on after a
+                                  battle, the section it was nearest to. A Modern score whose
                                   samples are not ready lets the track before it play on until
                                   they are; prepare() then has the samples of the world's
-                                  battle and of the Lab made ahead, and lets go of the rest.
+                                  battle and of the Lab made ahead and the first MODERN_AHEAD_S of
+                                  each mixed (`openings`), so that they begin in the frame they are
+                                  asked for, and lets go of the rest.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the

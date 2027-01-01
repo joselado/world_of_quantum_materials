@@ -1,41 +1,95 @@
-// Where the Modern soundtrack's samples live once they have been synthesized
-// (instruments.ts), and how they get there without the game feeling it: a few
-// workers compute them, so no frame waits for one. A zone is made the first
-// time a score needs it and kept, since the scores share their orchestra.
-import { INSTRUMENTS, zoneOf } from './instruments';
+// The Modern orchestra behind the scenes, and how it plays without the game feeling
+// it. A few workers synthesize the samples (instruments.ts), one more holds them and
+// mixes the scores from them (mixer.ts), and what comes back here is sound that is
+// ready to be played. A zone is made the first time a score needs it and kept, since
+// the scores share their orchestra.
+import type { ModernScore } from './arranger';
+import { INSTRUMENTS } from './instruments';
 import type { InstrumentId, Zone } from './instruments';
+import type { Answer, Order } from './instrumentWorker';
 import InstrumentWorker from './instrumentWorker?worker&inline';
-
-export interface Sample {
-  buffer: AudioBuffer;
-  loop: boolean;
-  zone: number; // the pitch it was made at
-}
+import { Mixer, STEMS } from './mixer';
+import type { Stems } from './mixer';
 
 export interface ZoneRequest {
   inst: InstrumentId;
   zone: number;
 }
 
+// A chunk of a score, a stereo buffer for each of STEMS.
+export type Chunk = AudioBuffer[];
+
 const keyOf = (inst: InstrumentId, zone: number) => `${inst}:${zone}`;
 
-class SampleBank {
-  private samples = new Map<string, Sample>();
-  private pending = new Map<string, { promise: Promise<void>; done: () => void; request: ZoneRequest }>();
-  private workers: Worker[] | null = null;
-  private next = 0;
-  // Set where the browser refuses the workers. The zones are then made here,
-  // one to a task, so the page still draws between them.
-  private onThisThread = false;
-  private queue: ZoneRequest[] = [];
+// One score being mixed, from the beat it was opened at and round its loop. It is
+// asked for in chunks and pours them out in the order asked. What has come before
+// there is somebody to pour it to is kept, so a score can be opened ahead. A chunk is
+// made into buffers as it comes, and not in the frame a score begins in.
+export class StemStream {
+  asked = 0; // frames
+  private there: Chunk[] = [];
+  private sink: ((chunk: Chunk) => void) | null = null;
+  private arrived = () => {};
+  // Resolves with the first chunk.
+  readonly begun = new Promise<void>((resolve) => (this.arrived = resolve));
 
-  // The sample a note plays, or undefined while it is still being made.
-  get(inst: InstrumentId, midi: number): Sample | undefined {
-    return this.samples.get(keyOf(inst, zoneOf(inst, midi)));
+  constructor(
+    private order: (order: Order) => void,
+    private id: number,
+    score: ModernScore,
+    readonly rate: number,
+    fromBeat: number
+  ) {
+    order({ do: 'open', id, score, rate, fromBeat });
   }
 
+  // Whether it can begin now.
+  get ready(): boolean {
+    return this.there.length > 0;
+  }
+
+  ask(frames: number) {
+    this.asked += frames;
+    this.order({ do: 'read', id: this.id, frames });
+  }
+
+  receive(stems: Stems) {
+    const chunk = STEMS.map((_, i) => {
+      const buffer = new AudioBuffer({ length: stems[0].length, numberOfChannels: 2, sampleRate: this.rate });
+      buffer.copyToChannel(stems[2 * i], 0);
+      buffer.copyToChannel(stems[2 * i + 1], 1);
+      return buffer;
+    });
+    if (this.sink) this.sink(chunk);
+    else this.there.push(chunk);
+    this.arrived();
+  }
+
+  pour(sink: (chunk: Chunk) => void) {
+    this.sink = sink;
+    for (const chunk of this.there.splice(0)) sink(chunk);
+  }
+
+  close() {
+    this.order({ do: 'close', id: this.id });
+  }
+}
+
+class SampleBank {
+  private made = new Set<string>();
+  private pending = new Map<string, { promise: Promise<void>; done: () => void; request: ZoneRequest }>();
+  private makers: Worker[] | null = null;
+  private mixer: Worker | null = null;
+  private next = 0;
+  private streams = new Map<number, StemStream>();
+  private streamId = 0;
+  // Set where the browser refuses the workers. The zones are then made here,
+  // one to a task, so the page still draws between them, and so are the chunks.
+  private here: Mixer | null = null;
+  private queue: ZoneRequest[] = [];
+
   has(requests: ZoneRequest[]): boolean {
-    return requests.every(({ inst, zone }) => this.samples.has(keyOf(inst, zone)));
+    return requests.every(({ inst, zone }) => this.made.has(keyOf(inst, zone)));
   }
 
   // Resolves when every zone asked for can be played.
@@ -48,12 +102,34 @@ class SampleBank {
   // A note already sounding keeps its own hold on its sample.
   keepOnly(requests: ZoneRequest[]) {
     const wanted = new Set(requests.map(({ inst, zone }) => keyOf(inst, zone)));
-    for (const key of this.samples.keys()) if (!wanted.has(key)) this.samples.delete(key);
+    const keys = [...this.made].filter((key) => !wanted.has(key));
+    for (const key of keys) this.made.delete(key);
+    if (keys.length) this.order({ do: 'drop', keys });
   }
+
+  // The stems of a score whose samples are there.
+  open(score: ModernScore, rate: number, fromBeat: number): StemStream {
+    const id = ++this.streamId;
+    const stream = new StemStream(this.order, id, score, rate, fromBeat);
+    this.streams.set(id, stream);
+    return stream;
+  }
+
+  // Hands an order to the one that mixes.
+  private order = (order: Order, transfer: Transferable[] = []) => {
+    if (order.do === 'close') this.streams.delete(order.id);
+    const { here } = this;
+    if (!here) this.mixer!.postMessage(order, transfer);
+    else if (order.do === 'keep') here.keep(order.key, order.made);
+    else if (order.do === 'drop') here.drop(order.keys);
+    else if (order.do === 'open') here.open(order.id, order.score, order.rate, order.fromBeat);
+    else if (order.do === 'close') here.close(order.id);
+    else if (order.do === 'read') window.setTimeout(() => this.streams.get(order.id)?.receive(here.read(order.id, order.frames)), 0);
+  };
 
   private make(request: ZoneRequest): Promise<void> {
     const key = keyOf(request.inst, request.zone);
-    if (this.samples.has(key)) return Promise.resolve();
+    if (this.made.has(key)) return Promise.resolve();
     const known = this.pending.get(key);
     if (known) return known.promise;
     let done = () => {};
@@ -64,34 +140,43 @@ class SampleBank {
   }
 
   private send(request: ZoneRequest) {
-    if (!this.workers && !this.onThisThread) this.hire();
-    if (this.onThisThread) {
+    if (!this.makers && !this.here) this.hire();
+    if (this.here) {
       this.queue.push(request);
       if (this.queue.length === 1) window.setTimeout(this.makeHere, 0);
       return;
     }
-    this.workers![this.next++ % this.workers!.length].postMessage(request);
+    const order: Order = { do: 'make', ...request };
+    this.makers![this.next++ % this.makers!.length].postMessage(order);
   }
 
   private hire() {
     try {
       const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
-      this.workers = Array.from({ length: count }, () => {
+      const workers = Array.from({ length: count + 1 }, () => {
         const worker = new InstrumentWorker();
-        worker.onmessage = ({ data }: MessageEvent<ZoneRequest & { made: Zone }>) => this.keep(data.inst, data.zone, data.made);
+        worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+          if ('made' in data) this.keep(data.inst, data.zone, data.made);
+          else this.streams.get(data.id)?.receive(data.stems);
+        };
         worker.onerror = () => this.fallBack();
         return worker;
       });
+      this.mixer = workers.pop()!;
+      this.makers = workers;
     } catch (e) {
       this.fallBack();
     }
   }
 
+  // A browser that refuses the workers refuses them before the first zone is
+  // made, and no score is opened until all of its zones are.
   private fallBack() {
-    if (this.onThisThread) return;
-    this.onThisThread = true;
-    this.workers?.forEach((worker) => worker.terminate());
-    this.workers = null;
+    if (this.here) return;
+    this.here = new Mixer();
+    this.makers?.forEach((worker) => worker.terminate());
+    this.mixer?.terminate();
+    this.makers = this.mixer = null;
     this.queue = [...this.pending.values()].map(({ request }) => request);
     window.setTimeout(this.makeHere, 0);
   }
@@ -106,10 +191,9 @@ class SampleBank {
 
   private keep(inst: InstrumentId, zone: number, made: Zone) {
     const key = keyOf(inst, zone);
-    if (!this.samples.has(key)) {
-      const buffer = new AudioBuffer({ length: made.channels[0].length, numberOfChannels: made.channels.length, sampleRate: made.sampleRate });
-      made.channels.forEach((channel, i) => buffer.copyToChannel(channel, i));
-      this.samples.set(key, { buffer, loop: INSTRUMENTS[inst].loop, zone });
+    if (!this.made.has(key)) {
+      this.made.add(key);
+      this.order({ do: 'keep', key, made }, made.channels.map((c) => c.buffer));
     }
     this.pending.get(key)?.done();
     this.pending.delete(key);
