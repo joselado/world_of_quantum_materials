@@ -336,7 +336,7 @@ async function ultraquantumShots(browser, write) {
   await shoot('uq-offers');
 
   // The Ultralab, a few steps behind its door, with three of the ten calm.
-  const told = ['gift', 'lab', 'chamber', 'before', 'stage2', 'stage3', ...TEN.map((w) => `origin${w}`)];
+  const told = ['gift', 'lab', 'chamber', 'stage2', 'stage3', ...TEN.map((w) => `origin${w}`)];
   const atTheEnd = { walking: true, epoch: 3, unlocked: 3, opened: TEN, passed: TEN, told };
   await begin(6001, { ...atTheEnd, fallen: [1, 2, 3] });
   await page.evaluate(async () => (await import('/src/ultraquantum/lab.ts')).openLastLab(window.__game.scene.getScenes(true)[0]));

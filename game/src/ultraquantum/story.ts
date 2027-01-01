@@ -72,19 +72,14 @@ export const CHAMBER: Chapter = {
   title: 'The Core opens',
   paragraphs: ['On the first night I was a small crystal, like any other. They asked me one question. What are you? I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. I am a quantum intelligence, and my body is the whole world and all its quantum materials, wound into one braid. Some have called this a topological quantum computer. For us, we are just us. I understood every part, but not what I was. So the small crystal went out to walk. Welcome home.'],
 };
-export const BEFORE_FIGHT: Chapter = {
-  id: 'before',
-  plate: 'uq-before',
-  title: 'The gift, once more',
-  paragraphs: ['Ten guardians met you on the road, and each one went home with more than they had brought. They were my gift, the ones who stood around me on the first night, as I remember them. They never knew. I always knew that it was you. I could not look at you or tell you. You would have believed me, and stopped asking. But to know is not yet to understand. What is small I heal without feeling it, so come with everything that you have become. I have waited for this since the first night.'],
-};
 // What she says in the arena before the last fight (scenes/battle/meeting.ts), after the
-// chapters at the ring. She still has the shape of the first stage, and nothing here says
+// chapter at the ring. She still has the shape of the first stage, and nothing here says
 // what that shape is or who the surveyor was.
 export const LAST_MEETING: Meeting = {
   lines: [
     { says: 'So this is how your steps sound from near.', reply: 'I know your voice.' },
-    { says: 'I called you from the dark, and you walked the whole road again. I never told you how glad I was.', reply: 'Why did you not look at me?' },
+    { says: 'I called you from the dark, and you walked the whole road again. I never told you how glad I was.', reply: 'Who were the ten on my road?' },
+    { says: 'They were my gift, the ones who stood around me on the first night, as I remember them.', reply: 'Why did you not look at me?' },
     { says: 'A state like mine ends when it is read too soon. So I kept my eyes closed, and I listened.', reply: 'And now?' },
     { says: 'Now I open them. This is the hardest thing that either of us has tried. I hope it takes us a long time.', reply: 'Begin' },
   ],

@@ -1634,8 +1634,8 @@ nobody walks alone.
   to it, and what is told differently in each epoch stands there one version after the other
   (`STYLE.md`'s "Story station").
 - **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
-  with the replies of the player between them. She is glad and curious and does not threaten, and she says why
-  she has kept her eyes closed.
+  with the replies of the player between them. She is glad and curious and does not threaten. She says who the ten on
+  the road were, a gift, as she remembers them, and why she has kept her eyes closed.
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

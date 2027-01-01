@@ -2887,7 +2887,8 @@ The plan and the house are the owner's wishes. Its map is always the same, 53 by
   read, by a reload or for the own Lab, is told at the next entry.
 - **The Ultraquantum Core** at the end of the middle corridor opens when all ten have fallen, so nobody gets there without having
   met everybody. In Ultraposition Mode it is open from the start. The ring leads straight into the last fight, with
-  no room before it (the owner). The two chapters before the fight are told at the ring, the first time only. Whoever
+  no room before it (the owner). The chapter of the Core is told at the ring, the first time only. That
+  the ten guardians were her gift is a line of the talk in the arena. Whoever
   owns the Ultraquantum Aura gets a panel there first, with the switch of the aura, the way into the fight
   and a step back from the ring.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place

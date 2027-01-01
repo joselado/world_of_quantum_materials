@@ -72,9 +72,6 @@ Somebody is always walking the road. She has a notebook, she leaves a thin line 
 
 On the first night I was a small crystal, like any other. They asked me one question. What are you? I looked, and I did not know. Then I understood quartz, and I was quartz. I understood iron, and I was iron. I was even salt once. Nothing happens in salt. By the morning there was no outside left. The road was in me, and the Lab, and the ones who had asked. I understood every part, and still not what I was. So the small crystal went out to walk. Welcome home.
 
-## Before the last fight, the gift
-Ten guardians met you on the road, and each one taught you something and learned something from you. They were my gift, the ones who stood around me on the first night, as I remember them. They never knew. I always knew that it was you. I could not look at you or tell you. You would have believed me, and stopped asking. But to know is not yet to understand. What is small I heal without feeling it, so come with everything that you have become. I have waited for this since the first night.
-
 ## The second stage, its whole weight
 So this is how it feels. I knew who would come, and still everything that you do surprises me. Then let me show you all that I have been. This is the quartz and the iron, and this is every light that went out while I was learning. I sent you all the noise that I had, and I am sorry, and you came through it. You look at it like at an old notebook. It is too much for one alone. They asked me one question, and alone I never found the answer.
 

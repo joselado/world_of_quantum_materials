@@ -5,7 +5,7 @@ import { composed, say, tr, withoutArticle } from '../i18n';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
 import { progressOf } from './progress';
 import { RECIPES } from './recipes';
-import { ANSWER, BEFORE_FIGHT, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
+import { ANSWER, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
 import type { QuantumEpoch } from './rules';
 import { ultraworldName } from './worldNames';
 
@@ -96,7 +96,6 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
       chapter(CHAMBER, withoutArticle('The Ultraquantum Core')),
     ]),
     ...part(23, [
-      chapter(BEFORE_FIGHT, withoutArticle('The Gift Again')),
       chapter(SECOND_STAGE, tr('Its Weight')),
       // One screen of the last fight, and two pages here, so that every page is
       // about as long as the others.

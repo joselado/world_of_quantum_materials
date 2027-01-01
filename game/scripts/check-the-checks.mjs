@@ -2767,6 +2767,22 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'two panels stand at the ring before the last fight',
+    because: /the ring never led into the last fight/,
+    file: 'src/ultraquantum/lab.ts',
+    find: '? [] : [CHAMBER]',
+    put: '? [] : [CHAMBER, CHAMBER]',
+    seenBy: '^edition: the land of the last Lab',
+  },
+  {
+    name: 'nobody says who the ten on the road were',
+    because: /the first time: /,
+    file: 'src/ultraquantum/story.ts',
+    find: "    { says: 'They were my gift, the ones who stood around me on the first night, as I remember them.', reply: 'Why did you not look at me?' },\n",
+    put: '',
+    seenBy: '^edition: the talk before',
+  },
+  {
     name: 'the third stage of the last fight is explained at once',
     because: /how long she stands alone|no menu and no turn meanwhile/,
     file: 'src/ultraquantum/battle.ts',

@@ -7222,10 +7222,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const offer = await page.evaluate(() => window.__game.scene.getScene('Overworld').gateAtPlayer());
       expect('the ring is offered', offer === 'forward', offer);
       await stand(gate.x, gate.y);
-      for (const part of ['chapter', 'chapter']) {
-        const on = await clickText(['Onward']);
-        if (!on.clicked) return { pass: false, detail: `a ${part} at the ring: ${why(on)}` };
-      }
+      // One chapter stands at the ring, the one of the Core.
+      const on = await clickText(['Onward']);
+      if (!on.clicked) return { pass: false, detail: `the chapter at the ring: ${why(on)}` };
       if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the ring never led into the last fight' };
       await page.evaluate(() => window.__game.scene.getScene('Battle').endBattle(false));
       if (!(await dismissBattleSummary())) return { pass: false, detail: 'the last fight never led back' };
@@ -7298,7 +7297,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         r.set('ultraquantum', {
           ...r.get('ultraquantum'), epoch: 3, coherence: 60, meter: 300, opened: ten, passed: ten, fallen: ten, walking: true, upgraded: ['tunnelStrike', 'higgsOscillation'],
-          told: ['lab', 'chamber', 'before', 'stage2', 'stage3', ...ten.map((world) => `origin${world}`)],
+          told: ['lab', 'chamber', 'stage2', 'stage3', ...ten.map((world) => `origin${world}`)],
         });
         openLastLab(window.__game.scene.getScene('Title'));
       });
@@ -8103,7 +8102,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await settle(4);
       };
       const problems = [];
-      for (const [what, lines] of [['the first time', 4], ['the second time', 1], ['without stories', 0]]) {
+      for (const [what, lines] of [['the first time', 5], ['the second time', 1], ['without stories', 0]]) {
         await toTitle();
         await enter(lines > 0, what === 'the first time');
         if (!(await waitScene('Battle'))) return { pass: false, detail: `${what}: the fight never opened` };
