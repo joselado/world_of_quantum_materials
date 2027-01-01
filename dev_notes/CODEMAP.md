@@ -4808,8 +4808,8 @@ guardian panels above.
   (`playMeeting`). BattleScene gets the lines as `BattleInitData.meeting`, holds `turnLock` (taken before `uq.begin`, so the first
   note of the edition waits for the end of the talk) and the score meanwhile, and keeps in
   `endMeeting` what ends it at once, which the check scripts call too. The original game has the lines in `data/story.ts` and the edition in
-  `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, so
-  The Adapted says everything once each time that the game is opened.
+  `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, and another
+  mode or a new run removes it (`TitleScene`), so The Adapted says everything once for each run each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
   (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s

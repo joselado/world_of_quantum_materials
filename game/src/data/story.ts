@@ -167,7 +167,7 @@ export const ADAPTED_MEETING: Meeting = {
     { says: 'That is the one thing I do not have yet. Come closer. Teach me the rest.', reply: 'Battle!' },
   ],
 };
-// The same, when it was already met since the game was opened.
+// The same, when it was already met in this run since the game was opened.
 export const ADAPTED_AGAIN: Meeting = {
   lines: [{ says: 'You again. I know our last fight by heart. Show me something that was not in it.', reply: 'Battle!' }],
 };

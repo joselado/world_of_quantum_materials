@@ -2574,6 +2574,14 @@ const FAULTS = [
     seenBy: '^battle: the talk before The Adapted',
   },
   {
+    name: 'a new run is greeted as the one before it',
+    because: /is greeted as one that it has met/,
+    file: 'src/scenes/TitleScene.ts',
+    find: "        registry.remove('adaptedMet');\n        close();",
+    put: '        close();',
+    seenBy: '^battle: the talk before The Adapted',
+  },
+  {
     name: 'lint: a tip names a key to a finger',
     because: /TUTORIAL_TIP_FINGER.goal.brief names 'Space'/,
     file: 'src/data/tutorial.ts',

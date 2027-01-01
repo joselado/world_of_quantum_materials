@@ -7345,7 +7345,30 @@ async function runSuite(url, { list = false, names = null } = {}) {
       problems.push(...(await hearTalk(lines, leave)).map((p) => `${what}: ${p}`));
       if (problems.length) break;
     }
-    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'it speaks in the arena, in full once, and the fight grows out of it' };
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    // Another run hears it in full: one of another mode, and one that begins anew.
+    for (const [what, presses] of [['another mode', ['Superposition Mode']], ['a run that begins anew', ['New Game (erase save)', 'Erase']]]) {
+      await jumpToScene('Title');
+      if (!(await waitScene('Title'))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const kept = await page.evaluate(() => {
+        const { registry } = window.__game;
+        window.__game.scene.getScene('Title')['loadIntoRegistry'](false);
+        registry.set('adaptedMet', true);
+        window.__game.scene.getScene('Title')['loadIntoRegistry'](false);
+        window.__game.scene.getScene('Title').scene.restart();
+        return registry.get('adaptedMet') === true;
+      });
+      if (!kept) return { pass: false, detail: 'the same run forgets that it met it' };
+      await settle(6);
+      for (const label of presses) {
+        const press = await clickText([label]);
+        if (!press.clicked) return { pass: false, detail: `${what}: ${why(press)}` };
+        await settle(20);
+      }
+      if (await page.evaluate(() => window.__game.registry.get('adaptedMet'))) return { pass: false, detail: `${what} is greeted as one that it has met` };
+    }
+    return { pass: true, detail: 'it speaks in the arena, in full once in a run, and the fight grows out of it' };
   }
 
   // The Quantum Intelligence, on the way from the ring, and none with Story Screens off.
