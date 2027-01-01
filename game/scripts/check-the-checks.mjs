@@ -102,6 +102,23 @@ const FAULTS = [
     seenBy: '^land: nothing on it',
   },
   {
+    name: 'the pillars of the canyon lie over each other another way in the next size of the land',
+    because: /world 7: \d+ pixels change at once/,
+    file: 'src/scenes/overworld/terrain/landRows.ts',
+    find: 'ink.order = orderAt(gy, Layer.Land) + step;',
+    put: 'ink.order = orderAt(gy, Layer.Land) + (size ? step : 7 - step);',
+    also: [{ file: 'src/scenes/overworld/terrain/landRows.ts', find: '(size === 0 && isOpen(view, gy) ? 1 : size)', put: 'size' }],
+    seenBy: '^land: nothing on it',
+  },
+  {
+    name: 'the bank of the road takes another air in the far country',
+    because: /world [23]: \d+ pixels change at once/,
+    file: 'src/scenes/overworld/terrain/farGround.ts',
+    find: '[drop, Look.Bank]',
+    put: '[drop, Look.Object]',
+    seenBy: '^land: nothing on it',
+  },
+  {
     name: 'one is asked to talk with the currents of Noether',
     because: /names more than the person/,
     file: 'src/scenes/OverworldScene.ts',

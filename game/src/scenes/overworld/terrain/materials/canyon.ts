@@ -64,10 +64,11 @@ export interface RockInk {
   // How much of the strata there is, 0 to 1. Far off the rock is a rim and a foot in the
   // mean of their colours, and they come out of it on the way there.
   strata: number;
-  // Whether all of them are there to stay, so that they are the rock and no layer over it.
+  // Whether they are the rock itself and no layer over it.
   whole: boolean;
-  // Whether what is drawn now is the strata, for a card that brings them in by itself.
-  onStrata: boolean;
+  // The light on the strata while they are drawn, for a card that brings them out of their
+  // mean by itself (`strataMean`), and null for everything else.
+  onStrata: number | null;
   // A triangle. A face of the way's own rock has the direction it looks in.
   tri(a: RockPoint, b: RockPoint, c: RockPoint, color: number, facing: EdgeFace | null): void;
 }
@@ -107,6 +108,24 @@ function strataAt(light: number, { haze, air }: RockInk): number[] {
   return c;
 }
 
+// The mean of all but the last in no light and in all of it, each as red, green and blue from
+// 0 to 1. Every one of the colours goes straight from the one to the other, and so does
+// their mean.
+export function strataMean(): [number[], number[]] {
+  const parts = (c: number) => [16, 8, 0].map((at) => ((c >> at) & 255) / 255);
+  const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
+  const [dark, lit] = [parts(DARK), parts(LIT)];
+  const of = (l: number) => {
+    let [mean, from] = [[0, 0, 0], 0];
+    for (const [to, tint, share] of STRATA.slice(0, RIM + 1)) {
+      mean = mix(mean, mix(mix(dark, lit, l), mix(parts(tint), dark, 1 - l * 0.8), share), (to - from) / to);
+      from = to;
+    }
+    return mean;
+  };
+  return [of(0), of(1)];
+}
+
 const DEPTH = 2.6;
 // Solid down to where the haze begins.
 const clear = (t: number) => (t < 0.49 ? 1 : (1 - t) * 1.9);
@@ -126,14 +145,14 @@ function face(ink: RockInk, a: ContourPoint, b: ContourPoint, light: number, fro
   if (!ink.whole) band(0, rim, 1, clear(rim), colors[STRATA.length]);
   band(rim, 1, clear(rim), clear(1), colors[RIM + 1]);
   if (!ink.whole && ink.strata <= 0) return;
-  ink.onStrata = !ink.whole;
+  ink.onStrata = Math.round(light * LIGHTS) / LIGHTS;
   let t0 = 0;
   for (let i = 0; i <= RIM; i++) {
     const t1 = STRATA[i][0] / DEPTH;
     band(t0, t1, ink.whole ? clear(t0) : ink.strata, ink.whole ? clear(t1) : ink.strata, colors[i]);
     t0 = t1;
   }
-  ink.onStrata = false;
+  ink.onStrata = null;
 }
 
 export interface Pillar {
@@ -144,6 +163,8 @@ export interface Pillar {
   // stands above it.
   sunk: number;
   seed: number;
+  // Its place among the rock of its row, from the farthest on (`inOrder`).
+  step: number;
   links: Pillar[];
   // Its top and the light on its faces, once they have been asked for, per number of faces.
   rings: ContourPoint[][];
@@ -192,7 +213,7 @@ function pillarIn(cx: number, cy: number, [firstOpen, lastOpen]: [number, number
       if (path(xx, Math.max(farEdgeRow, yy)) && Math.abs(xx - x) < r + 0.62 && Math.abs(yy - y) < r + 0.62) return null;
     }
   }
-  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
+  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, step: 1, links: [], rings: [], light: [] };
 }
 
 // The pillars that stand in the two rows of tiles from `y` on, for the country past the
@@ -260,7 +281,21 @@ function build(plan: TerrainPlan, [firstOpen, lastOpen]: [number, number]): Cany
       rows.get(key)!.push(p);
     }
   }
+  rows.forEach(inOrder);
   return { rows, spans };
+}
+
+// The rock of a row in its places: the far wall, the pillars, and the way's own.
+const PILLAR_STEPS = 6;
+const WAY_STEP = PILLAR_STEPS + 1;
+// Two pillars that can meet on the screen never have the same place, since then parts of
+// each would lie over the other. So a pillar comes after the farther ones beside it.
+function inOrder(row: Pillar[]) {
+  const done: Pillar[] = [];
+  for (const p of [...row].sort((a, b) => a.y - b.y)) {
+    for (const o of done) if (Math.abs(o.x - p.x) < 1.5 * CELL) p.step = Math.max(p.step, Math.min(PILLAR_STEPS, o.step + 1));
+    done.push(p);
+  }
 }
 
 // The far wall and the strip of stone between its rim and the next world's land,
@@ -320,7 +355,7 @@ export const KEPT_CUT: Cut = { faces: 6, arch: 6, stride: 1 };
 const DRAWN_CUT: Cut = { faces: 3, arch: 4, stride: 2 };
 
 // The rock of one row, one column after another. `place` is told the column, and
-// which of the row's rock comes next, from the farthest (0) to the way's own (5).
+// which of the row's rock comes next, from the farthest (0) to the way's own (WAY_STEP).
 export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
   const { plan, gate } = view;
   const { rows, spans } = canyonOf(view);
@@ -334,12 +369,12 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, from: nu
     if (wall) farWall(ink, plan, x - 0.5, x + 0.5, road(x));
     for (const p of pillars) {
       if (Math.round(p.x) !== x) continue;
-      place(x, 1 + Math.min(3, Math.max(0, Math.floor((p.y - gy + 0.5) * 4))));
+      place(x, p.step);
       pillar(ink, p);
     }
     // Past the grid the way runs straight on, between straight sides.
     if (gy < plan.farEdgeRow && road(x)) {
-      place(x, 5);
+      place(x, WAY_STEP);
       for (const d of [-1, 1]) {
         if (road(x + d)) continue;
         const f: EdgeFace = { ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5, nx: d, ny: 0, light: 0.46 - 0.4 * d };
@@ -350,7 +385,7 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, from: nu
     }
     const contour = contours?.[x];
     if (contour && plan.tiles[gy][x].kind === 'path') {
-      place(x, 5);
+      place(x, WAY_STEP);
       const span = spans[gy][x];
       for (const f of facesOf(contour, ink.cut.stride)) {
         const [a, b] = [{ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }];
@@ -379,7 +414,7 @@ export function drawCanyonRock(view: TerrainView) {
     air: 0,
     strata: 0,
     whole: false,
-    onStrata: false,
+    onStrata: null,
     tri(a, b, c, color, facing) {
       if (facing && !facesCamera(facing, camX, camY)) return;
       const [p, q, r] = [at(a), at(b), at(c)];
@@ -403,8 +438,8 @@ export function drawCanyonRock(view: TerrainView) {
     while (!row.next().done);
   }
 }
-// Up to how far ahead the card shows the strata, in tiles: a little less than the row that the
-// size is kept for (landRows.ts), since a pillar reaches beyond its own.
+// Up to how far ahead the card shows the strata, in tiles: a little less than the distance at
+// which the far size ends (landRows.ts), since a pillar reaches beyond its own row.
 export const STRATA_TILES = SIZE_TO[1] - 1;
 
 // The outline of a pillar's top in tiles from its middle, from the right round

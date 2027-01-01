@@ -2983,8 +2983,10 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
   other, and asks `standingPoint` for the part's point after it (`swaying` as well, if it sways). Drawn live they give the share for
   the distance. In a recording they give 1 or 0 and the card does the rest: the distance goes with every
   vertex (`LandWriter.comes`), and the shader fades the part or draws it back to its foot. A part that gets solid
-  is one of those the card draws as seen through, so it costs a little more than one that grows. The canyon's strata come in the
-  same way (`RockInk.onStrata`). Without the kept land every object is drawn again on each frame, so there
+  is one of those the card draws as seen through, so it costs a little more than one that grows. The canyon's strata come in over
+  the same share of their distance, but the shader mixes their colour out of the mean of them (`strataMean` in
+  `materials/canyon.ts`) and they are solid all the while: as a layer over the rock they would also lie over a
+  nearer pillar of the same row, and leave it on one frame. So a row of rock has only two sizes (`sizeOf`). Without the kept land every object is drawn again on each frame, so there
   the finer parts come in nearer the camera (`DRAWN_TO`), a palm has fewer leaflets (`BROAD_DRAWN`) and the canyon's rock is
   cut more roughly (`DRAWN_CUT`), and these too are the same at every distance. `npm run perf-check` counts that path. `scripts/lib/land-sweep.mjs` measures it ("Checking for pops" in
   `DEVELOPMENT.md`). A material's object is drawn once per
@@ -3374,7 +3376,11 @@ from geometry worked out once per plan:
   plan (`shoreOf`), and the wash on the sand uses the bank's own faces.
 - `canyon.ts`, World 7's rock: islands, bridges, pillars and arches. `drawCanyonFloor` comes before all of
   the ground. `rockOfRow` gives the rock of one row as triangles in tiles, with the
-  same faces at every distance and the strata as a layer over them that comes in (`RockInk.strata`, `STRATA_TILES`), and as the rock itself where they are all there (`RockInk.whole`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
+  same faces at every distance. Far off a face is the mean of its strata, and the strata come out of it on the way
+  there (`STRATA_TILES`): as the rock itself on the kept land (`RockInk.whole`), and as a layer over the face on the level land
+  (`RockInk.strata`). The pillars of a row that can meet on the screen each have a place of their own in the order, the
+  farther one first (`inOrder`), so that none of them covers a part of a nearer one. `LandLayer.addLand`'s `deep` keeps that order
+  where the rock is still coming out of the air. The kept land stores the triangles, and on the level land `drawCanyonRock` draws them on every frame,
   at the row where the canyon ends; the ground sweep leaves the impassable tiles open. The rock ends
   `CANYON_END_ROWS` past the pass at the far wall, on the next world's shore (`farWall`), which leaves
   the road free where it runs on.
