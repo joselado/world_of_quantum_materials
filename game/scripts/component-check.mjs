@@ -2173,8 +2173,19 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
     // Way in #1: the prompt.
     await pressAtPass();
-    const study = await clickText(['Study the map']);
-    if (!study.clicked) return fail('finale', `finale panel did not offer 'Study the map'. ${why(study)}`);
+    await settle();
+    await game.pressable(page);
+    // The second press of a double click on it changes nothing in the menu that opens.
+    const study = await page.evaluate(async () => {
+      const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+      const s = window.__game.scene.getScene('Overworld');
+      const button = s.dialogueContainer?.list.find((o) => o.input?.enabled && o.text === 'Study the map');
+      if (!button) return 'the finale panel did not offer "Study the map"';
+      if (inPressGrace()) return 'the finale panel does not take a press yet';
+      button.emit('pointerdown', s.input.activePointer);
+      return inPressGrace() ? null : 'the map menu takes the second press of a double click';
+    });
+    if (study) return fail('finale', study);
     await settle();
     const row = await clickText(['The Mean Fields']);
     if (!row.clicked) return fail('menu', `map menu did not list World 1. ${why(row)}`);
@@ -8230,7 +8241,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await game.pressable(page);
         return at;
       };
-      const at = await openMap();
+      // The button that begins the next quantum epoch comes up under the press that opens the
+      // map, and the second press of a double click begins nothing.
+      const at = await walkToMap();
+      await game.pressable(page);
+      const twice = await page.evaluate(async () => {
+        const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        if (inPressGrace()) return 'the prompt at the map does not take a press yet';
+        s.confirmGate();
+        const menu = s.dialogueContainer;
+        const all = (list) => list.flatMap((o) => [o, ...all(o.list ?? [])]);
+        const next = all(menu?.list ?? []).find((o) => o.input?.enabled && o.text === 'Go to quantum epoch 2');
+        if (!next) return 'the map did not offer the next quantum epoch';
+        next.emit('pointerdown', s.input.activePointer);
+        return s.dialogueContainer === menu && menu.active ? null : 'the second press of a double click on the map began the next quantum epoch';
+      });
+      expect('a double click on the map', !twice, twice);
+      await game.pressable(page);
       expect('the map opens on the quantum epoch', at.prompt?.includes('study the map') && (await offers(['Epoch 1 of 3'])) && (await offers(['Go to quantum epoch 2'])), at);
       const steps = [];
       for (const label of ['The Broken Fields', 'Reset this rival', 'Step back']) {
@@ -10109,6 +10137,205 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // A label is drawn once when it is made, with the picture that Phaser's own constructor
+  // gives it (ui/textOnce.ts), and an offer on the road is drawn once as it opens.
+  async function testLabelsDrawnOnce() {
+    if (!(await openRichLab(1))) return { pass: false, detail: 'the Lab never opened' };
+    const lab = await page.evaluate(async () => {
+      const { renderer } = window.__game;
+      if (!renderer.gl) return { problems: ['no WebGL to count on'] };
+      const hub = window.__game.scene.getScene('Hub');
+      const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
+      if (!window.__sent) {
+        window.__sent = { n: 0 };
+        const send = renderer.canvasToTexture;
+        renderer.canvasToTexture = function (canvas, ...rest) {
+          // The empty canvas of a new Text goes up at one by one.
+          if (canvas.width * canvas.height > 1) window.__sent.n++;
+          return send.call(this, canvas, ...rest);
+        };
+      }
+      const problems = [];
+      const probe = hub.add.text(0, 0, 'x');
+      const Text = probe.constructor;
+      probe.destroy();
+      const pixels = ({ canvas }) => {
+        const sheet = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d', { willReadFrequently: true });
+        sheet.drawImage(canvas, 0, 0);
+        return sheet.getImageData(0, 0, canvas.width, canvas.height).data;
+      };
+      const styles = {
+        plain: {},
+        padded: { padding: { x: 12, y: 6 }, backgroundColor: '#35307a' },
+        spaced: { padding: 4, lineSpacing: 7, letterSpacing: 2, wordWrap: { width: 120 }, align: 'center' },
+      };
+      let alike = 0;
+      for (const [name, style] of Object.entries(styles)) {
+        for (const words of ['Farewell', '\u00c4\u00e4net\u00f6n \u00c5bo ja pitk\u00e4 rivi', '']) {
+          const from = window.__sent.n;
+          const mine = hub.add.text(0, 0, words, { fontSize: '17px', ...style });
+          const times = window.__sent.n - from;
+          const own = new Text(hub, 0, 0, words, { fontSize: '17px', ...style });
+          const [a, b] = [pixels(mine), pixels(own)];
+          if (times > 1) problems.push(`a ${name} label "${words}" is drawn ${times} times`);
+          if (mine.width !== own.width || mine.height !== own.height || a.length !== b.length || a.some((v, i) => v !== b[i])) problems.push(`a ${name} label "${words}" has another picture`);
+          else alike++;
+          mine.destroy();
+          own.destroy();
+        }
+      }
+      // Every label of the panels that have the most.
+      let made = 0;
+      const text = hub.add.text;
+      hub.add.text = function (...given) {
+        const from = window.__sent.n;
+        const label = text.apply(this, given);
+        made++;
+        if (window.__sent.n - from > 1) problems.push(`"${String(given[2]).slice(0, 20)}" is drawn ${window.__sent.n - from} times as it is made`);
+        return label;
+      };
+      for (const station of LAB_STATIONS) {
+        station.onClick(hub);
+        hub.closeDialogue();
+      }
+      delete hub.add.text;
+      // The wheel of the edition, whose words and colours are mostly what they were.
+      const { MeterChip } = await import('/src/ultraquantum/meter.ts');
+      const wheel = new MeterChip(hub, () => {}, () => {});
+      const view = { shown: true, free: true, mayAsk: true, level: 120, size: 300, inState: false, held: false, explained: false };
+      const draws = (change) => {
+        const from = window.__sent.n;
+        wheel.show(Object.assign(view, change));
+        return window.__sent.n - from;
+      };
+      draws({});
+      const turns = [draws({ free: false }), draws({ level: 150 }), draws({ inState: true })];
+      wheel.destroy();
+      if (turns.join() !== '0,1,0') problems.push(`the wheel draws its words ${turns.join(', ')} times as the turn, the number and the state change`);
+      return { problems, made, alike };
+    });
+    if (lab.problems.length) return { pass: false, detail: lab.problems.slice(0, 5).join(' | ') };
+    if (lab.made < 100) return { pass: false, detail: `only ${lab.made} labels in the panels` };
+    await jumpToScene('Overworld', { world: 2, regenerate: true });
+    if (!(await waitOverworldActive(2))) return { pass: false, detail: 'World 2 never opened' };
+    await settle(4);
+    const offers = await page.evaluate(() => {
+      const s = window.__game.scene.getScene('Overworld');
+      const times = ['Press Space to talk with Bloch', 'Press Space to challenge\nceriumzirkonaattipyrokloorigolem', 'Press Space to cross into The Curved Spaces'].map((offer) => {
+        const from = window.__sent.n;
+        s['showPrompt'](s['guardianPrompt'], offer);
+        return window.__sent.n - from;
+      });
+      // What is set later is drawn again.
+      const from = window.__sent.n;
+      s['guardianPrompt'].setText('Another offer');
+      return { times, later: window.__sent.n - from };
+    });
+    if (offers.times.some((n) => n !== 1) || offers.later !== 1) return { pass: false, detail: `the offers on the road are drawn ${offers.times.join(', ')} times, and a later change ${offers.later}` };
+    return { pass: true, detail: `${lab.made} labels of the panels and three offers are drawn once, ${lab.alike} compared with Phaser's own` };
+  }
+
+  // A walked world fills up again, one thing for each that went: on any of the tiles that
+  // suit it, each as likely as the others, with the way through left open, and without
+  // measuring the whole map for it.
+  async function testRefill() {
+    const problems = [];
+    const seen = [];
+    for (const world of [1, 6]) {
+      await page.evaluate(() => window.__game.registry.set('worldSize', 'nano'));
+      await jumpToScene('Overworld', { world, regenerate: true });
+      if (!(await waitOverworldActive(world))) return { pass: false, detail: `World ${world} never opened` };
+      await settle(2);
+      const r = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        const [H, W] = [s.walkable.length, s.walkable[0].length];
+        s.playerTile = { ...s.startTile };
+        const key = (x, y) => `${x},${y}`;
+        const passable = () => {
+          const queue = [[s.startTile.x, s.startTile.y]];
+          const seen = new Set([key(...queue[0])]);
+          for (const [x, y] of queue) {
+            for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+              if (!s.walkable[ny]?.[nx] || s.encounterTiles[ny][nx] || seen.has(key(nx, ny))) continue;
+              seen.add(key(nx, ny));
+              queue.push([nx, ny]);
+            }
+          }
+          return seen.has(key(s.goalTile.x, s.goalTile.y));
+        };
+        // One of its sprites goes, and the tile under it is empty.
+        const take = (sprites, tiles) => {
+          const [one] = sprites.splice(Math.floor(Math.random() * sprites.length), 1);
+          tiles[one.y][one.x] = tiles === s.encounterTiles ? null : 0;
+          one.container.destroy();
+          one.label.destroy();
+        };
+        let measured = 0;
+        const width = s.walkableRunWidth;
+        s.walkableRunWidth = function (...at) {
+          measured++;
+          return width.apply(this, at);
+        };
+        const out = { closed: 0, crowded: 0, missing: 0, most: 0, tiles: 0 };
+        const rounds = 60;
+        for (let i = 0; i < rounds; i++) {
+          take(s.crystalSprites, s.encounterTiles);
+          take(s.tokenSprites, s.tokenTiles);
+          measured = 0;
+          s.refillHidden();
+          out.most += measured / rounds;
+          if (!passable()) out.closed++;
+          if (s.encounterTiles.some((row) => row.filter(Boolean).length > 1)) out.crowded++;
+          if (s.crystalSprites.length !== s.wildTarget || s.tokenSprites.length !== s.tokenTarget) out.missing++;
+        }
+        delete s.walkableRunWidth;
+        // Where one wild falls, over many draws from the same ground, and no sprite for it.
+        take(s.crystalSprites, s.encounterTiles);
+        // The road cut down to two tiles, with a crystal on one of them in one row: a second one
+        // beside it in the next row would close the way.
+        const free = new Set(s.respawnTiles().map((t) => key(t.x, t.y)));
+        const pinch = s.respawnTiles().find(({ x, y }) => !s.encounterTiles[y].some(Boolean) && [key(x + 1, y), key(x, y + 1), key(x + 1, y + 1)].every((k) => free.has(k)));
+        if (pinch) {
+          for (const y of [pinch.y, pinch.y + 1]) {
+            s.walkable[y] = s.walkable[y].map((open, x) => open && (x === pinch.x || x === pinch.x + 1));
+            s.routeGround[y] = s.routeGround[y].map((open, x) => open && s.walkable[y][x]);
+          }
+          s.encounterTiles[pinch.y + 1][pinch.x] = s.wildPool()[0];
+          out.pinched = s.respawnTiles().some((t) => t.x === pinch.x + 1 && t.y === pinch.y) && !s.leavesWayOpen({ x: pinch.x + 1, y: pinch.y });
+        }
+        const ground = s.respawnTiles();
+        out.tiles = ground.length;
+        const fits = ground.filter((t) => !s.encounterTiles[t.y].some(Boolean) && s.walkableRunWidth(t.x, t.y) >= 2 && s.leavesWayOpen(t));
+        const draws = new Map(fits.map((t) => [key(t.x, t.y), 0]));
+        out.outside = 0;
+        s.addCrystalSprite = (x, y) => {
+          s.encounterTiles[y][x] = null;
+          if (draws.has(key(x, y))) draws.set(key(x, y), draws.get(key(x, y)) + 1);
+          else out.outside++;
+        };
+        const each = 20;
+        for (let i = 0; i < each * fits.length; i++) s.respawnWild(s.surveyRespawnGround());
+        delete s.addCrystalSprite;
+        out.fits = fits.length;
+        const chi = [...draws.values()].reduce((sum, n) => sum + (n - each) ** 2 / each, 0);
+        out.off = (chi - fits.length + 1) / Math.sqrt(2 * (fits.length - 1));
+        return out;
+      });
+      const at = `World ${world}`;
+      if (!r.pinched) problems.push(`${at}: no place to try where a crystal would close the way`);
+      if (r.closed) problems.push(`${at}: the way was closed ${r.closed} times`);
+      if (r.crowded) problems.push(`${at}: two crystals in a row ${r.crowded} times`);
+      if (r.missing) problems.push(`${at}: something stayed away ${r.missing} times`);
+      if (r.outside) problems.push(`${at}: ${r.outside} crystals on ground that does not suit them`);
+      if (!(r.fits > 20 && r.off < 6)) problems.push(`${at}: the crystals do not fall evenly over its ${r.fits} tiles (${r.off.toFixed(1)} sigma)`);
+      if (r.most > r.tiles / 4) problems.push(`${at}: a refill measures ${r.most.toFixed(0)} of the ${r.tiles} tiles`);
+      seen.push(`${r.most.toFixed(1)} of ${r.tiles} tiles measured, ${r.off.toFixed(1)} sigma`);
+    }
+    await page.evaluate(() => ['worldSize', 'mapState'].forEach((name) => window.__game.registry.remove(name)));
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: seen.join(' and ') };
+  }
+
   // The large painted pictures that no scene shows any more are let go as scenes change,
   // and what the last scene used stays (art/keptPictures.ts).
   async function testKeptPictures() {
@@ -10143,11 +10370,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const { changeScene } = await import('/src/ui/sceneChange.ts');
         changeScene(window.__game.scene.getScene('Title'), 'Hub');
         await new Promise((done) => window.__game.scene.getScene('Hub').events.once('create', done));
-        return { lost, left, gone, after: Array.from({ length: 20 }, (_, i) => i).filter((i) => textures.exists(`kept-${i}`)).length };
+        const after = Array.from({ length: 20 }, (_, i) => i).filter((i) => textures.exists(`kept-${i}`)).length;
+        // The plate of a chapter goes before pictures that were used longer ago.
+        const { makePlate } = await import('/src/ultraquantum/plates.ts');
+        const plates = () => Object.keys(textures.list).filter((key) => key.startsWith('story-plate-uq-passing')).length;
+        for (let i = 0; i < 7; i++) take(`kept-lab-${i}`);
+        makePlate(window.__game.scene.getScene('Hub'), 'uq-passing').destroy();
+        const read = plates();
+        dropOldPictures(textures);
+        take('kept-more-0');
+        take('kept-more-1');
+        dropOldPictures(textures);
+        dropOldPictures(textures);
+        const plate = { read, still: plates(), lab: Array.from({ length: 7 }, (_, i) => i).filter((i) => textures.exists(`kept-lab-${i}`)).length };
+        return { lost, left, gone, after, plate };
       });
-      const { lost, left, gone, after } = found;
-      const fine = !lost.length && !gone && left.length >= 5 && left.length <= 10 && left.at(-1) === 19 && left.every((i, n) => !n || i === left[n - 1] + 1) && after < left.length;
-      return { pass: fine, detail: fine ? 'the last few stay and the oldest go' : JSON.stringify(found) };
+      const { lost, left, gone, after, plate } = found;
+      const fine = !lost.length && !gone && left.length >= 5 && left.length <= 10 && left.at(-1) === 19 && left.every((i, n) => !n || i === left[n - 1] + 1) && after < left.length && plate.read === 1 && plate.still === 0 && plate.lab >= 5;
+      return { pass: fine, detail: fine ? 'the last few stay, the oldest go, and the plate of a chapter before them' : JSON.stringify(found) };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -11265,6 +11505,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone and tablet: full screen', testFullScreen);
   add('phone: a press on the page stays there', testPressOnThePage);
   add('large pictures are let go', testKeptPictures);
+  add('text: a label is drawn once', testLabelsDrawnOnce);
   add('edition: hidden without the switch', testEditionHidden);
   add('edition: a chapter is told once', testToldOnce);
   add('edition: a mirage is read from its figure', testReadFigure);
@@ -11350,6 +11591,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('sound: the attacks and their levels', testAttackSounds);
   add('screen: names in a world can be read', testNamesCanBeRead);
   add('overworld: enough wild crystals on every map', testEnoughWilds);
+  add('overworld: a walked world fills up again', testRefill);
   add('screen: abilities show in a world', testHalosInAWorld);
   add('screen: turning a phone', testScreenTurns);
   if (!LANG) add('language: asked on the first visit, kept, and given back', testLanguage);

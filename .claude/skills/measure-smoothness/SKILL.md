@@ -235,7 +235,9 @@ before optimizing: the three have different causes.
   by about a third (`dev_notes/CODEMAP.md`, "The arena made ready"). What is left of that frame is text, frames
   and the first notes of the music.
 - Every setter of a `Text` draws and uploads all of it. The log of a fight was painted three
-  times in the frame an attack lands in, which was most of that frame. Set only what differs.
+  times in the frame an attack lands in, which was most of that frame. Set only what differs, or lay the label out inside `layThenDraw`
+  (`ui/text.ts`). `add.text` itself draws once (`ui/textOnce.ts`). Count `renderer.canvasToTexture` to see the drawings,
+  which does not change with the load of the computer.
 - Two paintings ahead in the same frames add up. At the start of the last fight the light of the attacks and the figure of the
   third stage, painted side by side, give about 10 frames over 34 ms in the first seven seconds at x4, and 5 one after the other
   (2026-12-31). To see it, count the frames over 20 ms in the seconds after a door and not only the longest one.
