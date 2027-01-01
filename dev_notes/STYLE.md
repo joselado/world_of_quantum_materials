@@ -1705,8 +1705,9 @@ with a visible far end.
   bottom-left, at its own `8` px margin from the canvas floor, or flush against the floor under a
   panel tall enough to need those pixels. The top left, its home, is where a guardian's portrait
   stands. On a panel it is the icon and the number alone, since the prices beside it say what it
-  counts and room is short. It is never shrunk. A panel that left no corner clear
-  would take the counter off rather than wear it over its own text.
+  counts and room is short. It is never shrunk. Where no corner is clear it stands at the
+  panel's right edge again, at the first height that is free, which is under a long opening line.
+  A panel without such a place would take the counter off rather than wear it over its own text.
 - A battle's three read-me panels (the Analytic and Ultimate questions, the screen between
   two finale stages, the closing summary) take the same layer over the arena. The battle HUD
   stays under it, dimmed.

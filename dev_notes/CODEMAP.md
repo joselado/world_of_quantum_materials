@@ -1644,7 +1644,8 @@ music keyed to the player's progress, is in the spec and is not built.
   canvas's top-right corner (`fullscreenCorner()` further in, beside a handheld's full screen
   button), if no piece of the panel other than the background comes within
   `COUNTER_CLEARANCE` of it, else the two bottom corners at the counter's own margin from the canvas
-  floor (right, then left), else the same two flush against the floor, else hidden. It shows the
+  floor (right, then left), else the same two flush against the floor, else the first clear height down the
+  panel's right edge (`putInPanel` again), else hidden. It shows the
   icon and the number alone there (`setQumatessenceBrief`), and goes back to its home at the top
   left with the word when the panel closes. Outside the panel its plate is `RIDER_PLATE`, opaque.
   The background is taken to be the largest measurable piece, the one that encloses the rest.

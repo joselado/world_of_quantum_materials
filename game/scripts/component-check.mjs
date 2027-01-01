@@ -5090,6 +5090,32 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `a chapter is set in ${seen.join(' and ')}` };
   }
 
+  // What one has stays in sight where it is spent. Anderson's panel in the full texts leaves the
+  // least room for it, with an impurity already doped in.
+  async function testBalanceStays() {
+    const seen = [];
+    for (const scale of [1.5, 2]) {
+      if (!(await openRichLab(scale))) return { pass: false, detail: 'the Lab never opened' };
+      const hidden = await page.evaluate(async () => {
+        const r = window.__game.registry;
+        r.set('storyLength', 'detailed');
+        r.set('andersonDopant', 'Nickel Oxide');
+        const hub = window.__game.scene.getScene('Hub');
+        const out = [];
+        for (const g of Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS'])) {
+          g.open(hub);
+          for (let n = 0; n < 3; n++) await new Promise((done) => window.__game.events.once('postrender', done));
+          if (!hub.tokenText.visible) out.push(g.id);
+          hub.closeDialogue();
+        }
+        return out;
+      });
+      if (hidden.length) return { pass: false, detail: `the counter is hidden at text size ${scale} over ${hidden.join(', ')}` };
+      seen.push(scale);
+    }
+    return { pass: true, detail: `the counter stands clear over ten guardians at text sizes ${seen.join(' and ')}` };
+  }
+
   // A purchase, from the press to the save: Raise a stat at Noether's.
   async function testPurchase() {
     const bad = await standInWorld(1);
@@ -13659,6 +13685,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
   add('layout: move names at the largest text', testMoveRowsAtLarge);
   add('layout: the type of a chapter', testChapterType);
+  add('layout: the counter over a guardian', testBalanceStays);
   add('phone: the type of a chapter', () => onPhone(testChapterType));
   add('layout: the labels on a world and a fight', testLabelsRead);
   add('quiz: every question in turn', testQuestionsInTurn);

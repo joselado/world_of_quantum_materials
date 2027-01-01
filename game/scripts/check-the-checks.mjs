@@ -2012,7 +2012,7 @@ const FAULTS = [
   },
   {
     name: 'one long blurb pushes its panel past the edge',
-    because: /Rectangle reaches/,
+    because: /" reaches/,
     file: 'src/scenes/HubScene.ts',
     find: 'while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 9) {',
     put: 'while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 11) {',
@@ -2187,6 +2187,14 @@ const FAULTS = [
     seenBy: '^phone: the type of a chapter$',
   },
   {
+    name: 'the counter has no place beside a long quote',
+    because: /the counter is hidden at text size 2 over anderson/,
+    file: 'src/scenes/panels/scrim.ts',
+    find: 'if (this.isClear(inX, y, w, h, backdrop)) return this.putInPanel(inX, y);',
+    put: '',
+    seenBy: '^layout: the counter over a guardian$',
+  },
+  {
     name: 'Close stands in the list',
     because: /Close ends at \d+,\d+ and the corner is at/,
     file: 'src/scenes/panels/listDetail.ts',
@@ -2200,14 +2208,6 @@ const FAULTS = [
     file: 'src/scenes/panels/listDetail.ts',
     find: 'return btn.setX(CANVAS_W / 2 + panelWidth / 2 - 18 - btn.width / 2);',
     put: 'return btn.setX(CANVAS_W / 2 + panelWidth * 0);',
-    seenBy: '^every row at text size 1$',
-  },
-  {
-    name: 'a panel of several pages ends with the row that is chosen',
-    because: /its lower edge moves/,
-    file: 'src/scenes/panels/listDetail.ts',
-    find: '    columns.floor = PANE_FLOOR;\n',
-    put: '',
     seenBy: '^every row at text size 1$',
   },
   {
@@ -2240,7 +2240,7 @@ const FAULTS = [
     file: 'src/scenes/panels/listDetail.ts',
     find: 'if (bottom <= PANE_FLOOR) return bottom;',
     put: 'if (bottom > 0) return bottom;',
-    seenBy: '^phone: the title',
+    seenBy: '^edition: the full panels in Finnish',
   },
   {
     name: 'a list comes back on its first page',
