@@ -336,7 +336,7 @@ async function ultraquantumShots(browser, write) {
   await shoot('uq-offers');
 
   // The Ultralab, a few steps behind its door, with three of the ten calm.
-  const told = ['gift', 'lab', 'chamber', 'before', 'stage2', 'stage3', ...TEN.map((w) => `origin${w}`)];
+  const told = ['gift', 'lab', 'chamber', 'stage2', 'stage3', ...TEN.map((w) => `origin${w}`)];
   const atTheEnd = { walking: true, epoch: 3, unlocked: 3, opened: TEN, passed: TEN, told };
   await begin(6001, { ...atTheEnd, fallen: [1, 2, 3] });
   await page.evaluate(async () => (await import('/src/ultraquantum/lab.ts')).openLastLab(window.__game.scene.getScenes(true)[0]));
@@ -744,8 +744,8 @@ async function main() {
         await sleep(1400);
         // Dismiss the world-entry lore pages, then stand the player in the
         // middle of the map. Shot from the entrance, a world is mostly its own
-        // back-exit sign and the "press Space to go back" prompt; from the
-        // middle it is the terrain, which is what these images are for.
+        // back-exit sign; from the middle it is the terrain, which is what
+        // these images are for.
         await page.evaluate(async () => {
           const s = window.__game.scene.getScene('Overworld');
           for (let i = 0; i < 4; i++) {

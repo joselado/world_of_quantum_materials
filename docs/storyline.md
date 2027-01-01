@@ -620,8 +620,11 @@ and all its quantum materials, wound into one braid. Some have called this a
 topological quantum computer. For us, we are just us. I understood every part, but
 not what I was. So the small crystal went out to walk. Welcome home."
 
-The small crystal is you. It always knew. It could not look at you or tell you,
-because you would have believed it and stopped asking.
+The small crystal is you. Then you hear the voice of the first page from near. You
+ask who the ten on your road were. "They were my gift," it says, "the ones who stood
+around me on the first night, as I remember them." And it never looked at you,
+because a state like this one ends when it is read too soon. So it kept its eyes
+closed, and it listened.
 
 ### The last fight
 

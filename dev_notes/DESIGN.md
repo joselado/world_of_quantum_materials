@@ -173,8 +173,8 @@ guardian. World 1's backward exit stays a door rather than a pass: it leads to t
 which is not a place, and that is the game's one non-geographic boundary. The rows behind
 the start tile count as pass rows too (`passZoneRows`): every world after the first carries
 its entry throat on through them to the grid's near edge, so the road to the world before
-is there to be seen, nothing spawns on it, and the way back is offered anywhere along it. It
-may wind by a tile.
+is there to be seen, nothing spawns on it, and the way back is offered anywhere along it, to a
+player who has turned toward it. On arrival nothing offers to go back. It may wind by a tile.
 
 Every shape still obeys the same two rules regardless of its own motif: no walkable segment
 is ever narrower than 2 tiles (so a wild encounter spawned on the path can never fully block
@@ -276,6 +276,8 @@ nothing to resume -- a save that has never left the Lab, or a page reload, the m
 being in-memory only -- does it fall back to a first trip out, reading "Enter `<world name>`"
 for the player's furthest-reached world and generating a fresh map. Bloch's destination rows
 are the way to *jump* somewhere other than where the player stands; the door is a way back.
+In the Ultraquantum edition the door is the way forward once: when Epoch 3 is over it leads onto the second
+road (§11).
 
 Each world's "Gate to next world" fight is a distinct **rival crystal** -- worlds 1-8 and
 10 have a fixed entry in `game/src/data/materials.ts`'s `WORLD_RIVALS`, world 9's is built
@@ -2661,7 +2663,11 @@ all ten are beaten the Ultraquantum Core opens, behind the great ring at the end
 for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
-each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
+each keeps its own progress too. **The first step onto the second road is the large button of the Lab.** When
+Epoch 3 is over it reads "Enter The Broken Fields" and leads to ultraquantum World 1, in place of the land the
+player came from. This ends when the player has chosen a road, by entering it or by a trip with Bloch on the first one,
+and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
+first road, since nobody has come to its end there. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 
@@ -2882,7 +2888,8 @@ The plan and the house are the owner's wishes. Its map is always the same, 53 by
   read, by a reload or for the own Lab, is told at the next entry.
 - **The Ultraquantum Core** at the end of the middle corridor opens when all ten have fallen, so nobody gets there without having
   met everybody. In Ultraposition Mode it is open from the start. The ring leads straight into the last fight, with
-  no room before it (the owner). The two chapters before the fight are told at the ring, the first time only. Whoever
+  no room before it (the owner). The chapter of the Core is told at the ring, the first time only. That
+  the ten guardians were her gift is a line of the talk in the arena. Whoever
   owns the Ultraquantum Aura gets a panel there first, with the switch of the aura, the way into the fight
   and a step back from the ring.
 - **Seven wild crystals and six clouds** are scattered anew on each visit and never close a way. The place
@@ -3003,7 +3010,11 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 
 Every offer has a cost, and it opens when the mirage of that world is beaten. From then on the panel of
 the guardian has two buttons in its header, `Usual offers` and `UQ offers`, which change between the ordinary
-offers and the ultraquantum ones. They are two shops, and their words are not those of the switch that changes the
+offers and the ultraquantum ones. **What is new is the first thing that one sees.** After the chapter of what the
+guardian learned the panel opens on the ultraquantum offers, with nothing in between, and it does so at each
+visit, on the road and in the Lab, until the player has been through them once. What these offers are about is explained as the player leaves
+them that first time. Bloch opens on his portals only right after his chapter, since his map is what a player
+comes to him for. They are two shops, and their words are not those of the switch that changes the
 form of a move. The chosen attack stays the same, and the picture changes between its two
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
@@ -3115,12 +3126,12 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Pressing the wheel for the first time | the state, before it begins |
 | Standing before the first mirage | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
-| The first real guardian with a button `UQ offers`, on either road or in the Lab | the button |
-| The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
+| Leaving the ultraquantum offers of each guardian the first time | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
-| The first turn of each stage of the last fight | what is different in it |
+| The first turn of each stage of the last fight, and in the third one when her wings have stood open for 3.5 seconds | what is different in it |
 
-The page on Ultraposition Mode has no moment of its own and always stands at the station. With Tutorial Tips
+The page on the two buttons of a guardian has no moment either. It joins the station with the first ultraquantum
+offers. The page on Ultraposition Mode has no moment of its own and always stands there. With Tutorial Tips
 off a feature only joins the station.
 
 The Stats of the Lab have two pages, Attributes and Essences. The second one shows the qumatessence and every

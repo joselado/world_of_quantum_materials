@@ -1037,6 +1037,8 @@ the guard is the whole of what tells them apart.
 **A backward exit is a pass with a board and no guard.** It carries no state —
 the way back is open from the moment the player arrives, having walked in
 through it — so nothing bars it and nothing has to signal that nothing does.
+The offer to take it comes only to a player who turns around, since the first
+thing that a new world shows is the way forward.
 Two states belong to the forward pass alone.
 
 **All of a pass is one ground.** The border country lies on the plane, slides under the
@@ -1632,8 +1634,8 @@ nobody walks alone.
   to it, and what is told differently in each epoch stands there one version after the other
   (`STYLE.md`'s "Story station").
 - **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
-  with the replies of the player between them. She is glad and curious and does not threaten, and she says why
-  she has kept her eyes closed.
+  with the replies of the player between them. She is glad and curious and does not threaten. She says who the ten on
+  the road were, a gift, as she remembers them, and why she has kept her eyes closed.
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

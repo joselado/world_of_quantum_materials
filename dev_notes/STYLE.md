@@ -2612,10 +2612,12 @@ world are shaped, since world N's start is world N-1's exit.
   or starts a fight**: a pass is the most interesting object in a world and
   players walk into it to look. Clicking the prompt does what the key does,
   and the prompt is interactive exactly while it is on screen, so the
-  affordance and the hit area are the same object. The way back out of a world
-  is the one offer where the two differ: it takes a click or a tap at once and
-  Space only after the first step of the visit, and until then a keyboard
-  player reads "Click here".
+  affordance and the hit area are the same object.
+- **The way forward is the first thing that one sees.** On arrival in a world no
+  plate offers to go back. The way back has its board and its road, and its plate
+  comes when the player turns around: the last press up or down was the one toward
+  the exit, on the arrow keys or on the arrows of a touchscreen, also in World 1,
+  where there is no ground behind the first tile. A step forward takes it away.
 - **Shut** -- the rival fills the throat and the throat row cannot be walked
   onto. The repeated road runs on under the guard: the way to the next world is visible before
   it is walkable, and the body standing on it is what says it is not. Nothing else marks the
@@ -4126,7 +4128,8 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 ### The offers of the guardians
 
 - **Buttons `Usual offers` and `UQ offers` inside a guardian's panel**, at the foot of the header over the right
-  column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
+  column, up to 124 wide, the shown page on the chosen plate. The panel opens on the second page until the
+  player has been through it once (`openOnOffers`). Nothing is pressed outside the frame of a
   guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
   rows, and in the pane the picture, the name, what it does in lavender, the price and the button.
@@ -4217,6 +4220,10 @@ of the guardians.
 - During a fight they use the frame of the ordering panel (`showNote`), `560` wide instead of `720`, with the
   title in gold, the text, and one plate "Got it". No scrim lies behind it. The wheel of the meter stays in
   sight at its left, and it shines while the meter or the state is explained. The menu waits meanwhile.
+- **The third stage of the last fight is a picture first.** No menu and no text stands on it until her wings
+  are open and she has stood there alone for 3.5 seconds. Its text then lies along the lower edge, as wide as
+  the field and at most `LOW_H` high, so that she and the ten worlds stay in sight over it. What does
+  not fit is set smaller, on a handheld not below `NOTE_PX`.
 - Every text fits on a phone at the largest text size, in English and in Finnish.
 
 ### The ordering panel

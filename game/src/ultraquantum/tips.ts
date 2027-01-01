@@ -6,7 +6,6 @@ import { showTipPopup } from '../scenes/panels/tipPopup';
 import { changeProgress, progressOf } from './progress';
 import { roadIsEarned } from './road';
 import { GIFT, wasTold } from './story';
-import { shelfOf } from './upgrades';
 
 // The tutorial tips of the edition. Each one explains a feature once, at the moment it
 // first matters, and stands at the Tutorial station of the Lab from then on, like the
@@ -32,8 +31,8 @@ export const TIPS = {
   roads: {
     title: 'Two Roads',
     listLabel: 'Two roads',
-    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. His panel has two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
-    brief: 'Bloch leads to a second road through the ten worlds. Open his panel, press Ultraworlds and travel to World 1. The first road waits as you left it.',
+    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. When the third epoch is over, the door of the Lab leads there by itself the first time. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
+    brief: 'Bloch has found a second road through the ten worlds. When the third epoch is over, the door of the Lab leads there the first time. The buttons Worlds and Ultraworlds in his panel choose the road at any time, and the other one waits as you left it.',
   },
   road: {
     title: 'The Ultraquantum Worlds',
@@ -68,14 +67,15 @@ export const TIPS = {
   offers: {
     title: 'Ultraquantum Offers',
     listLabel: 'UQ offers',
-    body: 'The mirage of this guardian is beaten, so the panel of the real one has two buttons at its top. Press UQ offers to see the ultraquantum ones, and Usual offers to come back. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their mirage, and you find them in the Lab too.',
-    brief: 'The button UQ offers at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their mirage is beaten.',
+    body: 'When the mirage of a guardian is beaten, the panel of the real one opens on its ultraquantum offers the first time. After that two buttons at its top, Usual offers and UQ offers, change between the two pages. The ultraquantum ones cost qumatessence, and many of them also a quasiparticle essence. You find them in the Lab too.',
+    // It is read only at the station, which shows the whole text.
+    brief: '',
   },
   noether: {
     title: 'UQ Attacks and Coherence',
     listLabel: 'UQ attacks',
-    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more. A move that has both forms gets a switch under its picture, Normal and Ultraquantum. You find it here and in the Moves of the Lab, and it chooses the form that you throw in the ultraquantum state.',
-    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger. The switch under an attack, here and in the Moves of the Lab, chooses its form.',
+    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more. A move that has both forms gets a switch under its picture, Normal and Ultraquantum. You find it at Noether and in the Moves of the Lab, and it chooses the form that you throw in the ultraquantum state.',
+    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger. The switch under an attack, at Noether and in the Moves of the Lab, chooses its form.',
   },
   bloch: {
     title: 'The Ultraportals',
@@ -194,6 +194,9 @@ const tipOf = (id: TipId): Tip => (id === 'lastLab' && isUltraposition() ? LAB_W
 
 export const hasMetTip = (registry: Registry, id: TipId) => progressOf(registry).tips.includes(id);
 
+// Whether meetTip would give its text now.
+export const isTipDue = (registry: Registry, id: TipId) => !hasMetTip(registry, id) && tutorialTipsEnabled(registry);
+
 // Marks a tip as met, and gives its text where it has to be shown: not when it was met
 // before, and not with Tutorial Tips off, where it only joins the station.
 export function meetTip(registry: Registry, id: TipId): { title: string; body: string } | null {
@@ -233,10 +236,6 @@ export function entryTip(registry: Registry, land: 'road' | 'portal' | 'lab'): T
           ];
   return due.find(([id, is]) => is && !hasMetTip(registry, id))?.[0] ?? null;
 }
-
-// Before the panel of a guardian that has ultraquantum offers. The page of Bloch is another
-// one, and his own tip is about it.
-export const offersTip = (registry: Registry, guardian: string): TipId | null => (guardian !== 'bloch' && shelfOf(registry, guardian) ? 'offers' : null);
 
 // The pages of the Tutorial station: the ones that were met. The mode is explained in
 // every run, like the other two, and the two roads to whoever has walked the second one.

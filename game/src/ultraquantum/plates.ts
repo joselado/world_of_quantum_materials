@@ -453,16 +453,6 @@ const PAINTERS: Record<string, (h: Hand) => void> = {
     bloom(h.ctx, 220, 52, 44, WHITE, 0.95);
     walker(h, 220, 52, 14, WHITE);
   },
-  // The gift goes back and forth between two.
-  'uq-before': (h) => {
-    ground(h, { at: 220, second: 0xd08cff });
-    rays(h, { x: 130, y: 58 }, [{ x: 220, y: 40 }], BLUE);
-    rays(h, { x: 310, y: 58 }, [{ x: 220, y: 40 }], VIOLET);
-    walker(h, 124, FLOOR - 10, 17, 0xbcd0ff);
-    walker(h, 316, FLOOR - 10, 17, 0xe2c8ff);
-    gift(h, 220, 42, 19, 1);
-    tenAround(220, FLOOR + 13, 196, 9, 0.16, 0.16 + 2 * Math.PI).forEach((p, i) => orb(h.ctx, p.x, p.y, 2.6, OWN[i + 1]));
-  },
   // A mind that is all network, with a crystal in each of its nodes.
   'uq-stage2': (h) => {
     ground(h, { at: 250, tint: 0x7f7bff, floor: false });

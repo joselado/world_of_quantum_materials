@@ -47,6 +47,10 @@ and every ultraquantum upgrade. If you wear a crystal that only the edition
 knows, the original game shows you as the crystal it was made from. New Game
 begins both roads anew.
 
+When you have walked the ten worlds three times, the door of the Lab, its wide
+button, leads onto the second road by itself. It reads "Enter The Broken
+Fields" until you have chosen a road, and after that it follows your choice.
+
 In the edition Bloch has two buttons over his map. **Worlds** is the road that
 you know, and **Ultraworlds** is the second one. When you travel to a world you
 walk on that road, and the other one waits as you left it. World 1 of the other
@@ -284,7 +288,8 @@ a golem behind a portal that is made of a Fibonacci hybrid.
 ## What each guardian offers
 
 When a mirage has fallen, the panel of the real guardian has two buttons at its
-top, **Usual offers** and **UQ offers**. They stand there in the Lab too.
+top, **Usual offers** and **UQ offers**. They stand there in the Lab too. The
+panel opens on the ultraquantum offers by itself the first time.
 
 <img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 

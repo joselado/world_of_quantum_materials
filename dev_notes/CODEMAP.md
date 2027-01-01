@@ -2668,7 +2668,10 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
 - `gateAtPlayer()` -- which pass the player is standing at, if any: the mouth row or the throat
   row itself (the throat becomes walkable the moment its rival falls, and the offer to cross has
   to survive the player stepping into the gap they are being offered), within `PASS_HALF_WIDTH`
-  of the forward throat; or on `startTile` or any row behind it for the backward one.
+  of the forward throat; or on `startTile` or any row behind it for the backward one, while the
+  player faces back (`facesBack`). `tryMove` sets that from the last press up or down, also where
+  there is no ground to step on, which is how World 1 is turned around in; a press sideways keeps
+  it, and a scene that comes up begins without it. So the offer on arrival is never the way back.
   The road on those rows is `generators/shared.ts`'s `carryEntryRoad`, called by `mapgen.ts` for
   every world after the first: the entry throat carried to the grid's near edge. They are pass rows
   (`passZoneRows`), so nothing spawns there, and `scripts/mapgen-check.mjs` requires the road and
@@ -2709,14 +2712,13 @@ met, in three more methods:
 - `talkToGuardian()` -- opens that guardian's panel through the shared `openGuardian()`.
 
 `confirmAction()` is what Space is actually bound to: a pass offer first, the guardian
-otherwise. `spaceTakes(gate)` keeps Space off the way back until the player has taken a step since
-the scene came up (`walked`, set by `tryMove`): the entry tile is itself the way out, and a player who goes
-through the entry's pages with a steady Space would leave with the press after the last one. The prompt says
-"Click here" for as long, and a click or a tap on it works at once. Every other offer takes Space without
-a step, so a player who came back over a pass can turn around in its mouth. A rival's challenge and a
+otherwise. Every offer takes Space at once, so a player who came back over a pass can turn around in
+its mouth, and a steady Space through the pages at the entry of a world ends there, since the way back is not
+offered before the player turns toward it. A rival's challenge and a
 mirage's end on a panel that Space does not press, so the rhythm stops there, also after a lost fight
-at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: the prompt says
-"Click here" until a step, or until Space has rested for `SPACE_RESTS_MS`.
+at a pass. After a won one (`justWon`) Space closes the summary and does not cross the open pass: `spaceTakes(gate)`
+waits for a step (`walked`, set by `tryMove`), or until Space has rested for `SPACE_RESTS_MS`. The prompt says
+"Click here" for as long, and a click or a tap on it works at once.
 
 `hidePrompt(prompt)` takes either offer off the screen, with the `true` that has
 `disableInteractive` put the cursor back: Phaser sends no `pointerout` for an object that stops
@@ -3647,7 +3649,9 @@ its post-game pass, and `scripts/component-check.mjs`'s `testBeginEpoch` drives 
 yet beaten, capped at `BUILT_WORLDS`'s own max (10) so beating World 10's rival and returning to
 the Hub before the finale panel fires re-enters World 10 rather than a nonexistent World 11. It
 is the Lab door's Story-Mode fallback only, for a save with no `mapState` to resume; the door's
-first choice is wherever the player actually left from (`doorTarget()`).
+first choice is wherever the player actually left from (`doorTarget()`). Before both comes the first step onto
+the second road of the edition: `opensSecondRoad()` asks `ultraquantum/road.ts`'s `doorOpensRoad`, and
+`enterWorld()` then changes the road on the way out.
 `OverworldScene.crossPass()`/`advanceToWorld(this.world + 1)` likewise
 compute the next world rather than hardcoding it. `advanceToWorld`'s second param, `enterFrom:
 'start' | 'goal' | 'lab'` (default `'start'`), is what the world-door feature (above) uses to land the
@@ -4784,7 +4788,9 @@ guardian panels above.
 
 - `rules.ts` has every number of the edition, without Phaser. Tune here, and look at the result with
   `node scripts/quantum-sim.mjs` (the last part of `npm run balance-sim`), which plays the wild fights.
-- `road.ts` holds the two roads: `roadIsOpen`, `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
+- `road.ts` holds the two roads: `roadIsOpen`, `doorOpensRoad` (whether the Lab's door leads onto the second one, until
+  `GIFT` has been told or `staysOnFirstRoad` has kept a trip of Bloch on the first one as `road-chosen` in `told`),
+  `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
   `chooseQuantumEpoch`, `lastLabIsOpen`. A quantum epoch that is not walked waits in
   `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
   `blochTabs.ts` has the pages of Bloch (`blochPages`), whose buttons `addPageButtons` of `pageTabs.ts` draws
@@ -4899,8 +4905,10 @@ guardian panels above.
   of one has the look of the parent, or that of `lowest` where the parent is not the fractional region.
 - `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
-  case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
-  fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
+  case. `labTip` and `entryTip` say which one is due, `openOnOffers` of `upgradePanel.ts` says whether a guardian opens
+  on its ultraquantum offers, whose own tip follows the button Farewell or the change of the page, `UltraquantumBattle.explain` shows one in a
+  fight with the turn kept (`showNote` of `orderingPanel.ts`, and for the third stage of the last fight only
+  after `LastFight.onceSeen`), and `tipPages` gives the pages of the Tutorial
   station. Both read `tipOf`, which has another text for the Ultralab in Ultraposition Mode.
   `tipPictures.ts` has the picture of each page there ("Tutorial pictures" above).
   A guardian's own tip has the id of the guardian. A save that a test starts has `tips: ALL_TIPS`, so that no

@@ -821,6 +821,7 @@ export class Mind {
   private readonly pane = 74;
   // How far the wings are lowered now, from 0 to 1.
   private readonly pose = { fold: 0 };
+  private opening: Phaser.Tweens.Tween | null = null;
   private readonly feathers: Grain[][] = [];
 
   // `scale` is the size of a pixel of the picture in the arena. By `day` the sky stays as
@@ -994,8 +995,14 @@ export class Mind {
     tweens.add({ targets: this.root, alpha: 1, duration: 0.6 * ms, delay: wait, ease: 'Sine.easeInOut' });
     tweens.add({ targets: this.figure, scale: { from: 0.8 * scale, to: scale }, duration: 1.1 * ms, delay: wait, ease: 'Sine.easeOut' });
     this.pose.fold = 1;
-    tweens.add({ targets: this.pose, fold: 0, duration: 1.2 * ms, delay: wait + 0.3 * ms, ease: 'Sine.easeInOut' });
+    this.opening = tweens.add({ targets: this.pose, fold: 0, duration: 1.2 * ms, delay: wait + 0.3 * ms, ease: 'Sine.easeInOut', onComplete: () => (this.opening = null) });
     for (const n of this.nodes) tweens.add({ targets: n.glow, alpha: { from: 1, to: 0.35 }, duration: ms, delay: 0.5 * ms + 60 * Math.abs(n.world - 5.5), ease: 'Sine.easeOut' });
+  }
+
+  // Runs `then` when her wings stand open.
+  whenOpen(then: () => void) {
+    if (this.opening) this.opening.once('complete', then);
+    else then();
   }
 
   // A place in her feathers and the size of what stands there, in the arena, as her wings stand now. The crystals and the
