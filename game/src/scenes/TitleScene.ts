@@ -19,7 +19,7 @@ import { makeStripPipeline } from '../art/strip';
 import { ensureFxTextures, FX_TEX, paintGroundAhead } from '../art/fxTextures';
 import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
-import { forFinger } from '../ui/touch';
+import { forFinger, widen } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
 import { fullscreenCorner, installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
@@ -563,7 +563,7 @@ export class TitleScene extends Phaser.Scene {
       let bottom = 0;
       for (const { width, ink, alpha = 1, blur = 0 } of [...line.borders, { width: 0, ink: line.ink }] as Border[]) {
         const layer = this.add
-          .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room - width / 2, text, {
+          .text(CANVAS_W / 2, y - 4 - line.up - room - width / 2, text, {
             fontFamily: edition()!.LINE_FONTS[line.font],
             fontSize: `${line.px}px`,
             color: '#ffffff',
@@ -589,7 +589,7 @@ export class TitleScene extends Phaser.Scene {
       return bottom + 6;
     }
     const name = this.add
-      .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room, text, {
+      .text(CANVAS_W / 2, y - 4 - line.up - room, text, {
         fontFamily: edition()!.LINE_FONTS[line.font],
         fontSize: `${line.px}px`,
         color: '#ffffff',
@@ -858,8 +858,15 @@ export class TitleScene extends Phaser.Scene {
     // choice rather than options crammed together. A gap near the padding's
     // own size reads as one combined control instead.
     const gap = modes.length > 2 ? 30 : 50;
-    const width = () => buttons.reduce((sum, button) => sum + button.width, gap * (buttons.length - 1));
+    // The three of the edition are as wide as the widest of them, so that the middle one
+    // stands under the main button and the row is the same to both sides.
+    const widest = () => Math.max(...buttons.map((button) => button.width));
+    const width = () => (modes.length > 2 ? modes.length * widest() : buttons.reduce((sum, button) => sum + button.width, 0)) + gap * (buttons.length - 1);
     for (let px = parseInt(fontPx(this, 12), 10) - 1; px > 10 && width() > CANVAS_W - 40; px--) buttons.forEach((button) => button.setFontSize(px));
+    if (modes.length > 2) {
+      const wide = widest();
+      buttons.forEach((button) => widen(button, wide));
+    }
     let left = CANVAS_W / 2 - width() / 2;
     for (const button of buttons) {
       button.setX(left + button.width / 2);
