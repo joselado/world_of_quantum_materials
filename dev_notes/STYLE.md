@@ -1209,10 +1209,14 @@ domain) pushed through one affine lat/lon-to-native mapping, whose two scales gi
 ground distance per px at Finland's latitudes. So the arm in the northwest, the bays of the
 Gulf of Bothnia, the eastern bulge, the jagged south coast, the archipelago and the lakes are where they are.
 
-- **The worlds lie along one road** (`WORLD_POSITIONS`): from the far north to the south coast,
-  one gentle bend after another, with uneven stretches, and always going on. A step across the country
-  counts less than one along it in telling whose ground a point is (`ACROSS`), so a world reaches
-  from one side of the country to the other and the next one is reached only through it. World 10
+- **Every world has about a tenth of the land, and from left to right one passes through all ten**,
+  two rulings of the owner (2027-01-01, "each world should hold approx 10%" and "moving from left to
+  right implies passing through all"). The worlds lie along one road (`WORLD_POSITIONS`) from the far
+  north to the south coast, one gentle bend after another, and always going on. A step across the
+  country counts a quarter of one along it in telling whose ground a point is (`ACROSS`), so a world is
+  a band from one side of the country to the other and touches only the one before it and the one after
+  it. How far each one reaches beyond its place (`REACH`) makes the shares equal. `npm run mapgen:check`
+  holds both rules, and says which numbers of `REACH` make the shares equal when a place is moved. World 10
   stands at a real south-coast place's coordinates through the same mapping. It is never labeled
   or surfaced to the player, the position alone is the reference.
 - **Every area is the ground of its own world from high above** (`qumatuomiPaint.ts`'s `LAND`),

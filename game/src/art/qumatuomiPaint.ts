@@ -20,21 +20,27 @@ export const NATIVE_H = 110;
 // -- a quiet easter egg. Nothing ever surfaces that place's name to the
 // player; the position alone is the joke.
 export const WORLD_POSITIONS: Record<number, { x: number; y: number }> = {
-  1: { x: 12, y: 42 },
-  2: { x: 30, y: 48 },
-  3: { x: 47, y: 53 },
-  4: { x: 66, y: 51 },
-  5: { x: 89, y: 44 },
-  6: { x: 107, y: 40 },
-  7: { x: 130, y: 34 },
-  8: { x: 154, y: 49 },
-  9: { x: 179, y: 57 },
+  1: { x: 20, y: 46 },
+  2: { x: 45, y: 49 },
+  3: { x: 69, y: 48 },
+  4: { x: 93, y: 46 },
+  5: { x: 116, y: 44 },
+  6: { x: 133, y: 32 },
+  7: { x: 150, y: 42 },
+  8: { x: 162, y: 59 },
+  9: { x: 182, y: 54 },
   10: { x: 206, y: 63 },
 };
 // How much less a step across the country counts than one along it, in telling
-// whose ground a point is: every world reaches from one border to the other,
-// so that the next one is only reached through it.
-const ACROSS = 0.62;
+// whose ground a point is: every world reaches from one border to the other, so
+// that on the way from the north to the south one passes through all ten.
+const ACROSS = 0.25;
+// How far the ground of each world reaches beyond what its place alone would give
+// it, in native pixels. With these every world has a tenth of the land, in the
+// narrow north, in the broad middle and at World 10's corner alike. They belong to
+// the places above: `npm run mapgen:check` measures the shares and, where they are
+// off, says which numbers make them equal again.
+export const REACH: Record<number, number> = { 1: -2, 2: -8.9, 3: -9.1, 4: -10.5, 5: -1.7, 6: -0.4, 7: 3.4, 8: 5.5, 9: 2.9, 10: 20.9 };
 
 export type Rgb = [number, number, number];
 export const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
@@ -85,7 +91,7 @@ function cells(x: number, y: number): { near: number; edge: number; id: number }
 // How strongly each world has the ground at a point: nearly all of it well
 // inside its own area, shared over BORDER native pixels where two meet. The
 // distances are bent by noise, so that no border runs straight.
-const BORDER = 6.5;
+const BORDER = 4.5;
 const FROM = 0.04;
 export type Shares = { world: number; share: number }[];
 const bend = (x: number, y: number) => ({
@@ -99,7 +105,7 @@ export function worldsAt(x: number, y: number): Shares {
   const far: number[] = [];
   let least = Infinity;
   for (let w = 1; w <= 10; w++) {
-    far[w] = Math.hypot(b.x - BENT[w].x, ACROSS * (b.y - BENT[w].y));
+    far[w] = Math.hypot(b.x - BENT[w].x, ACROSS * (b.y - BENT[w].y)) - REACH[w];
     least = Math.min(least, far[w]);
   }
   const out: Shares = [];

@@ -248,7 +248,7 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
     };
   });
   const order = farOrderOf(y + TILES / 2);
-  const put = (p: Corner, down: number, color: number) => ink.vertex(p.x, p.y, p.h - UNDER - down, color, Look.Ground);
+  const put = (p: Corner, down: number, color: number, look = Look.Ground) => ink.vertex(p.x, p.y, p.h - UNDER - down, color, look);
   const quad = (a: Corner, b: Corner, c: Corner, d: Corner, down: number, colors: [number, number, number, number]) => {
     put(a, down, colors[0]), put(d, down, colors[3]), put(c, down, colors[2]);
     put(a, down, colors[0]), put(c, down, colors[2]), put(b, down, colors[1]);
@@ -257,9 +257,11 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
   const side = (a: Corner, b: Corner, light: number, ofRock: boolean) => {
     if (!ofRock && !bank) return;
     const [top, foot] = ofRock ? [FAR_ROCK.light, FAR_ROCK.dark].map(solid) : [blend(bank!.foot, bank!.top, 0.45 + 0.55 * light), bank!.foot].map(solid);
-    const deep = ofRock ? ROCK_DEEP : drop;
-    put(a, 0, top), put(b, 0, top), put(b, deep, foot);
-    put(a, 0, top), put(b, deep, foot), put(a, deep, foot);
+    // The bank takes the air as it does in the rows, which would change its shade else where
+    // they take over.
+    const [deep, look] = ofRock ? [ROCK_DEEP, Look.Ground] : [drop, Look.Bank];
+    put(a, 0, top, look), put(b, 0, top, look), put(b, deep, foot, look);
+    put(a, 0, top, look), put(b, deep, foot, look), put(a, deep, foot, look);
   };
   // Past the sides of the grid a row is one colour, which is not worked out again.
   let known: { row: unknown; to: unknown; tile: TerrainTile; tint: number | null; top: number; foot: number } | null = null;

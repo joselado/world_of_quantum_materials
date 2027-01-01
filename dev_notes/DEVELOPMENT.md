@@ -866,7 +866,9 @@ and of one made in the large window.
 GPU, 2 in software), balanced by the times of the last full run. `--only
 <pattern>` runs the tests whose name matches. `Math.random` is seeded at the
 start of each test from the run's seed and the test's name, and a failure prints
-the command that repeats it with the same draws.
+the command that repeats it with the same draws. Every test also begins with an empty storage. The save
+of the test before it would otherwise be loaded by a page that it opens, and which test that is changes with the dealing,
+so a failure would not come back when the test runs alone.
 
 **Every wait in this script is on an observable signal, never on a fixed number
 of real milliseconds**, and anything added to it has to follow that rule. The
@@ -1073,7 +1075,11 @@ other docs and its `guide.pdf` say nothing of the edition, the code is there wit
 button, and `docs/ultraquantum.md` stands alone, with no link to it, as the page to send
 to somebody who is given the way in. It links to `docs/ultraquantum-guide.pdf`, the guide
 with the part about the edition, which is the `guide.pdf` of the branch `ultraquantum`.
-That branch has all the texts.
+That branch has all the texts. Its `README.md` is the one of the edition in every section:
+the title, the premise, how it plays, the table with the Ultraworlds and every picture. Its
+addresses, those in `docs/playing.md` and the one on the back of the guide end in `?ultraquantum`,
+which opens the edition directly (ruling of the owner, 2027-01-01). A merge into `master` keeps
+the `README.md` of `master`.
 
 `guide/pages.mjs` says what stands on which page, `guide/guide.css` how it looks,
 and `guide/layout.js` runs inside the page: it breaks a flow of text into sheets,
@@ -1173,9 +1179,9 @@ the picture a shared link to the game shows, and the icons the game is installed
 under. It is left out of a run with `--out`.
 
 Every shot is taken at the game's own 854x480 canvas and driven through the
-scene's own methods rather than by clicking, so it is reproducible. The one
-larger image is `title.png`, the picture at the head of the README: it is
-3416x1920, taken from a page loaded with `?scale=4` at `deviceScaleFactor` 4
+scene's own methods rather than by clicking, so it is reproducible. The two
+larger images are `title.png` and `uq-title.png`, the pictures at the head of the README
+of the original game and of the edition: they are 3416x1920, taken from a page loaded with `?scale=4` at `deviceScaleFactor` 4
 (`TITLE_SCALE` in the script), which is the frame the game's display scale
 draws on a 4K screen and not an enlargement. Every group
 first seeds a mid-run Story Mode save straight into the registry
@@ -1663,7 +1669,8 @@ LIMIT=40 node pop-sweep.mjs ow2                         # exit 1 above it
 It walks the camera along the real way in steps of a hundredth of a tile, over a little more than one tile at the entrance, in
 the middle and near the pass, which meets every distance at which the land changes. The clock stands still and names and
 the player's crystal are left out. The change of every square of 8 pixels is held against its change on the
-two frames before and the two after, since what only comes nearer changes about as much on each of them. The number of a
+two frames before and the two after, since what only comes nearer changes about as much on each of them. The first two and the
+last two frames of a stretch are not judged, since they have neighbours on one side only. The number of a
 scene is the area that changes too much on its worst frame, in pixels of full change. Its control is a stone of
 12 by 8 pixels that is there from one frame on. Numbers under about 20 are thin lines and cannot be seen in
 motion, and a bend of the way gives up to about 50, since there everything begins to move in another direction. `STEP=0.02 TILES=8 FROM=0.48`
@@ -1671,9 +1678,10 @@ walks past the guardian. In World 10 the network fires, which is meant to flash,
 
 The part that runs in the page is `scripts/lib/land-sweep.mjs`. `component-check`'s "land: nothing on it changes at
 once" uses it in Worlds 3, 2 and 7, whose land has the most that comes in. It walks only where a row changes its size, 13
-and 4.8 tiles ahead, at five straight places of each way. On four seeds the land gives at most 31 there, a second
-stone without its way in 54 to 91 in World 3, and a stone that is another one in the next size 271 to 561 in World 3 or World 2, so
-the limit is 50. A step longer than a hundredth of a tile hides the small ones.
+and 4.8 tiles ahead, at five straight places of each way, and at fifteen in World 7, where only a few places have pillars
+that cover each other. On the maps measured the land gives at most 9 in World 2, 19 in World 3 and 25 in World 7. A second
+stone without its way in gives 54 to 91 in World 3, and a stone that is another one in the next size 231 to 561 in World 3 or World 2, so
+the limit is 40. A step longer than a hundredth of a tile hides the small ones.
 
 ## Checking arena legibility
 

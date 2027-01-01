@@ -739,8 +739,8 @@ export class TitleScene extends Phaser.Scene {
     // The third one belongs to the Ultraquantum edition and is there with it.
     const modes = [
       { label: 'Story Mode', caption: 'Trace the Decoherence.', chosen: !superposition, load: () => this.loadIntoRegistry(false) },
-      { label: 'Superposition Mode', caption: 'Everything, unlocked.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
-      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'Everything, in light.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
+      { label: 'Superposition Mode', caption: 'All worlds unlocked.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
+      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'Ultraworlds unlocked.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
     ];
 
     const buttons = modes.map(({ label, chosen, load }) => {

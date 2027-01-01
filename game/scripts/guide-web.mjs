@@ -41,10 +41,11 @@ function originalDocs(from, to) {
     let inside = 0;
     const kept = fs.readFileSync(path.join(from, file), 'utf8').split('\n').filter((line) => {
       const level = /^(#+) /.exec(line)?.[1].length;
-      if (level && level <= (inside || 9)) inside = /Ultraquantum/.test(line) ? level : 0;
+      // The title of README.md names the edition, and what stands under it does not go with it.
+      if (level > 1 && level <= (inside || 9)) inside = /Ultraquantum/.test(line) ? level : 0;
       return !inside;
     });
-    fs.writeFileSync(path.join(to, file), kept.join('\n').split(/\n{2,}/).filter((p) => !/Ultraquantum/.test(p)).join('\n\n'));
+    fs.writeFileSync(path.join(to, file), kept.join('\n').split(/\n{2,}/).filter((p) => p.startsWith('|') || !/ultra(?!violet)/i.test(p)).join('\n\n'));
   }
   fs.copyFileSync(path.join(from, 'guide.pdf'), path.join(to, 'guide.pdf'));
 }

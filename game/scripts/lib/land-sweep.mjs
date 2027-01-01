@@ -114,7 +114,9 @@ export function landSweep() {
       show(frames.length, (p) => Math.min(255, 3 * Math.abs(a[p] - b[p])));
       return c.toDataURL('image/png').split(',')[1];
     },
-    // Walks from the place `from` in `n` steps, and judges every one of them.
+    // Walks from the place `from` in `n` steps, and judges the ones with two others on both
+    // sides of them. Held against one side alone, the first and the last ones give a large leaf
+    // near the camera for a pop, whose edge has only gone on by a pixel.
     sweep(from, n, step) {
       const all = [];
       // The first frame of a place builds its land.
@@ -125,7 +127,7 @@ export function landSweep() {
         all.push(this.change(before, now));
         before = now;
       }
-      return all.map((_, i) => ({ t: from + (i + 1) * step, ...this.judge(all, i) }));
+      return all.map((_, i) => ({ t: from + (i + 1) * step, ...this.judge(all, i) })).slice(2, -2);
     },
     // The same for a stone of 12 by 8 pixels that is there from one frame on, which the
     // sweep has to see.

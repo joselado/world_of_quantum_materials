@@ -272,9 +272,9 @@ sealed part at the back.
 
 ## Controls
 
-The keyboard walks, and in a question, in a battle and with a guardian it also
-chooses. The arrows move a light there, and Space or Enter takes what is lit. The
-mouse chooses everywhere. On a phone or a tablet, a finger does both.
+The keyboard walks, and in a question, in a battle, with a guardian and in the
+Lab it also chooses. The arrows move a light there, and Space or Enter takes what
+is lit. The mouse chooses everywhere. On a phone or a tablet, a finger does both.
 
 **With the mouse.** Everything on screen that offers something is clickable.
 That means the Lab's stations and the guardians standing in the room, every
@@ -288,22 +288,21 @@ world that takes you back to the Lab.
 | Key | Action |
 |---|---|
 | Arrow keys, on the road | Walk (Up/Down forward and back, Left/Right sideways) |
-| Arrow keys, in a question or with a guardian | Move the light to the next answer, row, page or button that way. The first press lights the first one |
+| Arrow keys, in a question, with a guardian or in the Lab | Move the light to the next answer, row, page, button or guardian that way. The first press lights the first one, in the Lab the door |
 | Up / Down, in battle | Move the light over your moves |
 | Left / Right, in battle | Page between kinds of move |
 | Space / Enter, with something lit | Take it, as a click would |
 | Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on, and Enter does that too. On the title screen, begin |
 | Enter, on the road | Return to the Lab (World 0). With a panel open it stays in the world |
-| Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
+| Enter, in the Lab with nothing lit | Go out by the door, back to the world you are in the middle of |
 | F | Fill the screen with the game, or leave it again |
 
 Nothing is lit when a question or a guardian's panel opens, so a key you still
 hold from the walk takes nothing. In a battle the light stays on your move from
 one turn to the next. A fainter light means that a press gives nothing at the
 moment, as with an offer you cannot pay for. Moving the mouse puts the light
-out. After a panel closes, let go of an arrow and press it again to walk on. The
-stations of the Lab, the guardians standing in it and the settings are chosen
-with the mouse or a finger.
+out. After a panel closes, let go of an arrow and press it again to walk on. In
+the Lab the light comes back to the button or the guardian that you opened.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world.
 Hold one and you walk, exactly as if you were holding the matching key, and
