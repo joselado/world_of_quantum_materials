@@ -21,13 +21,13 @@ export const NATIVE_H = 110;
 // player; the position alone is the joke.
 export const WORLD_POSITIONS: Record<number, { x: number; y: number }> = {
   1: { x: 20, y: 46 },
-  2: { x: 45, y: 49 },
-  3: { x: 69, y: 48 },
-  4: { x: 93, y: 46 },
-  5: { x: 116, y: 44 },
+  2: { x: 45, y: 55 },
+  3: { x: 69, y: 46 },
+  4: { x: 93, y: 53 },
+  5: { x: 116, y: 43 },
   6: { x: 133, y: 32 },
-  7: { x: 150, y: 42 },
-  8: { x: 162, y: 59 },
+  7: { x: 149, y: 45 },
+  8: { x: 163, y: 59 },
   9: { x: 182, y: 54 },
   10: { x: 206, y: 63 },
 };
@@ -40,7 +40,7 @@ const ACROSS = 0.25;
 // narrow north, in the broad middle and at World 10's corner alike. They belong to
 // the places above: `npm run mapgen:check` measures the shares and, where they are
 // off, says which numbers make them equal again.
-export const REACH: Record<number, number> = { 1: -2, 2: -8.9, 3: -9.1, 4: -10.5, 5: -1.7, 6: -0.4, 7: 3.4, 8: 5.5, 9: 2.9, 10: 20.9 };
+export const REACH: Record<number, number> = { 1: 2.3, 2: -6.8, 3: -8.4, 4: -9.5, 5: -1.9, 6: -0.3, 7: 0.9, 8: 3.4, 9: 1.1, 10: 19.1 };
 
 export type Rgb = [number, number, number];
 export const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
