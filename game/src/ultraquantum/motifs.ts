@@ -1,5 +1,6 @@
 import { blend } from '../art/colors';
 import type { Steps } from '../art/steps';
+import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { OPPONENT_POS } from '../scenes/battle/hud';
 import { registerMotif } from '../ui/motifs/motif';
 import { cellsOf, spot, tilingOf } from '../ui/motifs/tiling';
@@ -130,10 +131,11 @@ vec4 look(vec2 at) {
   vec2 a2 = burn * aura(p2, r2, 1.9 * t + 1.0);
   color = mix(color, uOwn, a1.x);
   color = mix(color, uFoe, a2.x);
-  color = mix(color, mix(r1 < r2 ? uOwn : uFoe, vec3(1.0), 0.72), max(a1.y, a2.y));
+  // The light goes over from the one to the other without a border.
+  vec3 flame = mix(uOwn, uFoe, smoothstep(-90.0, 90.0, r1 - r2));
+  color = mix(color, mix(flame, vec3(1.0), 0.72), max(a1.y, a2.y));
   float near = front - min(r1, r2);
   float rim = exp(-abs(near - 10.0) / 22.0) * smoothstep(0.0, 0.08, out1) * (1.0 - smoothstep(0.75, 0.95, out1));
-  vec3 flame = r1 < r2 ? uOwn : uFoe;
   return vec4(min(color, 0.94) * cover + flame * rim * 0.55, max(cover, 0.45 * rim)) * smoothstep(0.0, 0.1, out1);
 }`;
 
@@ -177,7 +179,7 @@ vec4 look(vec2 at) {
   color = mix(color, uFoe, min(1.0, 1.1 * a.x));
   color = mix(color, mix(uFoe, vec3(1.0), 0.6), a.y);
   // They close from the golem outward and open from it outward, the bars first and last.
-  float front = mix(-120.0, 960.0, uRun * mix(0.55 + 0.45 * uRun, 1.5 - 0.5 * uRun, uOpen));
+  float front = mix(-120.0, length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt)) + mix(75.0, 165.0, uOpen), uRun * mix(0.55 + 0.45 * uRun, 1.5 - 0.5 * uRun, uOpen));
   float past = front - r + 90.0 * mix(solid, -solid, uOpen);
   float cover = mix(smoothstep(0.0, 70.0, past), 1.0 - smoothstep(0.0, 70.0, past), uOpen);
   float rim = exp(-abs(past - 20.0) / 30.0) * smoothstep(0.0, 0.1, uRun) * (1.0 - smoothstep(0.7, 0.95, uRun));
@@ -187,5 +189,5 @@ vec4 look(vec2 at) {
 export function registerMotifs() {
   const sheets = { tones: sheetTones, light: flameOf, net: (lattice: Lattice) => cellsOf(sheetOf(lattice)), paint: paintCell };
   registerMotif('ultra-usual', { ...sheets, closeMs: 340, holdMs: 180, openMs: 440, look: moireLook });
-  registerMotif('ultra-golem', { ...sheets, closeMs: 660, holdMs: 400, openMs: 680, look: stackLook });
+  registerMotif('ultra-golem', { ...sheets, closeMs: 620, holdMs: 400, openMs: 620, look: stackLook });
 }

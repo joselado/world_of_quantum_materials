@@ -49,12 +49,14 @@ function* paintCell(lattice: Lattice): Steps<HTMLCanvasElement> {
 // --- The facets ----------------------------------------------------------------------------
 
 // A triangle around the middle (`x`, `y`) of its facet, which turns about the axis (`ax`, `ay`) as it flies, and
-// how far it is from the middle of the motif and in which direction.
+// how far it is from the middle of the motif, in pixels (`far`) and as a share of the whole way to the corner of the frame (`way`), and
+// in which direction.
 interface Facet {
   at: number[];
   x: number;
   y: number;
   far: number;
+  way: number;
   dx: number;
   dy: number;
   ax: number;
@@ -110,7 +112,7 @@ function facetsOf(lattice: Lattice, to: Point): Facet[] {
       return;
     }
     const [ax, ay] = sides[Math.floor(3 * random())];
-    out.push({ at: [x - mx, y - my, px - mx, py - my, qx - mx, qy - my], x: mx, y: my, far, dx: (mx - to.x) / (far + 1), dy: (my - to.y) / (far + 1), ax, ay, spin: (random() < 0.5 ? -1 : 1) * (1.3 + random()), late: random(), kind: kindOf(Math.abs(k) < 1, k < 0, 0.12 * random()) });
+    out.push({ at: [x - mx, y - my, px - mx, py - my, qx - mx, qy - my], x: mx, y: my, far, way: 0, dx: (mx - to.x) / (far + 1), dy: (my - to.y) / (far + 1), ax, ay, spin: (random() < 0.5 ? -1 : 1) * (1.3 + random()), late: random(), kind: kindOf(Math.abs(k) < 1, k < 0, 0.12 * random()) });
   };
   for (let n = -12; n <= 12; n++)
     for (let m = -12; m <= 12; m++) {
@@ -118,6 +120,8 @@ function facetsOf(lattice: Lattice, to: Point): Facet[] {
       add(x, y, 1);
       add(x + a[0] + b[0], y + a[1] + b[1], -1);
     }
+  const farthest = Math.hypot(Math.max(to.x, CANVAS_W - to.x), Math.max(to.y, CANVAS_H - to.y)) + reach / 2;
+  for (const facet of out) facet.way = Math.min(1, facet.far / farthest);
   // The ones by the golem come last, so they are always the nearest.
   return out.sort((p, q) => q.far - p.far);
 }
@@ -185,8 +189,7 @@ function layFacets(lattice: Lattice, to: Point) {
 
 // From behind the edge of the frame, turning, into its place, where it flares.
 function flyIn(t: Facet, run: number): boolean {
-  const way = Math.min(1, t.far / 700);
-  const go = clamp01((run - 0.5 * (1 - way) - 0.06 * t.late) / 0.44);
+  const go = clamp01((run - 0.48 * (1 - t.way) - 0.06 * t.late) / 0.46);
   if (!go) return false;
   const left = (1 - go) ** 2.2;
   pose.out = 420 * left;
@@ -198,16 +201,15 @@ function flyIn(t: Facet, run: number): boolean {
 }
 // What is by the golem lifts first, in its light, and goes first.
 function breakOpen(t: Facet, run: number, hold: number): boolean {
-  const way = Math.min(1, t.far / 700);
-  const lit = clamp01((1.5 * hold - 1.2 * way) / 0.3);
-  const go = clamp01((run - 0.3 * way - 0.06 * t.late) / 0.64);
+  const lit = clamp01((1.5 * hold - 1.2 * t.way) / 0.3);
+  const go = clamp01((run - 0.46 * t.way - 0.06 * t.late) / 0.48);
   if (go === 1) return false;
   const gone = go * go * (1.5 - 0.5 * go);
-  pose.z = 40 * lit * (1 - 0.7 * way) + 560 * gone;
-  pose.out = 15 * lit * (1 - 0.6 * way) + 640 * gone;
-  pose.turn = (0.07 * lit * (1 - way) + 1.3 * gone) * t.spin;
+  pose.z = 40 * lit * (1 - 0.7 * t.way) + 440 * gone;
+  pose.out = 15 * lit * (1 - 0.6 * t.way) + 330 * gone;
+  pose.turn = (0.07 * lit * (1 - t.way) + 1.3 * gone) * t.spin;
   pose.seen = clamp01((1 - go) * 4);
-  pose.flare = 0.14 * lit * (1 - 0.7 * way);
+  pose.flare = 0.14 * lit * (1 - 0.7 * t.way);
   return true;
 }
 
@@ -224,8 +226,9 @@ float lightAt(float r) { return exp(-r / mix(90.0, 330.0, uHold)) * uHold * (1.0
 vec3 cell(vec2 p) { vec2 f = (fract(p) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0; return picture(f.x, f.y); }
 vec4 aura(vec2 at, float r, vec3 glow) {
   float tongues = 46.0 * sin(at.x * 0.021 + 2.0 * sin(at.y * 0.013)) + 30.0 * sin(at.y * 0.034 + at.x * 0.012);
-  float shut = smoothstep(0.0, 190.0, r + tongues - mix(860.0, -290.0, uRun));
-  float edge = mix(-260.0, 1000.0, uRun * (1.6 - 0.6 * uRun));
+  float reach = length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt));
+  float shut = smoothstep(0.0, 190.0, r + tongues - mix(reach + 76.0, -290.0, uRun));
+  float edge = mix(-260.0, reach + 80.0, uRun * (1.3 - 0.3 * uRun));
   float stays = smoothstep(0.0, 170.0, r + tongues - edge);
   float cover = mix(shut, stays, uOpen);
   float ring = exp(-abs(r - edge - 110.0) / 46.0) * uOpen * smoothstep(0.0, 0.12, uRun) * (1.0 - uRun);
@@ -255,17 +258,17 @@ vec4 look(vec2 at) {
   float crest = 1.0 - smoothstep(0.0, 1.3, abs(rim - 7.2));
   // Its table is a little lighter toward one corner, as a polished face is.
   float polish = 0.14 * (outLight.r - 0.33) * (1.0 - 2.0 * turned);
-  vec3 color = stones(p) * (0.28 + 0.95 * light) * (1.0 + polish + bevel * face * mix(0.28, 0.6, loose));
+  vec3 color = stones(p) * (0.24 + 0.8 * light) * (1.0 + polish + bevel * face * mix(0.28, 0.6, loose));
   // The light comes from the golem, and far from it the facets are in the dark.
   color *= 0.72 + 0.48 * exp(-r / 340.0);
-  color += uLight * (crest * mix(0.06, 0.3, loose)) + glow * l * (0.28 * p.g + 0.16 + 0.75 * bevel);
+  color += uLight * (crest * mix(0.06, 0.3, loose)) + glow * l * (0.24 * p.g + 0.14 + 0.6 * bevel);
   return vec4(min(color, 0.96), 1.0) * outLight.a;
 }`;
 
 registerMotif('golem', {
   closeMs: 660,
   holdMs: 380,
-  openMs: 720,
+  openMs: 660,
   tones: worldTones,
   look,
   paint: paintCell,

@@ -347,10 +347,10 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
     violet aura and fit together without a mark, around its picture in the panel. They are cut along the rows of the lattice, so
     each crack is straight and there are three directions of them. Each has a bevel, light on the side that faces the light and dark on
     the other, which shows most while the facet flies. A second layer of the same lattice lies deeper in the dark. They close in
-    `660` ms, its light comes up between them for `380` ms, and they break open from where it stands in `720` ms.
+    `660` ms, its light comes up between them for `380` ms, and they break open from where it stands in `660` ms.
   - *The golem of an Ultraworld.* Its aura leads a stack of sheets without end, each twice as wide as the one behind it, and the far
-    ones are faint. They close in `660` ms from its picture outward. For `400` ms the twist goes to zero until all sheets lie in each
-    other, and they go past the eye in `680` ms.
+    ones are faint. They close in `620` ms from its picture outward. For `400` ms the twist goes to zero until all sheets lie in each
+    other, and they go past the eye in `620` ms.
   - *A last fight* has the motif of the golem of its road.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
