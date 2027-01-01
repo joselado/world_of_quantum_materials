@@ -3395,14 +3395,16 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
   // From the road into a fight the camera goes down to where the arena is seen from
   // (battle/dive.ts), and after it the camera comes up again. Neither leaves anything behind.
+  // The opponent is seen from the first frame, beside the player's crystal, and ends where the
+  // fight has it: a wild that one has walked onto, and a golem that stood behind the camera.
   async function testDive() {
     const bad = await standInWorld(5);
     if (bad) return { pass: false, detail: bad };
-    const pass = (still) =>
-      page.evaluate(async (still) => {
+    const pass = (still, who = 'wild') =>
+      page.evaluate(async (still, who) => {
         const g = window.__game;
         const { ARENA_SCALE, X0, Y0 } = await import('/src/scenes/battle/arenaLand.ts');
-        const { PLAYER_POS } = await import('/src/scenes/battle/hud.ts');
+        const { BOSS_OPPONENT_POS, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } = await import('/src/scenes/battle/hud.ts');
         const { changeScene } = await import('/src/ui/sceneChange.ts');
         const frame = () => new Promise((ok) => (g.events.once('poststep', ok), setTimeout(ok, 2000)));
         const s = g.scene.getScene('Overworld');
@@ -3411,13 +3413,46 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const way = [];
         let last = null;
         if (s['dialogueActive']) s.closeDialogue();
-        g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle']);
-        s['startBattle']({ name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, 1);
+        g.registry.set('tutorialTipsSeen', [...g.registry.get('tutorialTipsSeen'), 'battle', 'encounter']);
+        const { x: px, y: py } = s['playerTile'];
+        const meet = async () => {
+          const iron = { name: 'Iron', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] };
+          s['addCrystalSprite'](px, py, iron);
+          s['encounterTiles'][py][px] = iron;
+          s['maybeTriggerEncounter'](px, py);
+          const { met } = s;
+          for (const until = s.time.now + 400; s.time.now < until; ) await frame();
+          return { met, iron };
+        };
+        let foe;
+        let at;
+        if (who === 'wild') {
+          const passed = await meet();
+          if (!s['met'] || !passed.met.container.visible) problems.push('the wild is gone behind the panel');
+          s.closeDialogue();
+          for (let i = 0; i < 300 && passed.met.container.active; i++) await frame();
+          if (passed.met.container.active || s['met']) problems.push('the wild stays after it was let pass');
+          const { met, iron } = await meet();
+          foe = met;
+          at = { ...OPPONENT_POS, foot: 0 };
+          if (Math.abs(met.container.x - s['player'].x) < 30) problems.push(`the wild hides behind the crystal, ${Math.abs(met.container.x - s['player'].x).toFixed(0)} px from its middle`);
+          s['startBattle'](iron, 1);
+        } else {
+          foe = s['bossSprites'][0];
+          Object.assign(foe, { x: px, y: py + 1 });
+          for (let i = 0; i < 3; i++) await frame();
+          if (foe.container.visible) problems.push('the golem is in view before the fight');
+          at = { x: BOSS_OPPONENT_POS.x, y: BOSS_OPPONENT_POS.y + SHADOW_DROP, foot: foe.foot };
+          s['startBattle'](s['getWorldRival'](), 1, true);
+        }
+        const { container } = foe;
+        let first = null;
         for (let i = 0; i < 900 && !g.scene.isActive('Battle'); i++) {
           await frame();
           if (!s['pose'] || !g.scene.isActive('Overworld')) continue;
           way.push(s['pose'].share);
-          last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom };
+          last = { ...s['pose'], x: X0 + ARENA_SCALE * s['player'].x, y: Y0 + ARENA_SCALE * s['player'].y, frame: s.cameras.main.zoom, foe: { x: X0 + ARENA_SCALE * container.x, y: Y0 + ARENA_SCALE * (container.y + at.foot * container.scaleX), seen: container.visible } };
+          first ??= { x: container.x, from: s['player'].x, share: way[0], seen: container.visible };
         }
         if (still && way.length) problems.push('the camera moves although little motion is asked for');
         if (!still) {
@@ -3426,6 +3461,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!last || last.share !== 1) problems.push('the fight begins before the camera is there');
           else if (Math.hypot(last.camX - camX, last.camY - camY) > 0.01 || Math.abs(last.frame - ARENA_SCALE) > 0.001) problems.push(`the camera ends at ${last.camX.toFixed(2)}, ${last.camY.toFixed(2)} and the arena is seen from ${camX.toFixed(2)}, ${camY.toFixed(2)}`);
           else if (Math.hypot(last.x - PLAYER_POS.x, last.y - PLAYER_POS.y) > 3) problems.push(`the crystal ends at ${last.x.toFixed(0)}, ${last.y.toFixed(0)}`);
+          else if (!last.foe.seen || Math.hypot(last.foe.x - at.x, last.foe.y - at.y) > 3) problems.push(`the ${who} ends at ${last.foe.x.toFixed(0)}, ${last.foe.y.toFixed(0)}${last.foe.seen ? '' : ', out of view'}`);
+          // A late first frame is farther on its way.
+          if (first && (!first.seen || Math.abs(first.x - first.from) > 120 + 500 * first.share)) problems.push(`the ${who} comes from ${first.x.toFixed(0)}${first.seen ? '' : ', out of view'}`);
         }
         const covered = (scene) => scene.children.list.some((o) => o.depth >= 100000);
         for (let i = 0; i < 300 && covered(b); i++) await frame();
@@ -3445,9 +3483,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (s['pose'] || s.cameras.main.zoom !== 1 || x !== s['playerTile'].x || y !== s['playerTile'].y) problems.push('the camera does not come back over the player');
         if (!s['labHint'].visible || !s['player'].visible || s['player'].scaleX !== 1) problems.push('the road is not as it was');
         return { problems, down: way.length, up: up.length };
-      }, still);
+      }, still, who);
     const got = await pass(false);
     if (got.problems.length) return { pass: false, detail: got.problems.join(' | ') };
+    const golem = await pass(false, 'golem');
+    if (golem.problems.length) return { pass: false, detail: `a golem: ${golem.problems.join(' | ')}` };
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     try {
       const { problems } = await pass(true);

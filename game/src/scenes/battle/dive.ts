@@ -1,11 +1,11 @@
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../../config/screen';
 import { FOCAL, HORIZON_Y, LANE_PX } from '../../art/perspective';
-import { CAMERA_BACK_TILES, TILE_SCALE } from '../overworld/projection';
+import { CAMERA_BACK_TILES, SKYLINE_Y, TILE_SCALE, projectStanding } from '../overworld/projection';
 import { stoopFor } from '../overworld/terrain/relief';
 import type { ArenaCamera } from './arenaLand';
-import { ARENA_SCALE, X0, Y0 } from './arenaLand';
-import { BOSS_CRYSTAL_SIZE, BOSS_OPPONENT_POS, PLAYER_CRYSTAL_SIZE, PLAYER_POS, SHADOW_DROP } from './hud';
+import { ARENA_HORIZON_Y, ARENA_SCALE, X0, Y0, groundAt } from './arenaLand';
+import { BOSS_CRYSTAL_SIZE, BOSS_OPPONENT_POS, OPPONENT_POS, PLAYER_CRYSTAL_SIZE, PLAYER_POS, SHADOW_DROP, WILD_CRYSTAL_SIZE } from './hud';
 
 // The way between the road and a fight. The map that one walks on is a small model of the
 // land, and a fight shows the very spot at its real size, so the camera of the road goes down
@@ -75,14 +75,44 @@ export function poseAt(t: number, to: ArenaCamera, at: { x: number; y: number },
   };
 }
 
-// Where a golem of the road is on its way to its place in the arena.
-export function golemAt(t: number, zoom: number, container: Phaser.GameObjects.Container, roadSize: number, roadFoot: number) {
-  const size = BOSS_CRYSTAL_SIZE / roadSize / zoom;
-  const [x, y] = [into(BOSS_OPPONENT_POS.x, STILL.x, zoom), into(BOSS_OPPONENT_POS.y + SHADOW_DROP, STILL.y, zoom)];
-  const foot = mix(container.y + roadFoot * container.scaleX, y, t);
-  container.setScale(mix(container.scaleX, size, t));
-  container.setPosition(mix(container.x, x, t), foot - roadFoot * container.scaleX);
+// Where an opponent stands in the arena: the middle of what is drawn of it, the ground under it,
+// and its size against that of its sprite on the road.
+export interface Stand {
+  x: number;
+  y: number;
+  ground: number;
+  scale: number;
 }
+export const wildStand = (roadSize: number): Stand => ({ ...OPPONENT_POS, ground: OPPONENT_POS.y + SHADOW_DROP, scale: WILD_CRYSTAL_SIZE / roadSize });
+export function golemStand(roadSize: number, roadFoot: number): Stand {
+  const [ground, scale] = [BOSS_OPPONENT_POS.y + SHADOW_DROP, BOSS_CRYSTAL_SIZE / roadSize];
+  return { x: BOSS_OPPONENT_POS.x, y: ground - roadFoot * scale, ground, scale };
+}
+
+// The opponent goes over the land from the tile `from`, where it was met, to the one that is
+// under its place in the arena, so that it is there when the camera is. The ground under it in
+// the view of a pose, in tiles from the camera and on the frame, and `level` where it is on the
+// frame as level land.
+export function wayOf(t: number, pose: Pose, to: ArenaCamera, from: { x: number; y: number }, { x, ground }: Stand) {
+  const at = groundAt(x, ground, to.zoom);
+  const lane = mix(from.x, to.camX + at.lane, t) - pose.camX;
+  const ahead = pose.camY - mix(from.y, to.camY - at.ahead, t);
+  const foot = projectStanding(lane, ahead);
+  return { lane, ahead, ...foot, level: HORIZON_Y + (foot.y - HORIZON_Y) / to.zoom ** t };
+}
+
+// Sets its sprite there, for a ground `y` under it. `first` is its size when the way began.
+export function setFoe(t: number, pose: Pose, container: Phaser.GameObjects.Container, x: number, y: number, first: number, foot: number, stand: Stand) {
+  container.setPosition(x, y - mix(foot * first, stand.ground - stand.y, t) / pose.zoom).setScale(mix(first, stand.scale, t) / pose.zoom);
+}
+
+// The sky and the shade at the edge of the frame are as far as ever while the camera goes down.
+// So a picture of the size of the frame stays on the screen as it is, with its height times `tall`.
+export function holdBack(o: Phaser.GameObjects.Image | Phaser.GameObjects.Container, zoom: number, own: { x: number; y: number }, tall = 1) {
+  o.setPosition(into(0, STILL.x, zoom), into(0, STILL.y, zoom)).setScale(own.x / zoom, (own.y * tall) / zoom);
+}
+// The skyline of the road goes to that of the arena.
+export const skyTall = (t: number) => mix(1, ARENA_HORIZON_Y / SKYLINE_Y, t);
 
 // Sets the scene's own camera for a pose.
 export function lookAt(camera: Phaser.Cameras.Scene2D.Camera, zoom: number) {

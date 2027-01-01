@@ -233,7 +233,9 @@ game/src/
       arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
                                  the road, by world size
       dive.ts                  The camera's way from the road into a fight and back: poseAt()
-                                 (where it is at a share of the way), golemAt(), stillness()
+                                 (where it is at a share of the way), wayOf()/setFoe() (the
+                                 opponent's way to its Stand in the arena), holdBack() (what does
+                                 not grow), stillness()
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -1891,7 +1893,10 @@ music keyed to the player's progress, is in the spec and is not built.
   `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
   what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
   `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
-  player's own all the while. `riseFrom` is the way back, begun in `create()` after a fight.
+  player's own all the while. `opponentOnRoad` takes the sprite of the opponent out of the list it stands in
+  (`met` for a wild, `bossSprites`, `guardianSprites`), and `diveInto` leads it to its `Stand` in the arena. `met` is the wild
+  that one has walked onto: `standAside` brings it beside the player as the panel opens, and `letMetGo` lets it
+  fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()` after a fight.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
