@@ -380,7 +380,7 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
     // The one in the south is seen from no further than the south end of the grid.
     const wide = coast.north ? reach : Math.ceil(laneClipAt(Math.min(DRAW_DISTANCE_TILES, plan.tiles.length + 2 - gy)));
     for (let x = -wide; x <= cols + wide; x++) {
-      if (x % 8 === 0) yield;
+      if (x % 2 === 0) yield;
       const tile = sideOf(x);
       const inside = x >= 0 && x < cols;
       if (inside && isRoad(tile)) continue;
@@ -388,10 +388,12 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
       const [far, near] = colors(tile, inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint);
       const put = (p: ContourPoint, color?: number) => land(p.x, p.y, color ?? (far === near ? far : blend(far, near, share(p.y))));
       const deep = coast.at(x, gy);
-      // Only the tiles at the line of the water are cut, and the open sea has no ground.
-      if (!contour && deep < SHALLOW_TO - 2) continue;
-      if (contour) shore(view, coast, contour.outline, put, drop);
-      else if (deep > GREEN + 2) shore(view, coast, SQUARE.map(([dx, dy]) => ({ x: x + dx, y: gy + dy })), put, drop);
+      // The open sea has no ground.
+      if (!contour && deep < SHALLOW_TO - 1) continue;
+      const outline = contour ? contour.outline : SQUARE.map(([dx, dy]) => ({ x: x + dx, y: gy + dy }));
+      // Most tiles are land all over, and only the ones that an edge goes through are cut finely.
+      if (deep > GREEN + 1.2) fill(outline, put);
+      else if (contour || (Math.abs(deep) > 1.2 && deep < GREEN - 1.2)) shore(view, coast, outline, put, drop);
       else for (const [dx, dy] of QUARTERS) shore(view, coast, QUARTERS.map(([qx, qy]) => ({ x: x + dx + qx, y: gy + dy + qy })), put, drop);
       if (contour) fades(view, contour, gy, -drop, false);
     }
@@ -487,13 +489,19 @@ const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 3, -0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
 function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, drop: number) {
-  const pts = outline.map((p) => ({ x: p.x, y: p.y, z: coast.at(p.x, p.y) }));
-  const [low, high] = [Math.min(...pts.map((p) => p.z)), Math.max(...pts.map((p) => p.z))];
+  let [low, high] = [Infinity, -Infinity];
+  const pts = outline.map(({ x, y }) => {
+    const z = coast.at(x, y);
+    low = Math.min(low, z);
+    high = Math.max(high, z);
+    return { x, y, z };
+  });
   if (high <= SHALLOW_TO) return;
   const of = shoreOf(view.biome.wallTheme, view);
   const band = (from: number, to: number, use: (p: Deep) => void) => {
     if (high <= from || low >= to) return;
-    const part = cut(cut(pts, from, 1), to, -1);
+    const above = low < from ? cut(pts, from, 1) : pts;
+    const part = high > to ? cut(above, to, -1) : above;
     for (let i = 2; i < part.length; i++) for (const p of [part[0], part[i - 1], part[i]]) use(p);
   };
   band(GREEN, Infinity, (p) => land(p));
@@ -507,14 +515,16 @@ function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], lan
 // The part of a shape that lies above a level (`side` 1) or under it.
 type Deep = ContourPoint & { z: number };
 function cut(pts: Deep[], level: number, side: 1 | -1): Deep[] {
-  if (!Number.isFinite(level)) return pts;
-  return pts.flatMap((a, i) => {
-    const b = pts[(i + 1) % pts.length];
+  const part: Deep[] = [];
+  let a = pts[pts.length - 1];
+  for (const b of pts) {
     const [da, db] = [side * (a.z - level), side * (b.z - level)];
     const t = da / (da - db);
-    const between = da > 0 !== db > 0 ? [{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level }] : [];
-    return da > 0 ? [a, ...between] : between;
-  });
+    if (da > 0 !== db > 0) part.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level });
+    if (db > 0) part.push(b);
+    a = b;
+  }
+  return part;
 }
 
 function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
