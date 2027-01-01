@@ -5,6 +5,7 @@ import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
 import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfSentences } from '../../ui/text';
+import { besideTheRows, keepsKeyLight } from '../../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
@@ -1124,6 +1125,8 @@ export function showSettingsPanel(scene: HubScene) {
   const top = 14;
   const container = scene.add.container(0, 0).setDepth(100);
   scene.dialogueContainer = scene.settingsPanel = container;
+  // Every pick draws it anew.
+  keepsKeyLight(container);
 
   let y = top;
 
@@ -1167,7 +1170,7 @@ export function showSettingsPanel(scene: HubScene) {
       scene.settingsCategory = SETTINGS_CATEGORIES[index].id;
       showSettingsPanel(scene);
     });
-    container.add(tab);
+    container.add(besideTheRows(tab));
     tabX += tab.width + SETTINGS_TAB_GAP;
   });
   y += (tabs[0]?.height ?? 0) + 14;

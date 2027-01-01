@@ -2561,14 +2561,18 @@ battle, the Lab and the edition's last scene before the scene binds its other ke
 further. It reads the front panel at each press: the last visible container at depth 100 or more, and in it every
 `Text` or `Container` that is interactive, visible and not dimmed below half. A new panel therefore has the keys
 without a line of its own. An arrow goes to the nearest plate that way (`nextOf`, the gap plus twice the step to
-the side), and Space or Enter emits the same `pointerdown` as the pointer. While no panel is in front, Up and
-Down go round what the scene gives as its `menu`, which in a battle is the rows of the move menu and, in the
-edition, the two plates of the wheel.
+the side), and Space or Enter emits the same `pointerdown` as the pointer. While no panel is in front, the
+keys choose from what the scene gives as its `menu`. In a battle that is the rows of the move menu and, in the
+edition, the two plates of the wheel, and Up and Down go round them. In the Lab it is a `room`, the door first, then
+the other stations and the guardians (`HubScene`'s `stationButtons` and `guardianPlates`), where each arrow goes to
+the nearest one that way at any distance. Each has a `ROOM_NAME`, by which the light comes back to it after its panel.
+Up and Down stay in their column in a panel (`COLUMN`) and leave it only where it ends.
 - Nothing is lit when a panel opens, and then every key does what it does without the light. In the press grace a
   lit plate takes no press. When a press brings another panel, the light arms the longer grace, as
   `spaceForOnlyButton` does.
 - A panel that draws itself anew keeps the light. `renderGuardianHeader` and `renderListColumn` mark it with
-  `keepsKeyLight`, and the light goes to the plate of the same label, else to the chosen row, else to the nearest. A
+  `keepsKeyLight`, and the light goes to the plate of the same label, else to the chosen row, else to the nearest. From
+  what stands beside the rows, such as the filter of the Qumatex, it goes to what stands in the same place. A
   new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
 - `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
   detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
@@ -2579,7 +2583,7 @@ edition, the two plates of the wheel.
   a light, so nothing is spent on a screen without one.
 - An arrow that was down while a panel was open does not walk until it has been let go
   (`OverworldScene.restingKeys`).
-- The stations of the Lab are left out by `HubScene.atStation`. Without that flag they would have the light too.
+- `showSettingsPanel` calls `keepsKeyLight` itself, since every pick draws it anew.
 
 **The press grace** (`ui/pressGrace.ts`). The second press of a double click lands on whatever has
 come up in the place of the first. One clock in wall time covers every scene and panel, since only

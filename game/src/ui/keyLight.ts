@@ -31,8 +31,9 @@ const FAINT = 0.45;
 const SIDE = 2;
 const OVERLAP = 6;
 const FAR = 2000;
-// Up and Down stay in their column, which is this much wider than the plate they come from.
-// Left and Right go to any height, since the one button beside a list is at its foot.
+// Up and Down stay in their column, which is this much wider than the plate they come from,
+// and leave it only where it ends. Left and Right go to any height, since the one button
+// beside a list is at its foot.
 const COLUMN = 60;
 // A pointer that lies still can still send a move.
 const POINTER_MOVED = 3;
@@ -106,7 +107,7 @@ function firstOf(targets: Target[]): Target {
 }
 
 // The nearest one that way, where a step to the side counts more than one ahead.
-function nextOf(targets: Target[], lit: Target, dx: number, dy: number): Target | undefined {
+function nextOf(targets: Target[], lit: Target, dx: number, dy: number, column = Infinity): Target | undefined {
   const from = boxOf(lit);
   let best: Target | undefined;
   let least = Infinity;
@@ -117,7 +118,7 @@ function nextOf(targets: Target[], lit: Target, dx: number, dy: number): Target 
     const ahead = (to.x - from.x) * dx + (to.y - from.y) * dy;
     if (ahead <= 0 || gap < -OVERLAP) continue;
     const beside = dx ? Math.max(0, to.top - from.bottom, from.top - to.bottom) : Math.max(0, to.left - from.right, from.left - to.right);
-    if (dy && beside > COLUMN) continue;
+    if (dy && beside > column) continue;
     const offLine = Math.abs(dx ? to.y - from.y : to.x - from.x);
     const aside = dx && target.getData(ASIDE) && !lit.getData(ASIDE) ? FAR : 0;
     const away = Math.max(0, gap) + SIDE * beside + 0.01 * offLine + aside;
@@ -127,14 +128,16 @@ function nextOf(targets: Target[], lit: Target, dx: number, dy: number): Target 
 }
 
 export interface KeyLightOptions {
-  // What Up and Down go through, round and round, while no panel is in front: the attacks of
-  // a fight. Null while nothing there can be pressed.
+  // What the keys choose from while no panel is in front: the attacks of a fight, the
+  // stations and guardians of the Lab. The first one is lit first. Null while nothing there
+  // can be pressed.
   menu?: () => Target[] | null;
+  // Whether it is a room, where each arrow goes to the nearest one that way at any distance.
+  // Otherwise Up and Down go through it round and round.
+  room?: boolean;
   // The name of a row of it, and none for what is no row. The light comes back to the row it
   // was on last when the menu does.
   rowOf?: (target: Target) => string | undefined;
-  // The panels the keys leave alone.
-  skips?: () => boolean;
 }
 
 // One for each scene that has panels, made before the scene binds its other keys: a key that
@@ -145,6 +148,7 @@ export class KeyLight {
   private panel?: Phaser.GameObjects.Container;
   private comesBack = false;
   private label = '';
+  private aside = false;
   private at?: Box;
   private row?: { name: string; index: number };
   private ring?: PanelFrame;
@@ -166,12 +170,16 @@ export class KeyLight {
 
   private step(dx: number, dy: number): boolean {
     const front = frontPanel(this.scene);
-    if (front && (front.getData(OWN_KEYS) || this.options.skips?.())) return false;
-    if (!front && dx) return false;
+    const { room } = this.options;
+    if (front?.getData(OWN_KEYS)) return false;
+    if (!front && dx && !room) return false;
     const targets = front ? platesOf(front.list) : this.options.menu?.();
     if (!targets?.length) return false;
     const lit = this.stands(front) ? this.lit! : undefined;
-    const to = !lit ? (front ? firstOf(targets) : targets[0]) : front ? nextOf(targets, lit, dx, dy) : targets[(targets.indexOf(lit) + dy + targets.length) % targets.length];
+    let to: Target | undefined;
+    if (!lit) to = front ? firstOf(targets) : targets[0];
+    else if (front || room) to = (front && nextOf(targets, lit, dx, dy, COLUMN)) ?? nextOf(targets, lit, dx, dy);
+    else to = targets[(targets.indexOf(lit) + dy + targets.length) % targets.length];
     if (to) this.light(to, front);
     return true;
   }
@@ -206,6 +214,7 @@ export class KeyLight {
     this.panel = panel;
     this.comesBack = !!panel?.getData(SAME_PANEL);
     this.label = labelOf(target);
+    this.aside = !!target.getData(ASIDE);
     if (!panel) {
       const name = this.options.rowOf?.(target);
       if (name !== undefined) this.row = { name, index: this.options.menu!()!.indexOf(target) };
@@ -242,11 +251,13 @@ export class KeyLight {
     this.light(rows.find((t) => this.options.rowOf!(t) === name) ?? rows[Math.min(index, rows.length - 1)], undefined);
   }
 
-  // In a panel that came back: the plate of the same name, else the chosen row, which is
-  // what was just bought, else what stands nearest.
+  // In a panel that came back: the plate of the same name, for what stands beside the rows the
+  // one in its place, such as a filter with its next value, else the chosen row, which is what
+  // was just bought, else what stands nearest.
   private again(targets: Target[], at: Box): Target | undefined {
     const near = (some: Target[]) => some.map((t) => ({ t, b: boxOf(t) })).sort((a, b) => Math.hypot(a.b.x - at.x, a.b.y - at.y) - Math.hypot(b.b.x - at.x, b.b.y - at.y))[0]?.t;
-    return near(targets.filter((t) => labelOf(t) === this.label)) ?? near(targets.filter((t) => isChosen(t) && !t.getData(ASIDE))) ?? near(targets);
+    const beside = this.aside ? near(targets.filter((t) => t.getData(ASIDE))) : undefined;
+    return near(targets.filter((t) => labelOf(t) === this.label)) ?? beside ?? near(targets.filter((t) => isChosen(t) && !t.getData(ASIDE))) ?? near(targets);
   }
 
   private place() {
@@ -255,7 +266,7 @@ export class KeyLight {
     const [w, h] = [Math.round(at.right - at.left) + 2 * AROUND, Math.round(at.bottom - at.top) + 2 * AROUND];
     if (this.ring && (this.ring.width !== w || this.ring.height !== h)) this.dropRing();
     if (!this.ring) {
-      const round = !(lit instanceof Phaser.GameObjects.Text || lit instanceof Phaser.GameObjects.Container);
+      const round = !(lit instanceof Phaser.GameObjects.Text || lit instanceof Phaser.GameObjects.Container || lit instanceof Phaser.GameObjects.Rectangle);
       const radius = round ? w / 2 : plateRadius((lit as Phaser.GameObjects.Text).style?.backgroundColor ?? PLATE_BUTTON, w, h) + AROUND;
       this.ring = addPanelFrame(this.scene, 0, 0, w, h, KEY_LIGHT, { fill: undefined, big: false, radius }).setDepth(LIGHT_DEPTH);
     }

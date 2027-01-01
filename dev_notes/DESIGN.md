@@ -276,7 +276,7 @@ met stands in the room as their own clickable avatar (§5) rather than being lis
 menu, so reopening one is a single click. `TitleScene` boots the game, asks for the language on the very first visit, and loads the currently selected mode's own
 localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` in any Overworld
 scene, with no panel open, returns to it, resuming that world's own map and player position exactly rather than
-generating a fresh one. Pressing `Enter` in the Lab goes out by the door station, which leads
+generating a fresh one. Pressing `Enter` in the Lab with nothing lit goes out by the door station, which leads
 back to precisely the world and position the player left, regardless of how far their progress has
 otherwise advanced, so opening and closing the Lab from any world never moves the player. The
 door names the place rather than numbering it:
@@ -2618,10 +2618,10 @@ Not yet built:
   `MOVE_COMPATIBILITY` entry and not the "left off every list" shape of a cloud.
 - **No table of subtype combinations.** Which main and subtype pairs are sensible is decided per
   compound when it is added.
-- **Arrows choose, Space takes.** Decided by the owner on 2027-01-01 for the questions, the attacks and the
-  guardians. A light moves over the rows with the arrows, and Space or Enter takes the lit one. Enter goes to the Lab
-  only when no panel is open. The stations and the guardians in the Lab, the title screen and the settings are chosen with
-  the pointer. Playing on the keyboard alone is a standing goal (`CODEMAP.md`, "The light of the keys").
+- **Arrows choose, Space takes.** Decided by the owner on 2027-01-01 for the questions, the attacks, the
+  guardians and the whole Lab with its settings. A light moves over the rows with the arrows, and Space or Enter takes
+  the lit one. Enter goes to the Lab only when no panel is open, and in the Lab it goes out by the door while nothing is
+  lit. On the title screen Space begins, and the modes are chosen with the pointer. Playing on the keyboard alone is a standing goal (`CODEMAP.md`, "The light of the keys").
 
 ## 11. The Ultraquantum edition
 

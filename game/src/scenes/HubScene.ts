@@ -22,7 +22,7 @@ import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
-import { KeyLight } from '../ui/keyLight';
+import { KeyLight, besideTheRows } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -131,6 +131,8 @@ const GUARDIAN_FLOAT_MS = 2300;
 // Where the short name sits relative to the avatar's own origin (its chest),
 // and where the slot's click plate is centered between the two.
 const GUARDIAN_LABEL_DROP = 28;
+// The name by which the light of the keys finds a station or a guardian again.
+const ROOM_NAME = 'roomName';
 const GUARDIAN_LABEL_COLOR = '#c3cdf0';
 const GUARDIAN_LABEL_BASE_PX = 9;
 const GUARDIAN_LABEL_MIN_PX = 9;
@@ -184,9 +186,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // (scenes/panels/scrim.ts's PanelChrome), so a panel cannot open or close
   // without them.
   private openPanel?: Phaser.GameObjects.Container;
-  // Whether what was opened last is one of the room's stations, which are worked with the
-  // pointer alone, and not a guardian.
-  private atStation = false;
+  // What the keys choose from while no panel is open: the door, the other stations and the
+  // guardians, each with a name that outlives a console drawn anew (ROOM_NAME).
+  private stationButtons: Phaser.GameObjects.Text[] = [];
+  private guardianPlates: Phaser.GameObjects.Rectangle[] = [];
   private panelChrome?: PanelChrome;
   get dialogueContainer(): Phaser.GameObjects.Container | undefined {
     return this.openPanel;
@@ -408,7 +411,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // player left, or a first trip where there is nothing to resume. So
     // opening and closing the Lab with Enter leaves the player where they were. Only the
     // first step onto the second road goes elsewhere (opensSecondRoad).
-    new KeyLight(this, { skips: () => this.atStation });
+    new KeyLight(this, { menu: () => [...this.stationButtons, ...this.guardianPlates], room: true, rowOf: (plate) => plate.getData(ROOM_NAME) });
     onKeyPress(this, 'ENTER', () => {
       if (!this.dialogueContainer && !inPressGrace()) this.enterWorld();
     });
@@ -416,7 +419,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The stations stand where a world's own way into the Lab was pressed.
     armPressGrace(SCENE_GRACE_MS);
-    this.atStation = !!data?.settings;
     if (data?.settings) showSettingsPanel(this);
     else this.maybeShowLabTip();
   }
@@ -478,6 +480,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     this.stationSignature = signature;
     for (const obj of this.stationObjects) obj.destroy();
     this.stationObjects = [];
+    this.stationButtons = [];
     this.doorMotif = undefined;
 
     // Every station button is the same size, so the console reads as one
@@ -546,12 +549,12 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     btn.setX(Math.round(x - btn.width / 2));
     btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.dialogueContainer || inPressGrace()) return;
-      this.atStation = true;
       station.onClick();
       // The panel's own way out can stand where this button does.
       armPressGrace();
     });
     this.stationObjects.push(btn);
+    this.stationButtons.push(btn.setData(ROOM_NAME, `station ${slot === 0 ? 'door' : station.label}`));
     if (!station.motif) return { button: btn };
 
     const motif = station.motif(this, STATION_MOTIF_SIZE);
@@ -608,6 +611,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // their slot empty (guardianSlot), so the corners fill in as the player
   // works through the worlds.
   private spawnGuardianAvatars() {
+    this.guardianPlates = [];
     for (const guardian of guardiansInTheLab(this.game.registry)) {
       const slot = HubScene.guardianSlot(guardian.world);
 
@@ -618,7 +622,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       // this is meant to avoid.
       const plate = this.add
         .rectangle(slot.x, slot.y + GUARDIAN_PLATE_DROP, GUARDIAN_SLOT_W - 4, GUARDIAN_SLOT_H, 0x8fa0ff, GUARDIAN_PLATE_REST_ALPHA)
-        .setInteractive({ useHandCursor: true });
+        .setInteractive({ useHandCursor: true })
+        .setData(ROOM_NAME, `guardian ${guardian.id}`);
+      this.guardianPlates.push(plate);
 
       const avatar = guardianFigure(this, guardian.avatar, GUARDIAN_AVATAR_SCALE);
       avatar.setPosition(slot.x, slot.y + GUARDIAN_FLOAT / 2);
@@ -670,7 +676,6 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same guard every station click uses.
         if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
-        this.atStation = false;
         playGuardianChime();
         if (!edition()?.openOnOffers(this, guardian.id)) guardian.open?.(this);
         // A row, a page arrow or "Farewell" can stand where the avatar does.
@@ -1244,7 +1249,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       },
       fontPx(this, 10)
     );
-    container.add(filterBtn);
+    container.add(besideTheRows(filterBtn));
     y += filterBtn.height + 10;
 
     const columnsTop = y;
