@@ -7352,9 +7352,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
-  // A move has one form at a time, chosen at Noether. Ultraposition Mode begins with a
-  // random crystal and random moves, all ultraquantum, and what the player changes there
-  // is the same after the game is loaded again.
+  // A move has one form at a time, chosen on one switch, at the guardian who upgrades it
+  // and in the Moves of the Lab. Ultraposition Mode begins with a random crystal and
+  // random moves, all ultraquantum. What is changed in one place is seen in the other and
+  // in the menu of a fight, and is the same after the game is loaded again.
   async function testOneForm() {
     const desk = page;
     await wirePage();
@@ -7390,6 +7391,82 @@ async function runSuite(url, { list = false, names = null } = {}) {
             hosted: [...ANALYTIC_MOVE_IDS, ...ULTIMATE_MOVE_IDS].every((id) => tuning[id] && canHost(crystal.type, tuning[id])),
           };
         });
+      // Opens a guardian on the page of the UQ offers, or the Moves of the Lab, on one move,
+      // and presses what is asked for.
+      const at = async (place, move, presses = []) => {
+        await page.evaluate(
+          async ({ place, move }) => {
+            const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
+            const { showMovesPanel } = await import('/src/scenes/panels/hubStations.ts');
+            const { registry, scene } = window.__game;
+            const hub = scene.getScene('Hub');
+            registry.set('tutorialTipsEnabled', false);
+            if (hub.dialogueContainer) hub.closeDialogue();
+            if (place === 'lab') {
+              hub.movesPage = -1;
+              hub.movesSelectedId = move;
+              return showMovesPanel(hub);
+            }
+            const field = { noether: 'noetherMovePreview', landau: 'landauMovePreview', kondo: 'kondoMovePreview', sklodowskaCurie: 'curieMovePreview' }[place];
+            hub[field] = move;
+            if (place === 'sklodowskaCurie') hub.curieClassPreview = registry.get('moveClassTuning')[move];
+            OverworldScene.guardianRoster().find((g) => g.id === place).open(hub);
+          },
+          { place, move }
+        );
+        for (const label of place === 'lab' ? presses : ['UQ offers', ...presses]) {
+          await settle(4);
+          await sleep(300);
+          const press = await clickText([label]);
+          if (!press.clicked) problems.push(`${move} at ${place}: ${why(press)}`);
+        }
+        await settle(4);
+        // What the pane says: the name of the move, the form on the chosen plate, whether
+        // the ultraquantum animation is there, and the line with its worth.
+        return page.evaluate(async (move) => {
+          const { PLATE_CHOSEN } = await import('/src/ui/theme.ts');
+          const { moveDisplayName } = await import('/src/data/materials.ts');
+          const { quantumName } = await import('/src/ultraquantum/progress.ts');
+          const { registry, scene } = window.__game;
+          const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : typeof o.text === 'string' ? [o] : []));
+          const texts = walk(scene.getScene('Hub').dialogueContainer.list);
+          return {
+            form: texts.filter((o) => o.input && ['Normal', 'Ultraquantum'].includes(o.text) && o.style.backgroundColor === PLATE_CHOSEN).map((o) => o.text).join(),
+            title: texts.some((o) => o.text === quantumName(registry, move)) ? 'UQ' : texts.some((o) => o.text === moveDisplayName(registry, move)) ? 'normal' : 'none',
+            stage: !!scene.getScene('UltraquantumStage')?.sys.isActive(),
+            takes: texts.some((o) => /Takes \d+ from the meter/.test(o.text)),
+          };
+        }, move);
+      };
+      // The rows of the Moves of the Lab, over all of its pages, and how the fight calls
+      // the same moves.
+      const rows = () =>
+        page.evaluate(async () => {
+          const { showMovesPanel } = await import('/src/scenes/panels/hubStations.ts');
+          const hub = window.__game.scene.getScene('Hub');
+          const seen = [];
+          for (let n = 0; n < 9; n++) {
+            if (hub.dialogueContainer) hub.closeDialogue();
+            hub.movesPage = n;
+            showMovesPanel(hub);
+            if (hub.movesPage !== n) break;
+            seen.push(...hub.dialogueContainer.list.filter((o) => o.input && o.text && !/^(Close|◀|▶)$/.test(o.text)).map((o) => o.text.replace(/…$/, '')));
+          }
+          hub.closeDialogue();
+          return seen;
+        });
+      const agree = async (what, listed, { quantum, normal }) => {
+        const names = await page.evaluate(
+          async ({ quantum, normal }) => {
+            const { quantumName, bareName } = await import('/src/ultraquantum/progress.ts');
+            const { MOVES } = await import('/src/data/materials.ts');
+            const r = window.__game.registry;
+            return [...quantum.map((id) => quantumName(r, id, 0)), ...normal.map((id) => (MOVES[id].class === 'screening' ? MOVES[id].name : bareName(r, id)))];
+          },
+          { quantum, normal }
+        );
+        expect(`the Lab and the fight, ${what}`, listed.length === names.length && names.every((name) => listed.some((row) => name.startsWith(row))), { listed, names });
+      };
       // The moves of the menu in a fight, by the form they have there.
       const menu = async () => {
         await page.evaluate(async () => {
@@ -7412,37 +7489,58 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (stuck) return { pass: false, detail: stuck };
       const first = await state();
       expect('a new game', first.form === first.crystal && first.impurity === first.dopant && first.dopant && !first.normal.length && first.hosted && first.cloud, first);
+      let listed = await rows();
       let moves = await menu();
       if (!moves) return { pass: false, detail: 'the fight never offered a turn' };
       expect('every move is ultraquantum', !moves.normal.length && moves.quantum.length === moves.all.length, moves);
+      await agree('all ultraquantum', listed, moves);
 
       stuck = await enter(['Continue']);
       if (stuck) return { pass: false, detail: stuck };
-      for (const id of ['thermalFluctuation', 'ultimateMeteor']) {
-        await page.evaluate(async (id) => {
-          const { OverworldScene } = await import('/src/scenes/OverworldScene.ts');
-          const hub = window.__game.scene.getScene('Hub');
-          window.__game.registry.set('tutorialTipsEnabled', false);
-          if (hub.dialogueContainer) hub.closeDialogue();
-          hub.noetherMovePreview = id;
-          OverworldScene.guardianRoster().find((g) => g.id === 'noether').open(hub);
-        }, id);
-        for (const label of ['Ultraquantum', 'Choose the normal form']) {
-          await settle(4);
-          await sleep(300);
-          const press = await clickText([label]);
-          if (!press.clicked) return { pass: false, detail: `${id}: ${why(press)}` };
-        }
-        await settle(4);
-      }
+      // Each move is changed in one of the two places and read in the other.
+      const shows = (what, { form, title, stage, takes }, quantum, thrown = true) =>
+        expect(what, form === (quantum ? 'Ultraquantum' : 'Normal') && title === (quantum ? 'UQ' : 'normal') && stage === (quantum && thrown) && takes === false, { form, title, stage, takes });
+      const { cloud } = first;
+      shows('Noether changes an attack', await at('noether', 'thermalFluctuation', ['Normal']), false);
+      shows('the Lab follows Noether', await at('lab', 'thermalFluctuation'), false);
+      shows('the Lab changes an Ultimate', await at('lab', 'ultimateMeteor', ['Normal']), false);
+      shows('Skłodowska-Curie follows the Lab', await at('sklodowskaCurie', 'ultimateMeteor'), false);
+      shows('the Lab changes it back', await at('lab', 'ultimateMeteor', ['Ultraquantum']), true);
+      shows('Skłodowska-Curie changes it again', await at('sklodowskaCurie', 'ultimateMeteor', ['Normal']), false);
+      shows('Kondo changes a cloud', await at('kondo', cloud, ['Normal']), false, false);
+      shows('the Lab changes the cloud back', await at('lab', cloud, ['Ultraquantum']), true, false);
+      shows('Kondo follows the Lab', await at('kondo', cloud), true, false);
       const changed = await state();
       expect('the choice', changed.normal.join() === 'thermalFluctuation,ultimateMeteor', changed.normal);
       stuck = await enter(['Continue']);
       if (stuck) return { pass: false, detail: stuck };
       const again = await state();
       expect('after the load', same(again, changed) && same(again.tuning, first.tuning), { first, changed, again });
+      // Outside Ultraposition Mode the meter is not always full, and the pane says what a
+      // form takes. An impurity brings forms that nobody has bought, and they are changed
+      // in the Lab.
+      await page.evaluate(async () => {
+        const { findMaterialByName } = await import('/src/data/materials.ts');
+        const r = window.__game.registry;
+        window.__kept = Object.fromEntries(['ultraquantum', 'playerForm', 'andersonDopant'].map((key) => [key, r.get(key)]));
+        r.set('playerForm', findMaterialByName('Niobium'));
+        r.set('andersonDopant', 'Iron');
+        r.set('ultraquantum', { ...r.get('ultraquantum'), permanent: false, impurity: 'Iron', upgraded: ['tunnelStrike'], normal: [] });
+      });
+      const doped = await at('lab', 'magneticField');
+      expect('the form of an impurity in the Lab', doped.form === 'Ultraquantum' && doped.takes && doped.stage, doped);
+      const off = await at('lab', 'magneticField', ['Normal']);
+      expect('the normal form of an impurity', off.form === 'Normal' && !off.takes && !off.stage, off);
+      const none = await at('lab', 'higgsOscillation');
+      expect('no switch without the form', none.form === '' && none.title === 'normal', none);
+      await page.evaluate(() => {
+        window.__game.scene.getScene('Hub').closeDialogue();
+        for (const [key, value] of Object.entries(window.__kept)) window.__game.registry.set(key, value);
+      });
+      listed = await rows();
       moves = await menu();
       if (!moves) return { pass: false, detail: 'the second fight never offered a turn' };
+      await agree('after the load', listed, moves);
       expect('one form in the fight', moves.normal.sort().join() === 'thermalFluctuation,ultimateMeteor' && !moves.quantum.some((id) => moves.normal.includes(id)) && moves.normal.length + moves.quantum.length === moves.all.length, moves);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${first.crystal} began with ${moves.all.length} moves in one form each, and the choice was there after the load` };
     } finally {
@@ -8043,7 +8141,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           OverworldScene.guardianRoster().find((g) => g.id === id).open(s);
         }, id);
         await settle(2);
-        return press('Ultraquantum');
+        return press('UQ offers');
       };
 
       for (const id of ['noether', 'dresselhaus', 'landau', 'majorana', 'anderson', 'feynman', 'kondo', 'franklin', 'sklodowskaCurie']) {
@@ -9227,7 +9325,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       // The buttons from left to right, the frame of the panel, and all it says.
       const look = () =>
         page.evaluate(() => {
-          const names = ['Normal', 'Ultraquantum', 'Worlds', 'Ultraworlds', 'Ultraportals', 'Ultralab'];
+          const names = ['Usual offers', 'UQ offers', 'Worlds', 'Ultraworlds', 'Ultraportals', 'Ultralab'];
           const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
           const texts = walk(window.__game.scene.getScene('Hub').dialogueContainer?.list ?? []).filter((o) => o.text);
           // The list of Bloch's own offers has a row of that name too, further down.
@@ -9250,7 +9348,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await open(id);
         await settle(2);
         const { buttons, inside } = await look();
-        const wanted = id === 'bloch' ? 'Worlds,Ultraworlds,Ultraportals,Ultralab' : 'Normal,Ultraquantum';
+        const wanted = id === 'bloch' ? 'Worlds,Ultraworlds,Ultraportals,Ultralab' : 'Usual offers,UQ offers';
         expect(`the buttons of ${id}`, buttons.join() === wanted && inside, { buttons, inside });
       }
       for (const [id, field, move, name] of [
@@ -9260,7 +9358,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       ]) {
         await open(id, { [field]: move });
         await settle(2);
-        const press = await clickText(['Ultraquantum']);
+        const press = await clickText(['UQ offers']);
         if (!press.clicked) return { pass: false, detail: why(press) };
         const plays = await until(() => {
           const s = window.__game.scene.getScene('UltraquantumStage');
@@ -9269,7 +9367,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const there = await look();
         expect(`the ultraquantum animation of ${id}`, plays && there.still, there);
         expect(`the attack of ${id} on the other page`, new RegExp(`UQ [^/]*${name}`).test(there.text), there.text);
-        await clickText(['Normal']);
+        await clickText(['Usual offers']);
         await settle(3);
         const back = await look();
         expect(`the ordinary page of ${id}`, !back.playing && back.left === 0 && (await page.evaluate((f) => window.__game.scene.getScene('Hub')[f], field)) === move, back);
@@ -9290,7 +9388,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         }, epoch);
         await open('feynman', { feynmanPreview: 'tunnelStrike' });
         await settle(2);
-        await clickText(['Ultraquantum']);
+        await clickText(['UQ offers']);
         await settle(2);
         const { text } = await look();
         expect(`what a level gives in quantum epoch ${epoch}`, text.includes(says), text);
@@ -9327,7 +9425,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await page.evaluate(() => window.__game.registry.set('playerForm', { ...window.__game.registry.get('playerForm'), type: 'metal' }));
         await open(id);
         await settle(2);
-        for (const text of ['Ultraquantum', ...presses]) {
+        for (const text of ['UQ offers', ...presses]) {
           // A heading that is open already is left so.
           if (text.startsWith('▶ ') && (await offers([text.replace('▶', '▼')]))) continue;
           const press = await clickText([text]);
@@ -9350,7 +9448,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('an ultraquantum attack without a level', base.level === 0, base);
       const tuned = await on('landau', ['▶ LANCE', 'Electron', 'Carry Electron']);
       expect('the quasiparticle of an ultraquantum attack', tuned.kind === 'electron', tuned);
-      const cloud = await on('kondo', ['Charge Screening', 'Make Charge Screening active']);
+      const cloud = await on('kondo', ['UQ Charge Screening', 'Make Charge Screening active']);
       expect('the active cloud', cloud.cloud === 'chargeScreening', cloud);
       const full = await on('franklin', ['Full Reflection', 'Make Full Reflection active']);
       const none = await on('franklin', ['Full Reflection', 'Set Full Reflection aside']);
@@ -9366,7 +9464,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
 
       await open('noether');
       await settle(2);
-      await clickText(['Ultraquantum']);
+      await clickText(['UQ offers']);
       await settle(4);
       await page.evaluate(() => window.__game.scene.getScene('Hub').closeDialogue());
       await settle(3);
@@ -9401,7 +9499,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const r = window.__game.registry;
         for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
         const essence = Object.fromEntries(Object.values(MOVES).map((m) => [m.class, 132]));
-        r.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS, told: ['gift'], opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], essence, crystals: allCrystals().map((m) => m.name), upgraded: ['spinScreening', 'groundEruption phonon', 'ultimateMeteor phonon'] });
+        r.set('ultraquantum', { ...newProgress(), tips: ALL_TIPS, told: ['gift'], opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], essence, crystals: allCrystals().map((m) => m.name), upgraded: ['spinScreening', 'restoringCloud', 'groundEruption phonon', 'ultimateMeteor phonon'] });
         r.set('qumatessence', 987654);
         r.set('storyLength', 'detailed');
         return ORDINARY_MOVE_IDS.filter((id) => r.get('unlockedMoves').includes(id));
@@ -9418,11 +9516,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
             const hub = window.__game.scene.getScene('Hub');
             hub.closeDialogue();
             Object.assign(hub, chosen);
-            if (chosen.andersonSelection) (await import('/src/scenes/panels/anderson.ts')).showAndersonPanel(hub);
+            if (id === 'lab') (await import('/src/scenes/panels/hubStations.ts')).showMovesPanel(hub);
+            else if (chosen.andersonSelection) (await import('/src/scenes/panels/anderson.ts')).showAndersonPanel(hub);
             else OverworldScene.guardianRoster().find((g) => g.id === id).open(hub);
-            const pressed = () => hub.dialogueContainer.list.filter((o) => o.input && typeof o.text === 'string');
+            const walk = (list) => list.flatMap((o) => (o.list ? walk(o.list) : [o]));
+            const pressed = () => walk(hub.dialogueContainer.list).filter((o) => o.input && typeof o.text === 'string');
             while (quantum && inPressGrace()) await new Promise((done) => setTimeout(done, 20));
-            if (quantum) pressed().find((o) => o.text === 'Ultraquantum').emit('pointerdown', { id: 0 });
+            if (quantum) pressed().find((o) => o.text === 'UQ offers').emit('pointerdown', { id: 0 });
             return pressed().map((o) => ({ key: o.text, words: o._text, lines: o.getWrappedText().length }));
           },
           { id, chosen, quantum }
@@ -9440,6 +9540,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!drawn.some(({ words }) => /^Paranna /.test(words))) problems.push(`noether on ${id}: no upgrade among ${drawn.map((d) => d.words).join(', ')}`);
         }
         await open('sklodowskaCurie', {}, false);
+        // The switch of a move, at the guardians and in the Lab, and the longest texts beside it.
+        for (const [id, chosen, quantum] of [
+          ['kondo', { kondoMovePreview: 'restoringCloud' }, true],
+          ['kondo', { kondoMovePreview: 'spinScreening' }, true],
+          ['landau', { landauMovePreview: 'groundEruption', landauClassPreview: 'phonon' }, true],
+          ['sklodowskaCurie', { curieMovePreview: 'ultimateMeteor', curieClassPreview: 'phonon' }, true],
+          ['lab', { movesSelectedId: 'spinScreening' }, false],
+          ['lab', { movesSelectedId: 'ultimateMeteor' }, false],
+        ]) {
+          const drawn = await open(id, chosen, quantum);
+          if (!drawn.some(({ key }) => key === 'Ultraquantum')) problems.push(`no switch at ${id} for ${Object.values(chosen)[0]}`);
+        }
         for (const [id, field] of [['dresselhaus', 'dresselhausPreview'], ['anderson', 'andersonHostPreview']]) {
           const drawn = await open(id, { [field]: 'Tantalum Disulfide (1H)' }, true);
           const rows = drawn.map((d) => d.words).filter((words) => /^Tanta.*1H/.test(words));
@@ -9469,7 +9581,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const { addQumatessenceIcon } = await import('/src/ui/qumatessence.ts');
         const r = window.__game.registry;
         r.set('unlockedMoves', ['spinScreening']);
-        const cloud = shelfOf(r, 'noether').offers(r).find((o) => o.id === 'spinScreening').about;
+        const cloud = shelfOf(r, 'kondo').offers(r).find((o) => o.id === 'spinScreening').about;
         // A sign before a price on one line and before one on two lines.
         const hub = window.__game.scene.getScene('Hub');
         hub.closeDialogue();
@@ -9488,7 +9600,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return { english: storyLogIndex(r).map(({ entry }) => entry.listLabel ?? tr(entry.title)).filter((label) => tr(label) !== label), cloud, sizes, lines };
       });
       if (texts.english.length) problems.push(`rows of the Story that stay in English: ${texts.english.join(', ')}`);
-      if (/kovemmin/.test(texts.cloud) || !/pilvellä/.test(texts.cloud)) problems.push(`what Noether says of a cloud: ${texts.cloud}`);
+      if (/kantajana/i.test(texts.cloud) || !/kestää myös ultrakvantti-iskuja/.test(texts.cloud)) problems.push(`what Kondo says of a cloud: ${texts.cloud}`);
       if (texts.lines[1] < 2 || !texts.sizes.one || texts.sizes.one !== texts.sizes.two) problems.push(`the sign before a price on two lines: ${JSON.stringify(texts)}`);
       if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 8).join(' | ')}` };
       return { pass: true, detail: `${attacks.length} attacks of Noether and the other full panels stay on the screen, and every row is in Finnish` };
@@ -9609,7 +9721,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           OverworldScene.guardianRoster().find((g) => g.id === 'feynman').open(s);
         });
         await settle(3);
-        if (tab === 'UQ' && !(await tap('Ultraquantum'))) problems.push('no button of the edition');
+        if (tab === 'UQ' && !(await tap('UQ offers'))) problems.push('no button of the edition');
         await settle(3);
         const level = (await game.buttons(page)).find((b) => b.text.startsWith('Level to'));
         if (!level || !(await tap(level.text))) {

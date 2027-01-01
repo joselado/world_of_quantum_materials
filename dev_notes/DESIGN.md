@@ -2705,7 +2705,11 @@ keep the turn. A round in which a swing passed in the state is paid in full, als
 the state before its end. The round that ends a fight costs nothing, and only the attacks thrown in it take
 their own price (decided by the owner). What is left stays for the next fight and is saved with the game.
 
-**A move has one form at a time**, normal or ultraquantum, and Noether changes it (the owner, 2026-12-31). In
+**A move has one form at a time**, normal or ultraquantum (the owner, 2026-12-31). One switch, `Normal` and
+`Ultraquantum`, changes it at once and for free. It stands under the picture of the move in two places, the Moves
+of the Lab and the guardian who sold the upgrade (the owner, 2027-01-01, "In both places, same switch"). The Lab
+has it for every move that the crystal can throw, so a form that no guardian sells, such as the one that comes with an impurity or
+Fibonacci Weave, is changed there. In
 the state a move whose form is the ultraquantum one stands in the menu in this form alone, and one in its normal
 form is thrown at its normal strength and takes nothing. Outside the state there is one branch only, so every move
 is a normal one. A form that was just bought is the chosen one. A player who wants both in a fight keeps one of
@@ -2997,13 +3001,13 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 ### What each guardian offers
 
 Every offer has a cost, and it opens when the mirage of that world is beaten. From then on the panel of
-the guardian has two buttons in its header, `Normal` and `Ultraquantum`, which change between the ordinary
-offers and the ultraquantum ones. The chosen attack stays the same, and the picture changes between its two
+the guardian has two buttons in its header, `Usual offers` and `UQ offers`, which change between the ordinary
+offers and the ultraquantum ones. They are two shops, and their words are not those of the switch that changes the
+form of a move. The chosen attack stays the same, and the picture changes between its two
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
 
-- **Noether** gives ordinary attacks their ultraquantum form, and sells Coherence. Behind the ordinary attacks she
-  lists every other move that has its ultraquantum form, and changes the form of any of them for free.
+- **Noether** gives ordinary attacks their ultraquantum form, and sells Coherence.
 - **Bloch** reveals portals in the normal worlds. A portal leads to a closed ultraquantum area,
   which the player has to explore, and somewhere in it stands an ultraquantum golem made of a hybrid that
   they already have. The reward is a part of a recipe
@@ -3110,7 +3114,7 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Pressing the wheel for the first time | the state, before it begins |
 | Standing before the first mirage | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
-| The first real guardian with a button `Ultraquantum`, on either road or in the Lab | the button |
+| The first real guardian with a button `UQ offers`, on either road or in the Lab | the button |
 | The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
 | The first turn of each stage of the last fight | what is different in it |

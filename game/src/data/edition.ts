@@ -105,7 +105,7 @@ export interface UltraquantumProgress {
   // (src/ultraquantum/progress.ts, upgradeKey).
   upgraded: string[];
   // The moves with an ultraquantum form that the player has in their normal form now,
-  // by id. Noether changes it.
+  // by id. The switch under a move changes it (src/ultraquantum/moveForms.ts).
   normal: string[];
   // The levels of Feynman that ultraquantum attacks have earned, by move id.
   levels: Partial<Record<string, 1 | 2 | 3>>;

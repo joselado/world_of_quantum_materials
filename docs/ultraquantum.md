@@ -160,10 +160,13 @@ empty.
 - **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
   that has its ultraquantum form. Their names begin with UQ. Each one shows how
   much harder it hits and what it takes from the meter.
-- **Each move has one form at a time**, normal or ultraquantum, and you choose it
-  with Noether. In the state a move with the ultraquantum form is thrown in this
-  form only. A move in its normal form works in the state too and takes nothing.
-  Outside the state every move is a normal one.
+- **Each move has one form at a time**, normal or ultraquantum. The switch with
+  these two words under the picture of a move chooses it, for free. It stands in
+  the Moves station of the Lab and at the guardian who sold you the upgrade. In
+  the state a move with the ultraquantum form is thrown in this form only. A move
+  in its normal form works in the state too and takes nothing. Outside the state
+  every move is a normal one. The Moves station lists each move in the form that
+  it has now, with its power and what it takes from the meter.
 - **Each round** in the state takes one tenth of the full meter. The round that
   ends the fight takes nothing.
 
@@ -280,20 +283,19 @@ a golem behind a portal that is made of a Fibonacci hybrid.
 ## What each guardian offers
 
 When a mirage has fallen, the panel of the real guardian has two buttons at its
-top, **Normal** and **Ultraquantum**. The offers stand there in the Lab too.
+top, **Usual offers** and **UQ offers**. They stand there in the Lab too.
 
 <img src="../screenshots/uq-offers.png" width="300" alt="Noether's page of ultraquantum offers">
 
 - **Noether** gives your ordinary attacks their ultraquantum form and raises
-  Coherence. She also changes the form of every move that has an ultraquantum
-  one, also of those from the other guardians. Before her mirage is beaten you have no ultraquantum attack.
+  Coherence. Before her mirage is beaten you have no ultraquantum attack.
 - **Bloch** opens the ultraportals. His button for them stands beside Worlds and
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
   but not into a hybrid. Your own ultraquantum attacks and clouds then take half
   as much from the meter.
 - **Landau** gives your Analytic attacks their ultraquantum form, one for each
-  quasiparticle that they carry. Among his normal offers he has a third attack,
+  quasiparticle that they carry. Among his usual offers he has a third attack,
   Maelstrom.
 - **Majorana** joins two beaten ultraquantum crystals into an ultraquantum
   hybrid, with the recipes that you know. The three Fibonacci hybrids stand at
@@ -309,7 +311,7 @@ top, **Normal** and **Ultraquantum**. The offers stand there in the Lab too.
   She also has a new one, Elastic Scattering. With it a round in the state takes
   nothing from the meter. It is always active and needs no slot.
 - **Skłodowska-Curie** gives your Ultimates their ultraquantum form, one for each
-  quasiparticle that you have unlocked for them. Among her normal offers she has
+  quasiparticle that you have unlocked for them. Among her usual offers she has
   a third Ultimate, Cataclysm.
 
 **Maelstrom and Cataclysm** are half as strong again as the other attacks of

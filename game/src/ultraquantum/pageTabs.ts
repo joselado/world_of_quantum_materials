@@ -57,15 +57,15 @@ export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.C
 // The pages of a panel side by side. In a guardian's panel they stand at the foot of its
 // header, over the right column: the ordinary offers and the ultraquantum ones, or the
 // places of Bloch. `span` says where they stand in any other panel. The one that is shown
-// stands on the chosen plate.
+// stands on the chosen plate. The two forms of a move are such a pair too (moveForms.ts).
 const BUTTON_W = 124;
 const BUTTON_GAP = 7;
 
-export function addPageButtons(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: PageTab[], bottom: number, span?: { center: number; width: number }) {
+export function addPageButtons(scene: Phaser.Scene, container: Phaser.GameObjects.Container, tabs: PageTab[], bottom: number, span?: { center: number; width: number }): Phaser.GameObjects.Text[] {
   const { rightColCenterX, rightColW } = span ? { rightColCenterX: span.center, rightColW: span.width } : listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2);
   const width = Math.min(BUTTON_W, Math.floor((rightColW - (tabs.length - 1) * BUTTON_GAP) / tabs.length));
   const left = rightColCenterX - (tabs.length * (width + BUTTON_GAP) - BUTTON_GAP) / 2;
-  for (const [i, { label, on, press }] of tabs.entries()) {
+  return tabs.map(({ label, on, press }, i) => {
     let px = notePx(scene, 13, 1.2);
     const button = scene.add
       .text(left + i * (width + BUTTON_GAP), 0, label, {
@@ -86,7 +86,8 @@ export function addPageButtons(scene: Phaser.Scene, container: Phaser.GameObject
     forFinger(button);
     button.setFixedSize(width, button.height);
     container.add(button.setY(bottom - button.height));
-  }
+    return button;
+  });
 }
 
 export function addPageTabs(scene: Phaser.Scene, container: Phaser.GameObjects.Container, versions: StoryVersion[], chosen: number, choose: (version: number) => void) {

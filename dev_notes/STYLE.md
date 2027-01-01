@@ -3312,7 +3312,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   Feynman's list, and the pane's heading carries it. The pane beside it runs that move's own battle
   effect on a demonstration stage, at the tier the move is carried at, and reads out what it
   carries (`<quasiparticle> carrier. Power N.`) over a paragraph on what that quasiparticle is
-  in physics. A screening cloud is demonstrated on the player's own crystal rather than thrown
+  in physics. In the Ultraquantum edition a move is shown in the form it is thrown in ("The switch between the two
+  forms of a move"). A screening cloud is demonstrated on the player's own crystal rather than thrown
   across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
   one button is the left column's "Close".
 - **"Stats" is a table** (`showStatsPanel`, `600` wide): one row each for Energy, Momentum and
@@ -4096,7 +4097,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 
 ### The offers of the guardians
 
-- **Buttons `Normal` and `Ultraquantum` inside a guardian's panel**, at the foot of the header over the right
+- **Buttons `Usual offers` and `UQ offers` inside a guardian's panel**, at the foot of the header over the right
   column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
   guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
@@ -4166,7 +4167,20 @@ of the guardians.
   above. It holds the upgraded attacks.
 - Each attack shows its factor, `3x`, or `!!12x` with the type advantage, and what it takes from the meter,
   as in `takes 20`. The factors are those of the first quantum epoch (`DESIGN.md` section 11).
-- A move stands in the menu once, in the form chosen at Noether. The ones in their normal form are on their own pages.
+- A move stands in the menu once, in the form chosen on its switch. The ones in their normal form are on their own pages.
+
+### The switch between the two forms of a move
+
+- **Two plates side by side, `Normal` and `Ultraquantum`**, the chosen form on the chosen plate, under the name of the
+  move on its stage. It is one builder (`addFormSwitch` in `ultraquantum/moveForms.ts`) with the look of the page buttons
+  (`addPageButtons`), so it is the same in the Moves of the Lab and at a guardian. No other pair of buttons has these two
+  words.
+- One press changes the form, and the whole pane shows it: the animation, the name with UQ in front, the row in the
+  list, and the gold line with the power and what it takes from the meter. At Kondo that line says whether the cloud
+  holds against ultraquantum hits, and what the cloud does stands on his other page and in the Lab.
+- A move without an ultraquantum form for the present crystal has no switch. In the Lab a blue-grey line stands in its place, with
+  the guardian who can give it one, once that guardian sells it.
+- The line under the title of the Moves says that a UQ move is a normal one outside the state, as soon as one is in the list.
 
 ### The tips
 

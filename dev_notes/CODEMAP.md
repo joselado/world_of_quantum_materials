@@ -4235,7 +4235,8 @@ cloud → Ultimates, power ascending inside each group. The pane beside it opens
 move's real battle-effect animation looping on a stage at the tier it is actually carried at
 (`renderMoveDetailHeader` + `getMoveLevel`), overriding the per-class silhouette with
 `ANALYTIC_SHAPES`/`ULTIMATE_SHAPES` and coloring it by `getTunedMoveClass` for a tunable move,
-exactly as `BattleScene` does; a `screening`-class move is raised on the caster rather than
+exactly as `BattleScene` does, or its ultraquantum animation where the edition says that it is thrown in that form
+(`quantumMove`, "The Ultraquantum edition" below); a `screening`-class move is raised on the caster rather than
 thrown, so it uses `renderSelfBuffMoveDetailHeader` over the player's own crystal instead.
 Below the animation: a `<quasiparticle> carrier. Power N.` line (`listDetail.ts`'s `moveFact`/
 `renderFactLine`, which Noether's pane shows over the price too, and Landau's and Skłodowska-Curie's
@@ -4813,13 +4814,19 @@ guardian panels above.
 - `progress.ts` reads and writes what a run has of the edition (`UltraquantumProgress` in
   `data/edition.ts`, with its sanitizer `progressFrom`) and answers what follows for an attack:
   `hasQuantumForm` (the player owns it), `throwsQuantum` (and has chosen it, since `UltraquantumProgress.normal`
-  lists the moves that are in their normal form), `meterCost`, `quantumLevel`, `quantumName`. An upgrade is kept under `upgradeKey`, the move
+  lists the moves that are in their normal form, and `chooseForm` changes it), `meterCost`, `quantumLevel`, `quantumName`,
+  `formFact` (the line of a pane, in the form that the move has now). An upgrade is kept under `upgradeKey`, the move
   id, with the quasiparticle behind it for an Analytic attack or an Ultimate. The player is an ultraquantum
   crystal while `form` is the name of the present form, and the same holds for `impurity`.
 - `upgrades.ts` lists what each guardian offers (`SHELVES`, one `Offer` for each row, with its price and its
   `take`), and `upgradePanel.ts` shows any of them in one list+detail panel. `renderGuardianHeader` asks
   `edition()?.guardianPages` and draws a button for each, so every guardian panel gets them without knowing of it. A new offer is a new
-  row in `SHELVES`. `openHybrids` gives the Fibonacci hybrids to Majorana's ordinary panel in Ultraposition Mode.
+  row in `SHELVES`. An offer with `form` has the switch of that move under its picture, and `inItsForm` shows the move in the form it has.
+  `openHybrids` gives the Fibonacci hybrids to Majorana's ordinary panel in Ultraposition Mode.
+- `moveForms.ts` has the switch between the two forms of a move: `addFormSwitch` for `upgradePanel.ts`, and through
+  `edition()` for `showMovesPanel` of the Lab `addFormRow` (the switch, or the line that names the guardian who
+  can give the form), `quantumMove` (name, fact, level and animation of a move that is thrown in its ultraquantum
+  form, null for any other) and `FORM_HINT`. The Lab and the menu of a fight both ask `throwsQuantum`, so they agree.
 - `moves.ts` puts Maelstrom and Cataclysm into `MOVES`, the two id lists and the shape tables when the switch is
   turned on, and takes them out again. `Move.cost` is their price, which Landau, Skłodowska-Curie and
   `feynmanLevelCost` read. `RIVAL_ANALYTIC_IDS` and `RIVAL_ULTIMATE_IDS` are the original pairs, for the enemies.

@@ -50,7 +50,7 @@ export const TIPS = {
   state: {
     title: 'The Ultraquantum State',
     listLabel: 'UQ state',
-    body: 'In this state your life is several times larger, four times in the first quantum epoch, and your moves get a first page, ULTRAQUANTUM, with every attack that has its ultraquantum form. Noether can give you the first ones. Each one shows how much harder it hits than the attack without a level and what it takes from the meter. These attacks also pass through normal clouds and passives. Each round takes a tenth of the full meter, and the state ends when the meter is empty. Press the wheel again to end it earlier and keep the rest. Each move has one form at a time. Noether changes a move back to its normal form, which works here too and takes nothing.',
+    body: 'In this state your life is several times larger, four times in the first quantum epoch, and your moves get a first page, ULTRAQUANTUM, with every attack that has its ultraquantum form. Noether can give you the first ones. Each one shows how much harder it hits than the attack without a level and what it takes from the meter. These attacks also pass through normal clouds and passives. Each round takes a tenth of the full meter, and the state ends when the meter is empty. Press the wheel again to end it earlier and keep the rest. Each move has one form at a time, and the switch under it in the Moves of the Lab changes the form. A move in its normal form works here too and takes nothing.',
     brief: 'Your life is several times larger now. The ultraquantum attacks that Noether gives you have a page of their own here, and each one takes from the meter. Each round takes a tenth of it. Press the wheel again to leave and keep the rest.',
   },
   guardian: {
@@ -68,14 +68,14 @@ export const TIPS = {
   offers: {
     title: 'Ultraquantum Offers',
     listLabel: 'UQ offers',
-    body: 'The mirage of this guardian is beaten, so the panel of the real one has two buttons at its top. Press Ultraquantum to see the ultraquantum offers, and Normal to come back to the usual ones. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their mirage, and you find them in the Lab too.',
-    brief: 'The button Ultraquantum at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their mirage is beaten.',
+    body: 'The mirage of this guardian is beaten, so the panel of the real one has two buttons at its top. Press UQ offers to see the ultraquantum ones, and Usual offers to come back. They cost qumatessence, and many of them also a quasiparticle essence. The other guardians get them when you have beaten their mirage, and you find them in the Lab too.',
+    brief: 'The button UQ offers at the top of the panel shows what this guardian offers in ultraquantum form. It costs qumatessence and often a quasiparticle essence. Every guardian gets it once their mirage is beaten.',
   },
   noether: {
     title: 'UQ Attacks and Coherence',
     listLabel: 'UQ attacks',
-    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more. With her you also choose the form of every move that has an ultraquantum one, normal or ultraquantum.',
-    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger, and with her you choose which form each move has.',
+    body: 'Noether gives your ordinary attacks their ultraquantum form, for qumatessence and one essence of the quasiparticle that the attack carries. In the first quantum epoch it hits three times harder than the attack without a level, and four times as hard again when the target cannot host the quasiparticle, with the usual double damage already counted. It begins without a level, and Feynman raises it. Each throw takes 20 from the meter. She also raises Coherence, your fourth stat. More of it makes the meter larger, from 100 up to 1000, and then each right answer fills more. A move that has both forms gets a switch under its picture, Normal and Ultraquantum. You find it here and in the Moves of the Lab, and it chooses the form that you throw in the ultraquantum state.',
+    brief: 'Noether gives ordinary attacks their ultraquantum form, for qumatessence and an essence of their quasiparticle. Each throw takes 20 from the meter. She also raises Coherence, which makes the meter larger. The switch under an attack, here and in the Moves of the Lab, chooses its form.',
   },
   bloch: {
     title: 'The Ultraportals',
