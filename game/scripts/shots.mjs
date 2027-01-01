@@ -172,7 +172,7 @@ async function ultraquantumShots(browser, write) {
   // A seed is used for one picture only: Phaser names its textures with these dice too.
   // The clock starts each picture at the same hour as well, one far day after another,
   // since what shines and drifts in the game reads it.
-  let day = 50000;
+  let day = 50001;
   const begin = (seed, progress, fields = {}) =>
     page.evaluate(
       async ({ seed, morning, progress, fields }) => {
