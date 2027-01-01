@@ -3008,7 +3008,11 @@ same as the others of their kind, and half of it in an ultraquantum crystal.
 
 Every offer has a cost, and it opens when the mirage of that world is beaten. From then on the panel of
 the guardian has two buttons in its header, `Usual offers` and `UQ offers`, which change between the ordinary
-offers and the ultraquantum ones. They are two shops, and their words are not those of the switch that changes the
+offers and the ultraquantum ones. **What is new is the first thing that one sees.** After the chapter of what the
+guardian learned the panel opens on the ultraquantum offers, with nothing in between, and it does so at each
+visit, on the road and in the Lab, until the player has been through them once. What these offers are about is explained as the player leaves
+them that first time. Bloch opens on his portals only right after his chapter, since his map is what a player
+comes to him for. They are two shops, and their words are not those of the switch that changes the
 form of a move. The chosen attack stays the same, and the picture changes between its two
 animations. Bloch has `Ultraportals` in their place, after the buttons of his roads. The portals are called
 ultraportals in every text for the player.
@@ -3120,12 +3124,12 @@ the original game (§7's onboarding rule). The text is kept as a page at the Lab
 | Pressing the wheel for the first time | the state, before it begins |
 | Standing before the first mirage | how it fights |
 | Coming into an ultraquantum world with the first essence in hand | essence |
-| The first real guardian with a button `UQ offers`, on either road or in the Lab | the button |
-| The first look at the offers of each guardian | what this guardian does with them, one text for each of the ten |
+| Leaving the ultraquantum offers of each guardian the first time | what this guardian does with them, one text for each of the ten |
 | The first portal land, the land of the last Lab | the land |
 | The first turn of each stage of the last fight | what is different in it |
 
-The page on Ultraposition Mode has no moment of its own and always stands at the station. With Tutorial Tips
+The page on the two buttons of a guardian has no moment either. It joins the station with the first ultraquantum
+offers. The page on Ultraposition Mode has no moment of its own and always stands there. With Tutorial Tips
 off a feature only joins the station.
 
 The Stats of the Lab have two pages, Attributes and Essences. The second one shows the qumatessence and every

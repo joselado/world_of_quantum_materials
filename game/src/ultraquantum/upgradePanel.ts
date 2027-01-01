@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import { ANALYTIC_SHAPES, ULTIMATE_SHAPES } from '../art/attackEffects';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
 import { CANVAS_W } from '../art/perspective';
-import type { GuardianQuoteId } from '../data/guardianQuotes';
 import { KONDO_CLOUD_BY_MOVE, getMoveLevel, moveShapeName, type MoveLevel } from '../data/materials';
 import { persistFromRegistry } from '../data/save';
 import { isHandheldDevice } from '../data/settings';
@@ -45,7 +44,7 @@ import { nextQuestion, showOrderingQuestion } from './orderingPanel';
 import type { PageTab } from './pageTabs';
 import { makePortal } from './portals';
 import { quantumLevel } from './progress';
-import { tellTip } from './tips';
+import { hasMetTip, meetTip, tellTip, type TipId } from './tips';
 import { canAfford, pay, shelfOf, statusOf, type Offer } from './upgrades';
 
 // The ultraquantum offers of a guardian: one panel for all of them, in the
@@ -103,7 +102,7 @@ export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameOb
     if (row && move) scene[row] = move;
     if (kind && carried) scene[kind] = carried as MoveClass;
     if (page) scene[page] = PAGE_OF_SELECTED;
-    guardian.open?.(scene);
+    tellTip(scene, guardian.id as TipId, () => guardian.open?.(scene));
   };
   const toQuantum = () => {
     const offers = shelfOf(scene.game.registry, guardian.id)!.offers(scene.game.registry);
@@ -112,7 +111,7 @@ export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameOb
     const same = inGroup && id ? (offers.find((o) => o.id === `${id} ${scene[kind!]}`) ?? chosenIn(offers, id)) : (offers.find((o) => o.id === id) ?? offers.find((o) => 'move' in o.picture && !o.group));
     if (same) picked[guardian.id] = same.id;
     delete pages[guardian.id];
-    showUpgrades(scene, guardian.id as GuardianQuoteId);
+    showUpgrades(scene, guardian.id);
   };
   return [
     { label: 'Usual offers', on: !open, press: turnTo(toNormal) },
@@ -120,10 +119,22 @@ export function guardianPages(scene: GuardianPanelHost, container: Phaser.GameOb
   ];
 }
 
-// The first time, what this guardian offers is explained before it.
-export function showUpgrades(scene: GuardianPanelHost, guardianId: GuardianQuoteId) {
-  tellTip(scene, guardianId, () => layUpgrades(scene, guardianId));
+// A guardian whose ultraquantum offers the player has not been through yet opens on them,
+// and so does any guardian that has just said what it learned (`learned`). Bloch's map is
+// what a player comes to him for, so he opens on his portals only then. What the offers
+// are about is told once, as the player leaves them. False where the usual panel opens.
+export function openOnOffers(scene: GuardianPanelHost, guardianId: string, learned = false): boolean {
+  const { registry } = scene.game;
+  const shelf = shelfOf(registry, guardianId);
+  if (!shelf) return false;
+  // The page about the two buttons is only for the Tutorial station.
+  if (guardianId !== 'bloch') meetTip(registry, 'offers');
+  const fresh = learned || (guardianId !== 'bloch' && !hasMetTip(registry, guardianId as TipId));
+  if (!fresh || !shelf.offers(registry).some((offer) => offer.action)) return false;
+  showUpgrades(scene, guardianId);
+  return true;
 }
+
 
 // The row that an attack opens on: the quasiparticle that it carries now.
 const chosenIn = (offers: Offer[], group: string): Offer => {
@@ -131,7 +142,7 @@ const chosenIn = (offers: Offer[], group: string): Offer => {
   return rows.find((o) => o.now) ?? rows[0];
 };
 
-function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: string) {
+export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: string) {
   const { registry } = scene.game;
   const guardian = OverworldScene.guardianRoster().find((g) => g.id === guardianId)!;
   const shelf = shelfOf(registry, guardianId)!;
@@ -140,7 +151,7 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
   scene.dialogueContainer = container;
   const again = (said?: string) => {
     destroyPanel(scene);
-    layUpgrades(scene, guardianId, said);
+    showUpgrades(scene, guardianId, said);
   };
 
   const columnsTop = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: guardian.avatar, quote: composed(`"${tr(shelf.line)}"`, `"${shelf.line}"`) });
@@ -229,7 +240,10 @@ function layUpgrades(scene: GuardianPanelHost, guardianId: string, outcome?: str
     say1(shelf.empty, REFERENCE_BLUE_GREY_HEX);
   }
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
+  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => {
+    scene.closeDialogue();
+    tellTip(scene, guardianId as TipId);
+  });
   const bottom = Math.max(leftBottom, rightY);
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, bottom);
   const height = bottom + 14 - TOP;

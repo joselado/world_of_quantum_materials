@@ -3979,7 +3979,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // guardian actually shows (shop, teleport hub, transmutation, or lore).
   // Every guardian in WORLD_GUARDIANS sets `open`, pointing at that
   // guardian's own panel.
-  private openGuardian(guardian: GuardianDef) {
+  private openGuardian(guardian: GuardianDef, justLearned = false) {
     const extended = this.quantum ? edition() : null;
     if (extended && this.guardianHolds()) {
       this.challenged = true;
@@ -3990,7 +3990,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The first time that its mirage has fallen, the real one says what they learned.
     const learned = extended?.guardianChapter(this.game.registry, this.world);
     if (learned) {
-      this.showChapters([learned], () => this.openGuardian(guardian));
+      this.showChapters([learned], () => this.openGuardian(guardian, true));
       return;
     }
     const met = (this.game.registry.get('metGuardians') as string[]) ?? [];
@@ -4000,14 +4000,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     const open = () => {
       playGuardianChime();
-      (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
+      if (!edition()?.openOnOffers(this, guardian.id, justLearned)) (guardian.open ?? ((s: OverworldScene) => s.showGuardianLore(guardian)))(this);
       // The second tap on the offer can land on a button that buys.
       armPressGrace();
     };
     if (!hasSeenTip(this.game.registry, 'guardian')) return this.showTutorialTip('guardian', open);
-    const offers = edition();
-    if (offers) offers.tellTip(this, offers.offersTip(this.game.registry, guardian.id), open);
-    else open();
+    open();
   }
 
   // A crystal of this world stands for its mirage in the fight, another one in

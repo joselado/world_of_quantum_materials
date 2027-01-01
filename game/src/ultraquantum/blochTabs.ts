@@ -15,6 +15,7 @@ import { openLastLab } from './lab';
 import type { PageTab } from './pageTabs';
 import { progressOf } from './progress';
 import { lastLabIsOpen, roadIsOpen } from './road';
+import { tellTip } from './tips';
 import { shelfOf } from './upgrades';
 import { showUpgrades } from './upgradePanel';
 
@@ -37,7 +38,7 @@ export function blochPages(scene: GuardianPanelHost, container: Phaser.GameObjec
   const { registry } = scene.game;
   if (!roadIsOpen(registry)) return [];
   const now = container.getData(PAGE) ?? (showsOffers ? 'portals' : scene.blochRoad ?? onQuantumRoad(registry) ? 'ultraworlds' : 'worlds');
-  const page = (id: string, label: string, open: () => void): PageTab => ({ label, on: now === id, press: () => turnTo(scene, open) });
+  const page = (id: string, label: string, open: () => void): PageTab => ({ label, on: now === id, press: () => turnTo(scene, showsOffers ? () => tellTip(scene, 'bloch', open) : open) });
   const table = (quantum: boolean) => () => {
     scene.blochRoad = quantum;
     showBlochHub(scene);

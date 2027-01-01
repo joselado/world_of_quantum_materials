@@ -4873,7 +4873,8 @@ guardian panels above.
   of one has the look of the parent, or that of `lowest` where the parent is not the fractional region.
 - `tips.ts` has the tutorial tips of the edition (`TIPS`, the Detailed and the Brief text of each). What was met
   is `UltraquantumProgress.tips`. `tellTip(scene, id, then)` shows one before `then`, and `then` runs in any
-  case. `labTip`, `entryTip` and `offersTip` say which one is due, `UltraquantumBattle.explain` shows one in a
+  case. `labTip` and `entryTip` say which one is due, `openOnOffers` of `upgradePanel.ts` says whether a guardian opens
+  on its ultraquantum offers, whose own tip follows the button Farewell or the change of the page, `UltraquantumBattle.explain` shows one in a
   fight with the turn kept (`showNote` of `orderingPanel.ts`), and `tipPages` gives the pages of the Tutorial
   station. Both read `tipOf`, which has another text for the Ultralab in Ultraposition Mode.
   `tipPictures.ts` has the picture of each page there ("Tutorial pictures" above).

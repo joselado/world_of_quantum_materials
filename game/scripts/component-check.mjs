@@ -10598,6 +10598,115 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // game all of it but what belongs to the edition.
   // The first chapter of the road is told in whichever world it is entered, and the end
   // of a quantum epoch only the first time.
+  // After the chapter of what a guardian learned its panel opens on the ultraquantum
+  // offers, with nothing to press in between, and so does a guardian in the Lab whose
+  // offers nobody has been through. Their text comes as the player leaves, and from then on
+  // the usual offers come first again. Bloch shows his map then.
+  async function testOpensOnTheNew() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+      const start = (scene, data, progress) =>
+        page.evaluate(
+          async ({ scene, data, progress }) => {
+            const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+            const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+            const r = window.__game.registry;
+            for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+            r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+            r.set('tutorialTipsEnabled', true);
+            r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, tips: ['roads', 'road', 'essence', 'guardian'], essence: {}, ...progress });
+            r.remove('mapState');
+            const manager = window.__game.scene;
+            manager.getScenes(true).forEach((s) => manager.stop(s.scene.key));
+            manager.start(scene, data);
+          },
+          { scene, data, progress }
+        );
+      const panel = () =>
+        page.evaluate(() => {
+          const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' && o.visible ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+          const s = window.__game.scene.getScenes(true)[0];
+          const open = s.dialogueContainer;
+          return open?.active ? { offers: !!open.getData('ultraquantumOffers'), says: walk(open.list) } : null;
+        });
+      const press = async (label) => {
+        await game.pressable(page);
+        const pressed = await clickText([label]);
+        if (!pressed.clicked) problems.push(why(pressed));
+        await settle(3);
+        return pressed.clicked;
+      };
+      // The guardian in the middle of its world, or its figure in the Lab.
+      const meet = async (world) => {
+        await game.pressable(page);
+        await page.evaluate((world) => {
+          const s = window.__game.scene.getScenes(true)[0];
+          if (!world) {
+            s.playerTile = { ...s.midTile };
+            return s['talkToGuardian']();
+          }
+          const { x, y } = s.constructor.guardianSlot(world);
+          s.children.list.filter((o) => o.type === 'Rectangle' && o.input).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0].emit('pointerdown', { id: 0 });
+        }, world);
+        await settle(3);
+        return panel();
+      };
+      for (const [world, chapter, tip] of [[1, 'What Noether learned', 'UQ Attacks and Coherence'], [2, 'What Bloch learned', 'The Ultraportals']]) {
+        const before = Array.from({ length: world }, (_, i) => i + 1);
+        await start('Overworld', { world, regenerate: true }, { told: ['gift', ...before.slice(0, -1).map((w) => `learned${w}`)], opened: before, passed: before });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: `World ${world} never opened` };
+        await settle(4);
+        let now = await meet();
+        expect(`the chapter of World ${world}`, now?.says.includes(chapter), now);
+        let pages = 0;
+        while (pages < 4 && !now?.offers && (await offers(['Next ▶', 'Onward']))) {
+          await press((await offers(['Next ▶'])) ? 'Next ▶' : 'Onward');
+          pages++;
+          now = await panel();
+        }
+        expect(`what follows the chapter of World ${world}`, now?.offers, now);
+        if (!(await press('Farewell'))) continue;
+        now = await panel();
+        expect(`the text of the offers of World ${world} as one leaves them`, now?.says.includes(tip), now);
+        await press('Got it');
+        expect(`nothing else in World ${world}`, !(await panel()), await panel());
+        now = await meet();
+        expect(`the next visit in World ${world}`, now && !now.offers && !now.says.includes(tip), now);
+      }
+      await start('Hub', {}, { told: ['gift', 'learned3', 'learned4'], opened: [1, 2, 3, 4] });
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      await settle(4);
+      let now = await meet(4);
+      expect('Landau in the Lab', now?.offers, now);
+      await press('Usual offers');
+      await press('Got it');
+      now = await panel();
+      expect('the usual offers of Landau', now && !now.offers, now);
+      await press('Farewell');
+      now = await meet(4);
+      expect('Landau the second time', now && !now.offers, now);
+      await press('Farewell');
+      // Nothing ultraquantum was beaten yet, so Dresselhaus has nothing to take on that page.
+      now = await meet(3);
+      expect('Dresselhaus with nothing new', now && !now.offers, now);
+      await press('Farewell');
+      now = await meet(2);
+      expect('Bloch in the Lab', now && !now.offers, now);
+      const kept = await page.evaluate(async () => (await import('/src/ultraquantum/tips.ts')).tipPages(window.__game.registry).map((p) => p.title));
+      expect('the page on the two buttons', kept.includes('Ultraquantum Offers'), kept);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the new offers stand first until they are seen, on the road and in the Lab' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   async function testToldOnce() {
     const desk = page;
     await wirePage();
@@ -11617,7 +11726,17 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await begin('Hub', {}, { progress: { opened: [1, 5], told: ['gift'] } });
       await waitScene('Hub');
       await settle(4);
-      await offers();
+      // They come first, and their text as the player leaves them.
+      const leaves = async () => {
+        await offers();
+        await settle(4);
+        const first = await titles();
+        await game.pressable(page);
+        await clickText(['Farewell']);
+        return first;
+      };
+      const first = await leaves();
+      expect('the offers of Majorana stand before their text', first.includes('Farewell') && !first.includes('UQ Hybrids and Fibonacci Anyons'), first);
       expect('the offers of Majorana are explained', await told('UQ Hybrids and Fibonacci Anyons'), await titles());
       await clickText(['Got it']);
       await settle(4);
@@ -11626,7 +11745,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return shelfOf(window.__game.registry, 'majorana').offers(window.__game.registry).map((o) => o.label);
       });
       expect('Majorana lists the three Fibonacci hybrids from the start', rows.filter((name) => /Fibonacci/.test(name)).length === 3, rows);
-      await offers();
+      await leaves();
       await settle(4);
       expect('nothing is explained twice', !(await titles()).includes('UQ Hybrids and Fibonacci Anyons'), await titles());
       const pages = () => page.evaluate(async () => (await import('/src/ultraquantum/tips.ts')).tipPages(window.__game.registry).map((p) => p.title));
@@ -12122,6 +12241,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('text: a label is drawn once', testLabelsDrawnOnce);
   add('edition: hidden without the switch', testEditionHidden);
   add('edition: a chapter is told once', testToldOnce);
+  add('edition: a guardian opens on what is new', testOpensOnTheNew);
   add('edition: a mirage is read from its figure', testReadFigure);
   add('edition: one run for both versions', testOneRun);
   add('edition: any order of the two versions', testAnyOrder);

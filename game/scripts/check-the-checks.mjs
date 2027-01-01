@@ -2767,6 +2767,22 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'a guardian opens on the usual offers after its chapter',
+    because: /what follows the chapter of World 1: /,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (!edition()?.openOnOffers(this, guardian.id, justLearned)) ',
+    put: '',
+    seenBy: '^edition: a guardian opens on',
+  },
+  {
+    name: 'a guardian opens on the same offers for ever',
+    because: /the next visit in World 1: /,
+    file: 'src/ultraquantum/upgradePanel.ts',
+    find: 'const fresh = learned || ',
+    put: 'const fresh = true || learned || ',
+    seenBy: '^edition: a guardian opens on',
+  },
+  {
     name: 'the door of the Lab stays on the first road after the third epoch',
     because: /the door after the third epoch: /,
     file: 'src/ultraquantum/road.ts',

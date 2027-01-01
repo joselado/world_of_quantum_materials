@@ -4120,7 +4120,8 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
 ### The offers of the guardians
 
 - **Buttons `Usual offers` and `UQ offers` inside a guardian's panel**, at the foot of the header over the right
-  column, up to 124 wide, the shown page on the chosen plate. Nothing is pressed outside the frame of a
+  column, up to 124 wide, the shown page on the chosen plate. The panel opens on the second page until the
+  player has been through it once (`openOnOffers`). Nothing is pressed outside the frame of a
   guardian's panel.
 - One list+detail panel for all of them ("List+detail panels"): the portrait with a line of the guardian, the
   rows, and in the pane the picture, the name, what it does in lavender, the price and the button.

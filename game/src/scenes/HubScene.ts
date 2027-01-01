@@ -662,15 +662,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same guard every station click uses.
         if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
-        const open = () => {
-          playGuardianChime();
-          guardian.open?.(this);
-          // A row, a page arrow or "Farewell" can stand where the avatar does.
-          armPressGrace();
-        };
-        const extended = edition();
-        if (extended) extended.tellTip(this, extended.offersTip(this.game.registry, guardian.id), open);
-        else open();
+        playGuardianChime();
+        if (!edition()?.openOnOffers(this, guardian.id)) guardian.open?.(this);
+        // A row, a page arrow or "Farewell" can stand where the avatar does.
+        armPressGrace();
       });
     }
   }
