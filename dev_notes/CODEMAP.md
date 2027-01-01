@@ -1385,7 +1385,10 @@ game/src/
                                    ahead.ts reads which motif a fight has (motifOn) and where the two
                                    are seen (pictureIn, fightOf), and paints it ahead (paintMotif).
                                    normal.ts has the motif of the normal worlds, golems.ts that of their
-                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds
+                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds.
+                                   net.ts draws a lattice that changes, from bonds, sites and tiles that are laid anew
+                                   in each frame. last.ts uses it before The Adapted, and
+                                   src/ultraquantum/lastMotif.ts before the Core
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1960,7 +1963,9 @@ music keyed to the player's progress, is in the spec and is not built.
   is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
   which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
   frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
-  the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice.
+  the program knows each from `outKind` and `outLight`. A motif of a last fight has no picture. It lays its sites and bonds through `net.ts`,
+  from tables that are made once. `waits` is for such a long motif: the clock and the tweens of the fight stand until it opens, a press
+  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,

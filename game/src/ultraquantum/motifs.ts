@@ -5,6 +5,7 @@ import { OPPONENT_POS } from '../scenes/battle/hud';
 import { registerMotif } from '../ui/motifs/motif';
 import { cellsOf, spot, tilingOf } from '../ui/motifs/tiling';
 import type { Lattice } from '../ui/motifs/tiling';
+import { registerLastMotif } from './lastMotif';
 import { landRamp } from './look';
 import { flameOf } from './whirl';
 import { WORLD_COLOR } from './worldColor';
@@ -24,6 +25,17 @@ function sheetOf(lattice: Lattice) {
   const { a, b } = tilingOf(lattice);
   return tilingOf(lattice, CELL_PX / Math.sqrt(90 * Math.sqrt(Math.abs(a[0] * b[1] - a[1] * b[0]))));
 }
+
+const AURA = `
+// The streams of an aura around the origin (whirl.ts), three that run in while they turn: how
+// much of its colour there is, and of the white in the middle of a stream.
+vec2 aura(vec2 p, float r, float turn) {
+  float arm = 0.5 + 0.5 * cos(3.0 * (atan(p.y, p.x) + turn) + 4.2 * log(r + 12.0));
+  float far = exp(-r * r / 90000.0);
+  float core = exp(-r / 34.0);
+  arm *= arm;
+  return vec2(0.88 * max(core, far * arm), 0.7 * far * (1.0 - core) * smoothstep(0.8, 1.0, arm));
+}`;
 
 // One cell of the lattice, with a margin of its own pixels around, so that it goes on without a seam where a
 // point falls back into the cell. The red of a point is how near a bond is, the green how near a site, and the
@@ -79,16 +91,7 @@ vec3 net(vec2 p) {
   vec2 f = (fract(vec2(dot(uNet.xy, p), dot(uNet.zw, p))) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0;
   return picture(f.x, f.y);
 }
-vec2 turned(vec2 p, float by) { float c = cos(by); float s = sin(by); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }
-// The streams of an aura around the origin (whirl.ts), three that run in while they turn: how
-// much of its colour there is, and of the white in the middle of a stream.
-vec2 aura(vec2 p, float r, float turn) {
-  float arm = 0.5 + 0.5 * cos(3.0 * (atan(p.y, p.x) + turn) + 4.2 * log(r + 12.0));
-  float far = exp(-r * r / 90000.0);
-  float core = exp(-r / 34.0);
-  arm *= arm;
-  return vec2(0.88 * max(core, far * arm), 0.7 * far * (1.0 - core) * smoothstep(0.8, 1.0, arm));
-}`;
+vec2 turned(vec2 p, float by) { float c = cos(by); float s = sin(by); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }${AURA}`;
 
 // The sheets lie still, and the two auras go to the places of the fight while the frame is covered.
 const moireLook = `${SHEETS}
@@ -191,5 +194,6 @@ vec4 look(vec2 at) {
 export function registerMotifs() {
   const sheets = { tones: sheetTones, light: flameOf, net: (lattice: Lattice) => cellsOf(sheetOf(lattice)), paint: paintCell };
   registerMotif('ultra-usual', { ...sheets, closeMs: 340, holdMs: 180, openMs: 440, look: moireLook });
+  registerLastMotif({ tones: sheetTones, light: flameOf }, AURA);
   registerMotif('ultra-golem', { ...sheets, closeMs: 620, holdMs: 400, openMs: 620, look: stackLook });
 }

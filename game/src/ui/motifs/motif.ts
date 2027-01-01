@@ -4,6 +4,7 @@ import { addCanvasTexture } from '../../art/paintedTexture';
 import { allOf } from '../../art/steps';
 import type { Steps } from '../../art/steps';
 import { PLAYER_POS } from '../../scenes/battle/hud';
+import { stillness } from '../motion';
 import { LATTICES } from './tiling';
 import type { Lattice } from './tiling';
 
@@ -48,6 +49,9 @@ export interface Motif {
   // the opponent was on the screen that is left to where it stands in the fight (`uFoeAt`), and that
   // of the crystal of the player too (`uOwnAt`).
   holdMs?: number;
+  // The fight stands still until the pattern opens. Such a motif is long, so a press goes past it, and where little motion is
+  // asked for it comes as a picture that fades in and out (`MotifPipeline.calm`).
+  waits?: boolean;
   // What lays the pattern in each frame, where that is not one quad over the whole frame.
   // `middle` is where the opponent is.
   plates?: (lattice: Lattice, middle: Point) => (at: MotifPipeline) => void;
@@ -58,13 +62,17 @@ export interface Motif {
 const motifs = new Map<string, Motif>();
 export const registerMotif = (name: string, motif: Motif) => motifs.set(name, motif);
 
+// Whether it is one that comes as a still picture where little motion is asked for.
+export const staysCalm = (name: string) => !!motifs.get(name)?.waits;
 // The name of the motif of a fight. Null under the Canvas renderer, which has no such program.
 export interface MotifKind {
   quantum: boolean;
   golem: boolean;
+  // The last fight of its road.
+  last: boolean;
 }
-export function motifOf({ game }: Phaser.Scene, { quantum, golem }: MotifKind): string | null {
-  const name = `${quantum ? 'ultra-' : ''}${golem ? 'golem' : 'usual'}`;
+export function motifOf({ game }: Phaser.Scene, { quantum, golem, last }: MotifKind): string | null {
+  const name = `${quantum ? 'ultra-' : ''}${last ? 'last' : golem ? 'golem' : 'usual'}`;
   return game.renderer.type === Phaser.WEBGL && motifs.has(name) ? name : null;
 }
 const keyOf = (name: string) => `motif-${name}`;
@@ -112,6 +120,8 @@ uniform sampler2D uMainSampler;
 uniform float uRun;
 uniform float uOpen;
 uniform float uHold;
+uniform float uSeen;
+uniform float uCalm;
 uniform vec3 uA;
 uniform vec3 uB;
 uniform vec3 uLight;
@@ -126,12 +136,13 @@ varying float outKind;
 varying vec4 outLight;
 vec3 picture(float x, float y) { return texture2D(uMainSampler, vec2(x, y)).rgb; }
 ${look}
-void main () { gl_FragColor = look(outAt); }`;
+void main () { gl_FragColor = uSeen * look(outAt); }`;
 
 export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
   run = 0;
   opens = 0;
   hold = 0;
+  calm = false;
   colors: Record<string, number[]> = {};
   net = [0, 0, 0, 0];
   foe: [Point, Point] = [PLAYER_POS, PLAYER_POS];
@@ -139,7 +150,9 @@ export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipelin
   plates?: () => void;
   private texture!: Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
   onBind() {
-    this.set1f('uRun', this.run);
+    this.set1f('uRun', this.calm ? 1 - this.opens : this.run);
+    this.set1f('uCalm', this.calm ? 1 : 0);
+    this.set1f('uSeen', !this.calm ? 1 : this.opens ? 1 - this.run : this.run);
     this.set1f('uOpen', this.opens);
     this.set1f('uHold', this.hold);
     for (const name in this.colors) this.set3f(name, this.colors[name][0], this.colors[name][1], this.colors[name][2]);
@@ -212,6 +225,8 @@ export function* motifSteps(scene: Phaser.Scene, name: string | null): Steps<voi
   yield;
 }
 
+// How long a long motif stays where little motion is asked for.
+const CALM_MS = 900;
 const WARM_FRAMES = 4;
 // No single frame takes more of its way than this, so a long one does not swallow it.
 const LONGEST_MS = 50;
@@ -226,6 +241,7 @@ function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, f
   pipeline.own = fight.ownFrom;
   pipeline.opens = opens ? 1 : 0;
   pipeline.run = pipeline.hold = 0;
+  pipeline.calm = stillness();
   const layPieces = plates?.(coming, opens ? fight.foeTo : fight.foeFrom);
   pipeline.plates = layPieces && (() => layPieces(pipeline));
   if (net) pipeline.net = net(coming);
@@ -236,15 +252,31 @@ function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, f
 // Closes it, and calls `then` once it covers the frame.
 export function closeMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight, then: () => void) {
   const { pipeline } = lay(scene, name, false, depth, fight);
-  const { closeMs } = motifs.get(name)!;
+  const { closeMs, waits } = motifs.get(name)!;
   const at = { run: 0 };
+  if (waits) listenForPress();
   scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
+}
+
+// A press while a long motif runs, heard from the page itself, since neither scene takes one in that time. The rest of it then goes
+// by this many times as fast, so that it still opens and does not break off.
+const HURRY = 9;
+let pressed = false;
+let deafen = () => {};
+function listenForPress() {
+  deafen();
+  pressed = false;
+  const press = (e: Event) => void (pressed ||= !(e as KeyboardEvent).repeat);
+  const kinds = ['keydown', 'pointerdown', 'touchstart'];
+  kinds.forEach((kind) => window.addEventListener(kind, press, true));
+  deafen = () => kinds.forEach((kind) => window.removeEventListener(kind, press, true));
 }
 
 export function openMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight) {
   const { pipeline, quad } = lay(scene, name, true, depth, fight);
   coming = drawnAfter(coming);
-  const { openMs, holdMs = 0 } = motifs.get(name)!;
+  const { openMs, waits = false, holdMs: whole = 0 } = motifs.get(name)!;
+  const holdMs = pipeline.calm ? Math.min(CALM_MS, whole) : whole;
   // Nobody picks an attack that is not seen yet.
   const listen = (on: boolean) => {
     scene.input.enabled = on;
@@ -258,17 +290,27 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
   const alone = [quad];
   const seenBy = cameras.getVisibleChildren.bind(cameras);
   cameras.getVisibleChildren = (children, camera) => seenBy(pipeline.run === 0 && frames > WARM_FRAMES ? alone : children, camera);
+  const stand = (still: boolean) => {
+    scene.time.paused = still;
+    if (still) scene.tweens.pauseAll();
+    else scene.tweens.resumeAll();
+  };
+  let waiting = waits;
+  if (waiting) stand(true);
   let ms = 0;
   const step = (_: number, delta: number) => {
     // The first frame of the fight is the one that was long in the making.
-    if (frames++) ms += Math.min(LONGEST_MS, delta);
+    if (frames++) ms += Math.min(LONGEST_MS, delta) * (waiting && pressed ? HURRY : 1);
     pipeline.hold = holdMs ? Math.min(1, ms / holdMs) : 1;
     pipeline.run = Math.max(0, Math.min(1, (ms - holdMs) / openMs));
+    if (waiting && ms >= holdMs) stand((waiting = false));
     if (ms >= holdMs + openMs) quad.destroy();
   };
   scene.events.on(Phaser.Scenes.Events.UPDATE, step);
   quad.once(Phaser.GameObjects.Events.DESTROY, () => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, step);
+    if (waits) deafen();
+    if (waiting) stand(false);
     Reflect.deleteProperty(cameras, 'getVisibleChildren');
     if (holdMs) listen(true);
   });

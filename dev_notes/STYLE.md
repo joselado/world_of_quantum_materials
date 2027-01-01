@@ -351,7 +351,16 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
   - *The golem of an Ultraworld.* Its aura leads a stack of sheets without end, each twice as wide as the one behind it, and the far
     ones are faint. They close in `620` ms from its picture outward. For `400` ms the twist goes to zero until all sheets lie in each
     other, and they go past the eye in `620` ms.
-  - *A last fight* has the motif of the golem of its road.
+  - *Before The Adapted* all nine lattices grow one out of the other, each in the colours of one of the first nine worlds in their
+    order, and the last one breaks outward into the dark arena. Each way between two of them is one that a lattice can take. The squares
+    of the dimer net turn until they stand straight, which gives the square lattice. A site comes into the middle of each cell and goes again, and
+    one comes onto the middle of each bond. The cell then leans over and is strained to a rhombus and to 60 degrees, where the short diagonal
+    becomes a bond. One site in three is taken out of the triangular lattice, and each of the others opens into a triangle until
+    the triangles meet. Every change begins at the golem and runs outward, and then the whole frame stands still for a moment as a true lattice.
+  - *Before the Core* one lattice shines in all its sites, over the land as it is. They go out one by one, those far from the Core
+    first, and its bonds with them, until only the light of the Core is left.
+  - Both take about three seconds, and the talk of the fight begins when they open. A key or a touch lets the rest go by nine times as
+    fast. Nowhere does an area flash more than three times in a second. Where little motion is asked for they are one still picture that fades in and out in two seconds.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
   beside the road, since it hovers. Let pass, it fades in `200` ms.
@@ -362,7 +371,7 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
   as a front of rhombic facets, the tiling of a crystal plane, sweeping from the lower left, `260` ms to close and `380` ms to open.
   The end of a show on the title leaves the same way.
 - Where the browser is asked for little motion (`prefers-reduced-motion`), the camera does not
-  move, and a fight begins and ends with the fade. The panel stays until it has closed.
+  move, and a fight begins and ends with the fade, a last fight with the still picture of its motif. The panel stays until it has closed.
 
 ## Title screen (`scenes/TitleScene.ts`)
 

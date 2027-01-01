@@ -3006,7 +3006,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.isRivalDefeated()) return;
     const boss = this.getWorldRival();
     if (!boss) return;
-    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light });
+    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light, world: this.world });
     const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
     this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, { learned, light: this.golemLight(boss), ms: BOSS_AHEAD_MS }) };
     this.bringBoss();
@@ -3562,7 +3562,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Works the arena out while a panel that may end in a fight is read.
   private readyFight(isRival = false) {
-    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light });
+    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light, world: this.world });
   }
 
   // The row the walk through this world begins on.
