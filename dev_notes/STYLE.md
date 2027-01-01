@@ -2040,8 +2040,8 @@ with a visible far end.
   the Story list and has its alphabetical place in the Superposition one, gets a left-column row
   naming it only, no cost
   suffix. Clicking a row only *previews* it (`scene.dresselhausPreview`) -- the right column shows that candidate's
-  own crystal render, name, and a status line ("This is your current form" for whichever
-  crystal the player is already wearing, "Your starting form, always free to become" for
+  own crystal render, name, and a status line ("This is you now" for whichever
+  crystal the player is already wearing, "Your first crystal, always free to become" for
   Silicon, "Already unlocked, free to become" for one already
   paid for, or "Costs 25 qumatessence to unlock (one-time, free after)" otherwise), plus a
   "Become `<name>`" confirm button (hidden for the current form) that's the one action
@@ -2187,8 +2187,7 @@ with a visible far end.
   its own one-time unlock: a result not yet in `registry`/save `majoranaUnlockedResults` shows
   "Costs 400 qumatessence to unlock (one-time, free after)." with a "Fuse" confirm button, dimmed
   if unaffordable; an already-unlocked result shows "Already unlocked, free to fuse." with the
-  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is your current
-  form." with no button, the same as Dresselhaus's pane. Confirming is the
+  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is you now." with no button, the same as Dresselhaus's pane. Confirming is the
   one action that actually checks/spends the cost, adds the result's name to the list, and
   transmutes the player into the recipe's own named result (`data/materials.ts`'s
   `combineMaterials` -- name/type/moves all fixed on the recipe, not computed at combine time)

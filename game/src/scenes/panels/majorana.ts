@@ -226,7 +226,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       y: rightY,
       colW: columns.rightColW,
       status: isCurrent
-        ? 'This is your current form.'
+        ? 'This is you now.'
         : resultUnlocked
         ? 'Already unlocked, free to fuse.'
         : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: MAJORANA_FUSE_COST }),
