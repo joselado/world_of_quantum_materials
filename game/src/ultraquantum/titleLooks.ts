@@ -87,12 +87,13 @@ const flame = (x: number): ReturnType<Curtain['ray']> => {
 // orange does not darken into brown there.
 const RUN: [number, number][] = [
   [0, 0xff6414], [0.17, 0xff7c14], [0.235, 0xff3c84], [0.285, 0xa85cff], [0.34, 0x12c8f0], [0.42, 0x4a78ff], [0.5, 0x9a56ff],
-  [0.56, 0x4a8cff], [0.605, 0x1cdcb4], [0.66, 0x86f02c], [0.71, 0x1cdcb4], [0.75, 0x5a7cff], [0.79, 0xb852ff], [0.83, 0xff48be], [1, 0xff3ca8],
+  [0.56, 0x4a8cff], [0.605, 0x1cdcb4], [0.66, 0x6cf52a], [0.71, 0x1cdcb4], [0.75, 0x5a7cff], [0.79, 0xb852ff], [0.83, 0xff48be], [1, 0xff3ca8],
 ];
 const run = (x: number): ReturnType<Curtain['ray']> => {
   const color = flameAt(x, RUN);
-  // Over the orange it is a magenta, on the way from one to the other.
-  const violet = blend(0xe0289c, 0x8a3cf0, Math.min(1, Math.max(0, (x - 0.16) / 0.12)));
+  // Over the orange it is a magenta and over the lime a blue green, which do not turn grey
+  // on the way.
+  const violet = blend(blend(0xe0289c, 0x8a3cf0, Math.min(1, Math.max(0, (x - 0.16) / 0.12))), 0x00c8c8, Math.max(0, 1 - Math.abs(x - 0.66) / 0.1));
   return [
     [0, color, 0], [0.04, blend(color, 0xffffff, 0.3), 0.9], [0.1, blend(color, 0xffffff, 0.08), 1], [0.24, color, 0.76], [0.42, blend(color, violet, 0.35), 0.48],
     [0.62, blend(color, violet, 0.75), 0.36], [0.82, violet, 0.2], [1, violet, 0],
