@@ -698,7 +698,8 @@ goal/middle-tip → controls-tip chain), battle round-trips, all ten guardian
 panels' open/close, rival-gate win and loss paths, the map menu at the end of World
 10 (reached on foot, from the finale panel's button and from a tap on the map,
 resetting another world's rival and then The Adapted itself, which has to bring
-the world back with it standing in the pass), World 10's Adapted actually
+the world back with it standing in the pass), what is read at that map at every text size and length, on a
+computer and on a phone, with the share of the map that it hides, its one large button and a double press on it, World 10's Adapted actually
 transmuting (once per move class, with both sides topped up so the swap is
 reached repeatedly -- the rival-gate loss path never gets there, since a
 fresh-save player dies before landing a hit on a living Adapted), World 10's

@@ -43,9 +43,12 @@ movement gate of its own.
 **A beaten rival can be stood back up, from the end of the road.** Once The Adapted has
 fallen, World 10's road leads through the pass into an open place with the map of all worlds lying in
 the middle of it (WORLDS.md §4), and that map is something the player can use. Beside it the prompt
-offers to study it, and a click or tap on the map does the same. The finale panel's "Study the map"
-button opens a menu of the ten worlds (`scenes/panels/overlook.ts`). No wild crystal and no pickup is
-in this place. Picking a world whose rival has fallen offers "Reset this
+offers to study it, and a click or tap on the map does the same. What is read there stands over the map,
+which stays in view: first the ending (§5), and then, behind its large button, the map's own page
+(`scenes/panels/overlook.ts`), whose large button is the way forward, the next epoch. Ruled by the
+owner on 2027-01-01: the map stays in view, the next epoch gets the large button, and setting a rival up
+again is on a second page. No wild crystal and no pickup is
+in this place. That second page, behind "Set a rival up again", is a menu of the ten worlds. Picking a world whose rival has fallen offers "Reset this
 rival", which clears that world's `rivalDefeated` entry. A cleared epoch stays cleared, since
 the save keeps the highest one in `clearedEpoch`, and with it its after-story chapter and, after the third, the ultraquantum road. The world is then
 exactly as it was before the fight: its rival stands in the pass again, the pass is shut, and
@@ -56,19 +59,23 @@ since a chapter once read is not lost by beginning the next), and the Lab door's
 (`HubScene.highestUnlockedWorld`) falls back to the earliest world whose rival stands. What the
 player has already reached stays reached: worlds beyond a reset pass remain visited, so Bloch
 still folds the player to them, and they can be walked back into through their own backward
-doors. Resetting The Adapted itself shuts the open place, with the map and this menu in it, since it
+doors. Resetting The Adapted itself shuts the open place, with the map and its pages in it, since it
 is there only while The Adapted is beaten; the player is put back at the pass mouth
 facing it.
 
-**The whole road can be walked again: epochs.** The same menu carries one row above the ten
-worlds, "Epoch N of 3" (`data/balance.ts`'s `Epoch` for the numbers, `data/epochs.ts` for the
+**The whole road can be walked again: epochs.** The first page of the map says which pass over the
+worlds this is, "Epoch N of 3" (`data/balance.ts`'s `Epoch` for the numbers, `data/epochs.ts` for the
 state). An epoch is one full pass over the ten worlds, the way a training epoch is one full
 pass over a training set. Epoch 1 is the game as first played. Once all ten rivals of the
-latest epoch have fallen the row offers "Begin Epoch N+1", and the new epoch starts where the
+latest epoch have fallen the large button of the ending reads "On to Epoch N+1". It leads to this page,
+which says what begins anew and what is kept, and whose large button is "Begin Epoch N+1". So no epoch
+begins on one press, nor on a quick double one. The new epoch starts where the
 game itself did: the player is put in World 1 with no rival fallen and no other world reached,
 so the worlds are walked in order again, each pass opened by beating its rival. It asks for
 all ten rather than The Adapted alone because Bloch folds the player to any world reached in
-the epoch: World 10 can be reached, and its rival beaten, with other passes still held. A
+the epoch: World 10 can be reached, and its rival beaten, with other passes still held. While a rival
+stands, here or by being set up again, the large button is "See which rivals stand" and leads to the second page. Where
+no epoch is left to begin, in Epoch 3 and where the next one is open already, it is "Step back". A
 later epoch makes every opponent stronger and longer lived, raises every stake, and changes
 what the rivals throw (§3, §4, §6); a cleared one is answered at the map by the after-story
 (§5). After the third comes the Ultraquantum edition, with three quantum epochs of its own (§11).
@@ -2031,8 +2038,9 @@ study it, and taking it opens the finale panel (`OverworldScene.showFinalePanel`
 `data/story.ts`'s `FINALE_TITLE`/`FINALE_BODY`) every time. The panel is read standing
 beside the map, so its text speaks from there: the worlds on it are how the thing that
 trained on the player saw them, nothing was undone (what it learned stays learned; that
-the light stays gone is seen and not said), and nothing is measuring now. It ends in two
-buttons: "Study the map" (§2) and "Farewell", which closes it and leaves the player at
+the light stays gone is seen and not said), and nothing is measuring now. It stands over the map, which stays in view, and ends in two
+buttons: the large one to the map's own page (§2), "On to Epoch N" once that epoch can be begun and
+"Study the map" otherwise, and "Farewell", which closes it and leaves the player at
 the map. The narrator never steps outside the story to address the player as a
 player.
 
@@ -2643,15 +2651,17 @@ walked decides it, in every mode.
 | 2 | The Ultralab, small and far away in the mist, with no road to it |
 | 3 | The road leads on out of the place to the Ultralab |
 
-**The map leads to the next quantum epoch.** It opens on the row of the quantum epoch, with the button "Begin
-quantum epoch N", or "Go to quantum epoch N" where that one is open already. The fall of the golem of World 10 is enough
-for it. **A golem of the ultraquantum road can be stood up again** with "Reset this rival", as on the map of the
+**The map leads on.** It opens on the page of the quantum epoch, whose large button is the way forward: "Begin
+quantum epoch N", or "Go to quantum epoch N" where that one is open already, and in the third quantum epoch "Go to
+the Ultralab". The fall of the golem of World 10 is enough
+for it. Ruled by the owner on 2027-01-01: the way forward is the first thing one sees, and after the last
+ultraquantum golem the map leads to the Ultralab. **A golem of the ultraquantum road can be stood up again** on the second page with "Reset this rival", as on the map of the
 original World 10, for the golems of that quantum epoch only. The two roads and the other epochs are not
 touched, and a player who was in the Ultralab keeps the way to it. Ruled by the owner on 2026-12-29. With the
 golem of World 10 standing again the pass and the place are shut.
 
 **The last Lab opens at the end of the third quantum epoch, and only then**, with the ten ultraquantum mirages
-in it. The player walks into it at the end of the road, without a panel. Its way back leads onto that road,
+in it. The player walks into it at the end of the road, without a panel, or takes the large button of the map before that road. Its way back leads onto that road,
 or to the pass while the golem stands there again.
 Bloch has a button for it once it is open, "Ultralab", the last one after "Worlds", "Ultraworlds" and "Ultraportals", and this is its name in every text for the player. Both are rulings of the owner. The guardians are fought one by one, in any order, and each one that falls tells a part of the origin story. When
 all ten are beaten the Ultraquantum Core opens, behind the great ring at the end of the middle corridor.

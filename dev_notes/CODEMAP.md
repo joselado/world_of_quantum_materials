@@ -162,8 +162,11 @@ game/src/
                                  e.g. noether.ts's showNoetherShop(), sklodowskaCurie.ts's
                                  showSklodowskaCuriePanel(), anderson.ts's showAndersonPanel(),
                                  plus overlook.ts's showOverlookPanel(), the one panel here that
-                                 belongs to a place rather than a guardian: the map menu at
-                                 the end of World 10, where a beaten rival is reset --
+                                 belongs to a place rather than a guardian: the map at
+                                 the end of World 10, whose first page leads on to the next epoch
+                                 and whose second one resets a beaten rival, mapBand.ts's
+                                 showMapBand(), the low panel over that map which the finale panel
+                                 and the first page are --
                                  guardianHeader.ts's renderGuardianHeader() is the large-portrait-
                                  plus-opening-line block all of them (and showGuardianLore) open
                                  with,
@@ -192,8 +195,8 @@ game/src/
                                  landau.ts/sklodowskaCurie.ts (two rows each, one per fixed move),
                                  bloch.ts (its own destination table, whose right side is the
                                  persistent Qumatuomi map, art/qumatuomiMap.ts, rather than a
-                                 per-selection detail pane), and overlook.ts (the map menu at
-                                 the end of World 10, laid out the same way) all use.
+                                 per-selection detail pane), and overlook.ts (its page of the
+                                 rivals, laid out the same way) all use.
                                  Every one of these panels' own
                                  "which crystal"/"which move"/"which world" detail pane opens
                                  through -- renderDetailCrystalHeader for a crystal-plus-name
@@ -2660,7 +2663,7 @@ passes share one grammar, and it lives in four methods on `OverworldScene`:
   from `confirmAction()`. Backward: `returnToPreviousWorld()`. Forward and shut:
   `showRivalEncounter()`. Forward and open: `crossPass()`. World 10's open pass takes no press, since
   it is walked through into the open place behind it. Beside the map there (`gateAtPlayer() === 'map'`)
-  it is `showFinalePanel()`, which ends in two buttons, "Study the map" (`showOverlookPanel`, see "The
+  it is `showFinalePanel()`, which ends in two buttons, "On to Epoch N" or "Study the map" (both `showOverlookPanel`, see "The
   open place at the end of World 10") and "Farewell", which closes the panel and leaves the player
   standing at the map with the offer live again.
 
@@ -3187,7 +3190,8 @@ touches the border of the grid would be traced with an edge across it. `addFarHo
 far country's pipeline (`mixFarAir`), stands on `heightInView`, and is hidden nearer than `DRAW_DISTANCE_TILES`
 and past `FARTHEST_TILES`. A step past `LAB_ROAD_ROW` calls `openLastLab`, and the Ultralab leads back with `advanceToWorld(FINAL_WORLD, 'lab')`, which puts
 the player on that row, or at the pass mouth while the golem stands. At the map `confirmGate` opens `showOverlookPanel` at
-once, whose first row begins or enters the next quantum epoch through the scene's `endQuantumEpoch`.
+once, whose large button begins or enters the next quantum epoch through the scene's `endQuantumEpoch`, and in the third
+calls the edition's `openLastLab`, as the step past `LAB_ROAD_ROW` does. Both are there only while the golem of World 10 is fallen.
 
 **The land breaks off behind it on the original road.** `endsAtCliff()` is the predicate, and it feeds three
 places. `overlookView()` gives the edge (`edgeOf`) as a depth from the camera, the screen y that projects to
@@ -3203,24 +3207,29 @@ prompt and panel in the input order. `updateMapZone()` enables it only while the
 would show at the map (`gateAtPlayer() === 'map'`, no dialogue, not mid-step), with the map's four
 corners on the screen as its polygon (`WorldsEnd.corners()`), so the map
 is clickable exactly where the prompt is offered. Its `pointerdown` is `confirmGate()`, as for the
-prompt. The finale panel's "Study
-the map" button opens `showOverlookPanel` (`scenes/panels/overlook.ts`): a list+detail panel
-over `buildQumatuomiMap`, with two commits. `resetRival` deletes that world's `rivalDefeated`
+prompt.
+
+What opens there is a band (`scenes/panels/mapBand.ts`'s `showMapBand(scene, { title, body, buttons, plate })`): a
+panel that is laid out into the room over the map in the ground, which `OverworldScene.mapTop()` gives, with the first
+button as the large one, and with further pages for a text that is too long. `showFinalePanel` is one, and its large button
+opens another, `showOverlookPanel` (`scenes/panels/overlook.ts`). That one asks `epochStanding` or `quantumStanding`
+for its title, its text and the way `onward`, and puts "Set a rival up again" and "Step back" beside it. Its quiet button
+opens `showRivalsPage`, a list+detail panel
+over `buildQumatuomiMap`, where `resetRival` deletes that world's `rivalDefeated`
 entry and persists. No other state is touched, so everything that reads `rivalDefeated` -- the
 rival standing in the pass, the shut goal row, the Story station's pass and release chapters, the Lab door's
 frontier (`HubScene.highestUnlockedWorld`) -- sees that world as not yet beaten. Resetting the
 rival of the world the panel is open in (only ever World 10's) leaves through
 `advanceToWorld(world, 'goal')`, which rebuilds the scene with the rival standing and the player
-at the pass mouth; any other world re-renders the panel in place. The other commit belongs to
-the row above the ten worlds, `EPOCH_ROW` (a list item of its own, id `0`, labelled "Epoch N of
-3"): its detail pane (`renderEpochDetail`) says how many rivals have fallen and what the next
+at the pass mouth; any other world re-renders the panel in place. `epochStanding`
+says how many rivals have fallen and what the next
 epoch does (`epochSummary`, composed from `data/balance.ts`'s epoch tables so the text cannot
 drift from the numbers; in Superposition Mode it says that the opponents' stats are level with the
 player's, since `superpositionEnemyStats` stops there and the multiplier says nothing), and once `canBeginNextEpoch(registry)` holds (`data/epochs.ts`) it
 offers "Begin Epoch N+1", whose `beginEpoch` calls `beginNextEpoch`, persists, and leaves through
-`advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked the
-row says the next one is already begun and offers nothing. Both detail panes end in the shared
-`closePanel(rightY)`, which lays the footer, the divider and the panel background.
+`advanceToWorld(1)`: the new epoch starts in World 1. On an epoch below the highest unlocked it
+says the next one is already begun and offers none. With a rival standing `onward` leads to the page of the rivals, on the
+first one that stands.
 
 **The star network (`art/stars.ts`).** Worlds 7-10 share one sky that assembles a network across
 them (WORLDS.md section 1's "The stars"). `drawStarNetwork` is called from `drawSkyLife` (and from
@@ -3602,7 +3611,7 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   left column when there is more than one (a tab click sets `blochEpoch` and rebuilds the
   panel), and `travelTo` calls `switchEpoch` before `advanceToWorld` when the destination is
   in another epoch. `OverworldScene.showFinalePanel` swaps in `afterStoryFor(epoch, length)`
-  when `epoch >= 2 && allRivalsFallen`.
+  when `epoch >= 2 && wasEpochCleared`.
 
 `TitleScene.loadIntoRegistry` seeds the three registry keys and `OverworldScene`'s
 bare-registry fallback sets them beside `rivalDefeated`. `OverworldScene.create` draws the
