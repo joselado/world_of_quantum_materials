@@ -335,7 +335,7 @@ world that takes you back to the Lab.
 | Arrow keys, in a question or with a guardian | Move the light to the next answer, row, page or button that way. The first press lights the first one |
 | Up / Down, in battle | Move the light over your moves, and in an ultraquantum fight on to the wheel |
 | Left / Right, in battle | Page between kinds of move |
-| Space or Enter, with something lit | Take it, as a click would |
+| Space / Enter, with something lit | Take it, as a click would |
 | Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on, and Enter does that too. On the title screen, begin |
 | Enter, on the road | Return to the Lab (World 0). With a panel open it stays in the world |
 | Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
