@@ -60,7 +60,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   };
   const notes = tabbed('The Notes at the Gates', withoutArticle('The Notes at the Gates'), EPOCHS.map((epoch) => {
     const lines = WORLDS.map((world) => `${world}. ${tr(noteOf(world, epoch))}`).join('\n');
-    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', list: true, reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
+    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
   }));
 
   const recipe = (hybrid: { name: string; worlds: readonly number[] }) => {

@@ -308,7 +308,7 @@ export function listRowHeight(scene: Phaser.Scene): { rowH: number; slack: numbe
 
 // One row, as tall as a row of a list: back, where one is, and on. The two arrows
 // are plates as wide as `width` spares them, since their signs are small.
-export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, width: number, page: number, pages: number, onPage: (page: number) => void) {
+export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, width: number, page: number, pages: number, onPage: (page: number) => void): Phaser.GameObjects.Text[] {
   const { rowH } = listRowHeight(scene);
   const turnW = Math.round(width * 0.31);
   const turn = (sign: string, cx: number, to: number) => {
@@ -319,12 +319,13 @@ export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.
     btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
     (btn.input!.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, turnW, rowH - 4);
     if (to < 0 || to >= pages) btn.setAlpha(0.35);
+    return btn;
   };
-  turn(TURN_BACK, x + turnW / 2, page - 1);
-  turn(TURN_ON, x + width - turnW / 2, page + 1);
+  const turns = [turn(TURN_BACK, x + turnW / 2, page - 1), turn(TURN_ON, x + width - turnW / 2, page + 1)];
   container.add(
     scene.add.text(x + width / 2, y + (rowH - 4) / 2, `${page + 1}/${pages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX }).setOrigin(0.5, 0.5)
   );
+  return turns;
 }
 
 // Renders the left "candidate name" column: as many rows as fit above the

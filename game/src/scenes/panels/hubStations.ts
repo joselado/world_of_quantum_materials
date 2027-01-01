@@ -4,14 +4,14 @@ import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
-import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfSentences } from '../../ui/text';
-import { besideTheRows, keepsKeyLight } from '../../ui/keyLight';
+import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfParagraphs, pagesOfSentences } from '../../ui/text';
+import { besideTheRows, keepsKeyLight, turnsText } from '../../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
-import { storyLogIndex, type StoryLogRow } from '../../data/storyLog';
+import { storyLogIndex } from '../../data/storyLog';
 import { edition } from '../../data/edition';
 import { makeTutorialPicture } from '../../art/tutorialPictures';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
@@ -846,7 +846,7 @@ export function showTutorialTopics(scene: HubScene) {
       addPageTurns(scene, detailBlock, columns.rightColCenterX - columns.leftColW / 2, rightY, columns.leftColW, bodyPage, bodyPages.length, (to) => {
         bodyPage = to;
         renderDetail();
-      });
+      }).forEach(turnsText);
       rightY += rowH - 4 + 14;
     } else rightY = textY + bodyText.height + 14;
 
@@ -862,31 +862,9 @@ export function showTutorialTopics(scene: HubScene) {
   renderDetail();
 }
 
-const STORY_BODY_LINE_SPACING = 5;
-
-// The one size every Story station chapter is set in: the player's own text
-// size, brought down until every chapter of the arc fits in `budget`, the
-// height the pane has under a chapter's title and picture. Measured over the
-// whole of the station's rows, reached or not, so the size is the same from the first
-// chapter a save can read to the last, and cached for the pane it was measured
-// for and the language it is in: nothing else changes the texts.
-const storyBodyPxCache = new Map<string, number>();
-function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, budget: number): number {
-  const nominal = Math.round(12 * fontScale(scene));
-  const key = `${language()}:${nominal}:${width}:${budget}:${rows.length}`;
-  const cached = storyBodyPxCache.get(key);
-  if (cached !== undefined) return cached;
-  const probe = measureOnly(scene.add.text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })).setVisible(false);
-  let px = nominal;
-  for (const body of rows.flatMap((row) => row.versions?.filter((v) => !v.list).map((v) => v.body) ?? row.entry.body)) {
-    probe.setFontSize(`${px}px`);
-    fitProseToBudget(probe, [body], budget);
-    px = Math.min(px, parseInt(String(probe.style.fontSize), 10));
-  }
-  probe.destroy();
-  storyBodyPxCache.set(key, px);
-  return px;
-}
+// The one size every Story station chapter is set in at the "Normal" and "Large" presets. Most
+// chapters stand whole under their picture at it, and a longer one goes on over a second page.
+const STORY_BODY_PX = 15;
 
 // The Decoherence arc, re-readable in the order a playthrough delivers it
 // (data/storyLog.ts's `storyLogIndex`) -- the same list+detail layout the
@@ -971,11 +949,14 @@ export function showStoryLog(scene: HubScene) {
     onSelect: (it) => {
       scene.storySelectedIndex = Number(it.id);
       selected = it.id;
+      bodyPage = 0;
       listResult.setSelectedId(it.id);
       renderDetail();
     },
   });
   scene.storyPage = listResult.page;
+  // Which page of the chosen chapter is shown.
+  let bodyPage = 0;
 
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
@@ -998,6 +979,7 @@ export function showStoryLog(scene: HubScene) {
     if (versions && row.reached)
       edition()?.addPageTabs(scene, detailBlock, versions, shown!.version, (picked) => {
         shown = { id: selected, version: picked };
+        bodyPage = 0;
         renderDetail();
       });
     let rightY = columnsTop;
@@ -1014,27 +996,35 @@ export function showStoryLog(scene: HubScene) {
       rightY += STORY_PLATE_H + 10;
     }
 
-    // Every chapter is set in one size: the largest at which the longest
-    // chapter of the whole arc fits under a picture (`storyBodyPx`), so
-    // paging through the list never changes the size of the type. The body
-    // is still run through the shrink-only fit, as the guard for a chapter that outgrows its
-    // room: this panel's only button is the list column's shared "Close,"
-    // so a chapter has to fit where it stands. An unreached chapter
-    // shows one short line in place of its body -- a masked row's pane owes
-    // the player the fact that there is more road, not a pane of question
-    // marks (the same treatment Bloch's own table gives an unvisited world).
-    const bodyBudget = CANVAS_H - 16 - 14 - 14 - rightY;
-    const bodyStyle = {
-      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
+    // A chapter that does not fit under its picture at the one size of them all goes on
+    // over a further page with the same picture, turned by the arrows of a list at the
+    // foot of this column. An unreached chapter shows one short line in place of its
+    // body -- a masked row's pane owes the player the fact that there is more road, not a
+    // pane of question marks (the same treatment Bloch's own table gives an unvisited world).
+    const budget = CANVAS_H - 16 - 14 - 14 - rightY;
+    const source = reached ? entry.body : 'You have not walked this far down the road yet.';
+    const style = {
+      fontSize: `${Math.min(Math.round(12 * fontScale(scene)), STORY_BODY_PX)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: columns.rightColW },
-      lineSpacing: STORY_BODY_LINE_SPACING,
+      lineSpacing: 5,
     };
-    const bodyText = scene.add.text(columns.rightColCenterX, rightY, '', bodyStyle).setOrigin(0.5, 0);
+    const { rowH } = listRowHeight(scene);
+    const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
+    const bodyPages = pagesOfParagraphs(probe, tr(source), budget, budget - rowH);
+    probe.destroy();
+    const bodyText = scene.add.text(columns.rightColCenterX, rightY, composed(bodyPages[bodyPage], source), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
-    fitProseToBudget(bodyText, [reached ? entry.body : 'You have not walked this far down the road yet.'], bodyBudget);
-    rightY += bodyText.height + 14;
+    if (bodyPages.length > 1) {
+      // On the same spot on every page of the chapter.
+      rightY += budget - rowH + 4;
+      addPageTurns(scene, detailBlock, columns.rightColCenterX - columns.leftColW / 2, rightY, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+        bodyPage = to;
+        renderDetail();
+      }).forEach(turnsText);
+      rightY += rowH - 4 + 14;
+    } else rightY += bodyText.height + 14;
 
     const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
     const columnsBottom = Math.max(leftBottom, rightY);
