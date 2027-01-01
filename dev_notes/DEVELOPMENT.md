@@ -756,10 +756,12 @@ the save. `the panel after a streak` pays Feynman, misses and answers real strea
 comes up again, in English and Finnish, on a computer and on a phone, and `tips: the keys and the arrows of
 each device` reads the tips that name a key on a computer, on a laptop with a touchscreen and on a phone.
 `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
-reports a press that lands on something else. The one test about that grace, `the second press of
+reports a press that lands on something else. The test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
 lie further apart than the grace lasts. It also presses a station in the moment the Lab opens, and
-gives a second Enter to the Lab and to the world as each comes up. `World 10 waits for the same
+gives a second Enter to the Lab and to the world as each comes up. The same press at the map behind
+World 10 is in `overlook map: reset rivals` and, for the next quantum epoch, in `edition: the
+ultraquantum road`. `World 10 waits for the same
 crystal` changes the form in the Lab and back, reads the door, and returns to the same tile.
 
 **The far country is measured on a walk.** `far things on a forward walk` moves the camera through

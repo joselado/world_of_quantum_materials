@@ -8083,7 +8083,24 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await game.pressable(page);
         return at;
       };
-      const at = await openMap();
+      // The button that begins the next quantum epoch comes up under the press that opens the
+      // map, and the second press of a double click begins nothing.
+      const at = await walkToMap();
+      await game.pressable(page);
+      const twice = await page.evaluate(async () => {
+        const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        if (inPressGrace()) return 'the prompt at the map does not take a press yet';
+        s.confirmGate();
+        const menu = s.dialogueContainer;
+        const all = (list) => list.flatMap((o) => [o, ...all(o.list ?? [])]);
+        const next = all(menu?.list ?? []).find((o) => o.input?.enabled && o.text === 'Go to quantum epoch 2');
+        if (!next) return 'the map did not offer the next quantum epoch';
+        next.emit('pointerdown', s.input.activePointer);
+        return s.dialogueContainer === menu && menu.active ? null : 'the second press of a double click on the map began the next quantum epoch';
+      });
+      expect('a double click on the map', !twice, twice);
+      await game.pressable(page);
       expect('the map opens on the quantum epoch', at.prompt?.includes('study the map') && (await offers(['Epoch 1 of 3'])) && (await offers(['Go to quantum epoch 2'])), at);
       const steps = [];
       for (const label of ['The Broken Fields', 'Reset this rival', 'Step back']) {

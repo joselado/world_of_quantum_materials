@@ -1069,6 +1069,14 @@ const FAULTS = [
     seenBy: '^overlook map: reset rivals',
   },
   {
+    name: 'the second press of a double click at the map begins the next quantum epoch',
+    because: /a double click on the map.*began the next quantum epoch/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'showOverlookPanel(this);\n        armPressGrace();',
+    put: 'showOverlookPanel(this);',
+    seenBy: '^edition: the ultraquantum road',
+  },
+  {
     name: 'a picture that nothing shows stays for good',
     because: /"left"/,
     file: 'src/art/keptPictures.ts',
