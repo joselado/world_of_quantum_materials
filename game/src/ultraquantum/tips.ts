@@ -31,8 +31,8 @@ export const TIPS = {
   roads: {
     title: 'Two Roads',
     listLabel: 'Two roads',
-    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. When the third epoch is over, the door of the Lab leads there by itself the first time. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
-    brief: 'Bloch has found a second road through the ten worlds. When the third epoch is over, the door of the Lab leads there the first time. The buttons Worlds and Ultraworlds in his panel choose the road at any time, and the other one waits as you left it.',
+    body: 'There is a second road through the ten worlds, where everything is in its ultraquantum state. In the third epoch a mountain stands in the sea behind the map of the worlds, and the portal in it leads to the shore of the first Ultraworld. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
+    brief: 'There is a second road through the ten worlds. In the third epoch the portal behind the map of the worlds leads there. The buttons Worlds and Ultraworlds in the panel of Bloch choose the road at any time, and the other one waits as you left it.',
   },
   road: {
     title: 'The Ultraquantum Worlds',
@@ -190,7 +190,7 @@ const LAB_WITH_OPEN_CORE: Tip = {
   body: 'One of the ten mirages waits at the end of each corridor, and you can meet them in any order. Here they are in the ultraquantum state, and their life has five parts. Each one that falls grows calm, tells you what it remembers and lights a lamp on the great ring at the end of the middle corridor. The Ultraquantum Core is already open. The door of your own Lab leads back to the place where you stood.',
   brief: 'One mirage waits at the end of each corridor. Meet them in any order that you like. Their life has five parts here. The Ultraquantum Core at the end of the middle corridor is already open.',
 };
-// Where everything is unlocked from the start the door of the Lab stays on the first road.
+// Where everything is unlocked from the start, Bloch leads to both roads at once.
 const ROADS_BOTH_OPEN: Tip = {
   ...TIPS.roads,
   body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',

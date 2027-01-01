@@ -101,6 +101,12 @@ export function farAirPipeline({ game }: InGame): Phaser.Renderer.WebGL.WebGLPip
   return pipelines.get(FAR_NAME);
 }
 
+// Has a shape of its own colours drawn by one of them, in one batch with the pictures beside it.
+export function inAir(shape: Phaser.GameObjects.Graphics, far = false) {
+  const program = (far ? farAirPipeline : airPipeline)(shape.scene);
+  if (program) shape.setPipeline(program);
+}
+
 // Makes both once the game is ready. A pipeline cannot be made while the graphics context
 // is lost, which can happen in the middle of a door, but Phaser brings back one that is there.
 export function makeAirPipelines(game: Phaser.Game) {

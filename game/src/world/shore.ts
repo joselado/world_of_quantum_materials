@@ -23,6 +23,8 @@ export const SHORE_ROWS = 13;
 const MIDDLE = 6;
 const HALF = { x: 4, y: 3.6, square: 2.2 };
 const WAKES = 2;
+// The last rows of it, from where one wakes up.
+export const SHORE_END = 2;
 // Half of the width of the road into it.
 const ROAD = 2;
 // How far the land goes on around it, and around every other tile that is walked on.
@@ -61,16 +63,22 @@ const join = (a: number, b: number, soft: number) => {
 export function southCoast(start: GridPoint): Coast {
   const middle = start.y - WAKES;
   const road = middle - MIDDLE;
-  const coastRow = (dx: number) => road - 2.2 - 3.4 * Math.exp(-(((dx + 11) / 6.5) ** 2)) - 2 * Math.exp(-(((dx - 12) / 5) ** 2)) + 3 * Math.exp(-(((dx - 23) / 5) ** 2)) + 1.1 * winds(dx, 1.3);
+  // Kept for the next point of the same column.
+  let [column, row] = [NaN, 0];
+  const coastRow = (dx: number) => (dx === column ? row : ([column, row] = [dx, lineAt(dx)])[1]);
+  const lineAt = (dx: number) => road - 2.2 - 3.4 * Math.exp(-(((dx + 11) / 6.5) ** 2)) - 2 * Math.exp(-(((dx - 12) / 5) ** 2)) + 3 * Math.exp(-(((dx - 23) / 5) ** 2)) + 1.1 * winds(dx, 1.3);
   return {
     from: road - 9,
     to: start.y + 12,
     north: false,
     land: (x, y) => {
       const [dx, dy] = [x - start.x, y - middle];
+      const coast = 0.9 * (coastRow(dx) - y);
+      // So far to the sides the cape is under deep water.
+      if (Math.abs(dx) > 16) return coast;
       const cape = (1 - norm(dx, dy, HALF.x + 0.5 + BEACH, HALF.y + 0.5 + BEACH, HALF.square)) * (HALF.x + BEACH) + 0.35 * winds(2 * Math.atan2(dy, dx) + 3, 0.6);
       const neck = dy < 0 ? BEACH + ROAD + 0.5 - Math.abs(dx) + 0.3 * winds(y, 4) : -9;
-      return join(join(cape, neck, 2), 0.9 * (coastRow(dx) - y), 3);
+      return join(join(cape, neck, 2), coast, 3);
     },
   };
 }

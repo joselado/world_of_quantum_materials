@@ -6,7 +6,7 @@ import { composed, say, tr } from '../i18n';
 import { notePx } from '../ui/touch';
 import { guardianOf } from './aiGuardian';
 import { progressOf } from './progress';
-import { LAST_QUANTUM_EPOCH, doorOpensRoad, lastLabIsOpen, roadIsEarned } from './road';
+import { LAST_QUANTUM_EPOCH, lastLabIsOpen, roadIsEarned } from './road';
 import { GIFT, SURVEYOR_NOTES, golemNote, markTold, noteTold, passingLine, passingTold, wasTold } from './story';
 
 // The small hints on the ultraquantum road: the page of the surveyor at the gate of
@@ -154,8 +154,7 @@ export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser
 // What the Lab says under its name.
 export function labLine(registry: Registry): string | null {
   if (isUltraposition() || progressOf(registry).finished) return 'All the worlds are in the light, and every road is open.';
-  if (doorOpensRoad(registry)) return 'Bloch has found another road through the same worlds. The door leads there now.';
-  if (!onQuantumRoad(registry)) return roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? 'Bloch has found another road through the same worlds. Ask him.' : null;
+  if (!onQuantumRoad(registry)) return roadIsEarned(registry) && !wasTold(registry, GIFT.id) ? 'Behind the map of the worlds a mountain has risen from the sea. Bloch knows the way too.' : null;
   return lastLabIsOpen(registry) ? 'Somebody waits behind the last pass. You know the way.' : 'Your worlds, as they are when nobody looks. Somebody is calling from among them.';
 }
 

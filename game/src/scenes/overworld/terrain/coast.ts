@@ -2,20 +2,21 @@ import type { Coast } from '../../../world/shore';
 import type { TerrainPlan } from './types';
 
 // Where the country ends in the sea (world/shore.ts), read once per plan at the corners of
-// quarter tiles. The land is the part of the ground above zero. Past it the ground of the plan
+// half tiles. The land is the part of the ground above zero. Past it the ground of the plan
 // is left out, and the water that is seen there is one sheet behind all of the land
 // (scenes/overworld/sea.ts).
 
 // The land goes on at least so far around every tile that is walked on.
 const AROUND_ROAD = 2;
-// How far off a road is looked for, well past that.
+// How far around a road the water is no deeper than its distance, well past that.
 const SEEN = 5;
 // Nothing stands nearer to the water than this, in tiles.
 const BARE = 2.4;
 // The hills go down to the water over so many tiles.
 const SLOPE = 9;
-// How far past the sides of the grid it is worked out.
-const SIDE = 120;
+// How far past the sides of the grid it is worked out. Past that it goes on as it ends there. The
+// one in the south is only seen from near by.
+const SIDE = { north: 120, south: 60 };
 const FAR = 99;
 // Points of it per tile.
 const FINE = 2;
@@ -25,6 +26,7 @@ export class CoastLine {
   // The first and the last row of tiles that it goes through.
   readonly from: number;
   readonly to: number;
+  private readonly side: number;
   private readonly w: number;
   private readonly land: Float32Array;
 
@@ -33,23 +35,28 @@ export class CoastLine {
     this.north = coast.north;
     this.from = Math.floor(coast.from);
     this.to = Math.ceil(coast.to);
-    this.w = FINE * (cols + 2 * SIDE) + 1;
+    this.side = coast.north ? SIDE.north : SIDE.south;
+    this.w = FINE * (cols + 2 * this.side) + 1;
     this.land = new Float32Array(this.w * (FINE * (this.to - this.from + 1) + 1));
-    for (let k = 0; k < this.land.length; k++) {
-      const [x, y] = [(k % this.w) / FINE - SIDE - 0.5, Math.floor(k / this.w) / FINE + this.from - 0.5];
-      this.land[k] = Math.max(coast.land(x, y), AROUND_ROAD - this.toRoad(walkable, x, y));
+    // One column after the other, which is the cheaper way for the line of the coast.
+    for (let i = 0; i < this.w; i++) {
+      const x = i / FINE - this.side - 0.5;
+      for (let k = i, y = this.from - 0.5; k < this.land.length; k += this.w, y += 1 / FINE) this.land[k] = coast.land(x, y);
     }
+    // Where the sea lies to the north a road may lead out into it, and that one is not of the land.
+    if (!this.north) for (let y = Math.max(0, this.from - SEEN); y < Math.min(walkable.length, this.to + SEEN + 1); y++) for (let x = 0; x < cols; x++) if (walkable[y][x]) this.keepAround(x, y);
   }
 
-  // The way to the nearest tile that is walked on, as far as it matters. Where the sea lies to
-  // the north a road may lead out into it, and that one is not of the land.
-  private toRoad(walkable: boolean[][], x: number, y: number): number {
-    if (this.north) return FAR;
-    let near = FAR;
-    for (let ty = Math.ceil(y - SEEN); ty <= y + SEEN; ty++) {
-      for (let tx = Math.ceil(x - SEEN); tx <= x + SEEN; tx++) if (walkable[ty]?.[tx]) near = Math.min(near, Math.hypot(Math.max(0, Math.abs(tx - x) - 0.5), Math.max(0, Math.abs(ty - y) - 0.5)));
+  // The land goes on around a tile that is walked on. Each such tile sees to the points near it,
+  // since there are few of them, and many points of the sea.
+  private keepAround(tx: number, ty: number) {
+    const { land, w, side, from, to } = this;
+    for (let y = Math.max(ty - SEEN, from - 0.5); y <= Math.min(ty + SEEN, to + 0.5); y += 1 / FINE) {
+      for (let x = tx - SEEN; x <= tx + SEEN; x += 1 / FINE) {
+        const k = FINE * (y + 0.5 - from) * w + FINE * (x + 0.5 + side);
+        land[k] = Math.max(land[k], AROUND_ROAD - Math.hypot(Math.max(0, Math.abs(tx - x) - 0.5), Math.max(0, Math.abs(ty - y) - 0.5)));
+      }
     }
-    return near;
   }
 
   // The land at a point, about the distance to the water in tiles and less than zero in it.
@@ -57,7 +64,7 @@ export class CoastLine {
     const v = FINE * (y + 0.5 - this.from);
     if (v <= 0) return this.north ? -FAR : FAR;
     if (v >= FINE * (this.to - this.from + 1)) return this.north ? FAR : -FAR;
-    const u = Math.min(this.w - 1.001, Math.max(0, FINE * (x + 0.5 + SIDE)));
+    const u = Math.min(this.w - 1.001, Math.max(0, FINE * (x + 0.5 + this.side)));
     const [i, j] = [u | 0, v | 0];
     const [s, t] = [u - i, v - j];
     const k = j * this.w + i;

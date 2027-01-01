@@ -529,7 +529,7 @@ function drawMargin(view: TerrainView, row: TerrainTile[], y: number, reach: num
 // seen; what the rival decides is whether it can be walked (tryMove refuses
 // the throat row until the rival falls), not whether it exists. A world with no
 // next world at all -- the Devouring Mirror -- has no road to run to, and once
-// its land breaks off it has no such rows either: what fills the gap is the sea
+// its pass is open it has no such rows either: what fills the gap is the sea
 // (../sea.ts).
 function drawRowBeyond(view: TerrainView, gy: number) {
   const { camX, camY, plan } = view;

@@ -6,6 +6,7 @@ import type { LandColors } from '../art/labMotifs';
 import type { SkyPaint } from '../art/skyPainting';
 import type { WorldLight } from '../data/edition';
 import { LandLayer, addLandLayer } from '../scenes/overworld/terrain/landMesh';
+import { addFastGraphics } from '../art/fastGraphics';
 import { paintHillLight } from './hillLight';
 import { LAB_AIR, LAB_BIOME } from './labCountry';
 import { DyedLand, STOPS, canPaintLand, rgb, type Dye } from './landPaint';
@@ -359,7 +360,14 @@ export class WorldLook {
     return g;
   }
 
-  // Without the program of the land the colours are given to each drawing call.
+  // The same without the program of the land.
+  plainLayer(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+    const g = addFastGraphics(scene);
+    this.dress(g);
+    return g;
+  }
+
+  // The colours are given to each drawing call.
   private dress(g: Phaser.GameObjects.Graphics) {
     const known = new Map<number, number>();
     const of = (c: number) => {

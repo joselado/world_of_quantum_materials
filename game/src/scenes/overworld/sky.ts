@@ -212,7 +212,7 @@ export function drawSkyMotifs(g: Phaser.GameObjects.Graphics, view: AtmosphereVi
   if (BIOMES[view.world + 1] && view.ahead > 0.6 && !view.whole) DISTANT_SKIES[view.world + 1]?.({ g, horizonY: line, target, now: view.now });
 }
 
-// The edge of a land that breaks off, from the camera. The lip is the far side of its last
+// The edge of a land that ends at the sea to the north, from the camera. The lip is the far side of its last
 // row, which is the last one that is drawn there.
 export function overlookAt(camX: number, camY: number, edge: { x: number; y: number }): NonNullable<AtmosphereView['overlook']> {
   const lipDepth = camY - edge.y + 0.5;
@@ -249,8 +249,8 @@ const SKY_MIST = 0.5;
 export const MIST_UNDER_LINE = 16;
 const MIST_CLEARS = 28;
 
-// Where the land ends and the sky begins. Past the edge of a land that breaks off the dark
-// reaches up to the projection's own horizon.
+// Where the land ends and the sky begins. Past the edge of a land that ends at the sea
+// the water reaches up to the projection's own horizon.
 function skylineOf(view: AtmosphereView): number {
   return view.overlook ? HORIZON_Y : SKYLINE_Y;
 }

@@ -88,6 +88,7 @@ import { encounterGreeting } from '../data/greetings';
 import { PanelChrome, waitsForAnswer } from './panels/scrim';
 import { showRightAnswer } from './panels/rightAnswer';
 import { showTipPopup } from './panels/tipPopup';
+import { inAir } from '../art/airPipeline';
 import { addFastGraphics } from '../art/fastGraphics';
 import { LandLayer, addLandLayer } from './overworld/terrain/landMesh';
 import { dropOf } from './overworld/terrain/landRows';
@@ -117,7 +118,7 @@ import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { END_ROWS, END_WORLD, atMap, edgeOf, endOf, inPool, openEnd, withEnd } from '../world/worldsEnd';
 import type { End, EndState } from '../world/worldsEnd';
-import { SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from '../world/shore';
+import { SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from '../world/shore';
 import type { Coast } from '../world/shore';
 import { generateWorldMap, isRoomy } from '../world/mapgen';
 import type { FeatureCore, GridPoint } from '../world/mapgen';
@@ -192,8 +193,6 @@ interface SavedMapState {
   // fought there: the one of the ten that is met in it, by its world, and the map that
   // waits outside.
   lab?: { fought: number | null; outside?: SavedMapState };
-  // Whether the map has the shore at the south of World 1 (world/shore.ts).
-  shore?: boolean;
   // The type of the crystal the player was, whose physics World 10 is laid out for.
   form: MaterialType;
 }
@@ -374,6 +373,9 @@ const GUARDIAN_SCALE = 2;
 // The row of the road out of World 10 where the player stands who comes back from the last
 // Lab. It ends two steps further on.
 const LAB_ROAD_ROW = 3;
+// How long the rest of the path is walked, and how many tiles before what stands there.
+const PATH_MS = 1900;
+const PATH_STOPS = 5;
 
 export const BUILT_WORLDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -806,8 +808,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // whether it is there, and what lies in it.
   private worldsEnd?: WorldsEnd;
   private endState: EndState = 'shut';
-  // Whether this map of World 1 has the shore on which one wakes up.
-  private hasShore = false;
   private risen?: Risen;
   // Whether this is the ultraquantum form of the world (src/ultraquantum/road.ts).
   private quantum = false;
@@ -1392,7 +1392,12 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The sky's own life with the country past the rows of the ground, and what stands on
     // it, all behind the ground itself.
     const layer = () => this.look?.layer(this) ?? addFastGraphics(this);
-    this.farGfx = addFarGround(this, this.look);
+    // North of the last world there is no such country. What is left of this layer is drawn with
+    // the sea and by its program (sea.ts), since to change to the one of the land and back costs
+    // more than all of their triangles.
+    const overSea = this.endsAtCliff();
+    this.farGfx = !overSea ? addFarGround(this, this.look) : this.look?.plainLayer(this) ?? addFastGraphics(this);
+    if (overSea) inAir(this.farGfx);
     if (this.lab) this.farGfx.setDepth(this.lab.behindAll);
     const from = this.children.length;
     this.horizon = this.endsAtCliff() || this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look);
@@ -1404,13 +1409,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
     this.worldGfx = this.look?.layer(this) ?? addLandLayer(this);
-    this.risen?.raisePath();
     this.groundAir = this.worldGfx instanceof LandLayer ? null : addGroundAir(this);
     // The level land has its air in a layer over it. What stands there far away goes over
     // that layer where it has air of its own, and else stays behind the mist and the land.
     if (this.groundAir && !this.horizon?.mist) for (const thing of farThings) this.children.bringToTop(thing);
     this.checkTerrainPlan();
     this.standingGfx = layer();
+    this.risen?.raisePath();
     this.frameShade = addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
@@ -1773,8 +1778,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
     const wildPool = this.wildPool();
     const made = generateWorldMap(gridW(), gridH(), this.playerTile, this.world, this.mapScale, playerType);
-    this.hasShore = this.world === SHORE_WORLD;
-    const map = this.hasEnd() ? withEnd(made) : this.hasShore ? withShore(made) : made;
+    const map = this.hasEnd() ? withEnd(made) : this.hasShore() ? withShore(made) : made;
     setActiveGridDims(gridW(), map.walkable.length);
     this.playerTile = { ...map.start };
     this.walkable = this.hasEnd() ? openEnd(map.walkable, map.goal, this.endState) : map.walkable;
@@ -1917,8 +1921,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // still standing at its old size, and the projection has to draw the map
     // in hand, not the one the setting would generate next.
     setActiveGridDims(saved.walkable[0]?.length ?? gridW(), saved.walkable.length);
-    this.hasShore = !!saved.shore;
-    this.mapScale = scaleOfGrid(saved.walkable.length - (this.hasEnd() ? END_ROWS : this.hasShore ? SHORE_ROWS : 0));
+    this.mapScale = scaleOfGrid(saved.walkable.length - (this.hasEnd() ? END_ROWS : this.hasShore() ? SHORE_ROWS : 0));
     this.playerTile = { ...saved.playerTile };
     this.walkable = this.hasEnd() ? openEnd(saved.walkable, saved.goalTile, this.endState) : saved.walkable;
     this.routeGround = reachableGround(this.walkable, gridW(), gridH(), saved.startTile);
@@ -1959,7 +1962,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       wildTarget: this.wildTarget,
       tokenTarget: this.tokenTarget,
       portal: this.portal,
-      shore: this.hasShore,
       place: this.place ?? undefined,
       lab: this.lab ? { fought, outside: this.labOutside } : undefined,
       form: getPlayerMaterial(this.game.registry).type,
@@ -2445,8 +2447,19 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     }
     this.maybeReachMiddle(x, y);
     this.maybeReachGoal(x, y);
-    // The road out of the open place ends in the land of the last Lab.
-    if (this.quantum && this.endState === 'road' && y < LAB_ROAD_ROW - 1) edition()?.openLastLab(this);
+    if (this.endState === 'road' && y < LAB_ROAD_ROW - 1) this.followPath();
+  }
+
+  // The path over the water goes on past the grid. It is walked to its end without a key, and
+  // leads through the portal in the mountain, or into the land of the last Lab.
+  private followPath() {
+    const extended = edition();
+    if (!extended || this.leaving) return;
+    this.leaving = true;
+    const [from, to] = [this.camPos.y, this.end().y - extended.RISEN_ROWS + PATH_STOPS];
+    const move = stillness() ? undefined : { ms: PATH_MS, to: (share: number) => void (this.camPos.y = from + (to - from) * share) };
+    if (this.quantum) extended.openLastLab(this, move);
+    else extended.enterUltraworlds(this, move);
   }
 
   // A step takes about as long as its bounce, so on a held key the next one
@@ -2539,15 +2552,15 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
   }
 
-  // The land of the original World 10 breaks off behind its open place, since no world comes
-  // after it. Null everywhere else, and there while The Adapted stands.
+  // The land of World 10 ends at the sea behind its open place, since no world comes after it.
+  // Null everywhere else, and there while its golem stands.
   private overlookView(): { lipY: number; lipDepth: number; lane: number } | null {
     if (!this.endsAtCliff()) return null;
     const end = this.end();
     return overlookAt(this.camPos.x, this.camPos.y, { x: end.x, y: edgeOf(end) });
   }
 
-  // Whether the land breaks off rather than running on. Settled on entry (init) for the
+  // Whether the land ends at the sea rather than running on. Settled on entry (init) for the
   // whole visit: the map can set The Adapted up again or begin an epoch, and the view then
   // stands until the cover has closed over it.
   private endsAtCliff(): boolean {
@@ -2588,9 +2601,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // The sea at the two ends of the country.
   private coastHere(): Coast | undefined {
     if (this.endState !== 'shut') return northCoast(this.end());
-    return this.hasShore && !this.apart ? southCoast(this.startTile) : undefined;
+    return this.hasShore() ? southCoast(this.startTile) : undefined;
   }
-  private addSea = (scene: Phaser.Scene = this) => new Sea(scene, seaTones(this.world, this.light));
+  private addSea = (scene: Phaser.Scene = this) => new Sea(scene, seaTones(this.world, this.light), this.coast!);
 
   // What rises from the sea behind the map in the Ultraquantum edition, in the world or in the
   // picture of a fight.
@@ -2605,13 +2618,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       shore: end.y - end.half.y - 3,
       drop: dropOf(this.biome.wallTheme),
       water: seaTones(this.world, this.light).water,
-      outline: this.game.registry.get('mountainOutline'),
     });
   }
 
   // Whether this land has the open place at the end of World 10 on its map.
   private hasEnd(): boolean {
     return this.world === END_WORLD && !this.apart && !this.into;
+  }
+  // Whether it has the shore on which one wakes up, at the beginning of World 1.
+  private hasShore(): boolean {
+    return this.world === SHORE_WORLD && !this.apart && !this.into;
   }
   private end(): End {
     return endOf(gridW(), this.goalTile);
@@ -2635,8 +2651,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       now: view.now,
     });
     const overSea = this.look?.air ?? hazeTarget(view, view.biome);
-    this.sea?.follow(view, this.look?.air ?? (this.coast?.north ? overSea : skylineAir(view)), this.pose?.stoop);
-    this.risen?.follow(view.camX, view.camY, overSea, this.pose?.stoop);
+    this.sea?.follow(view, this.look?.air ?? (this.coast?.north ? overSea : skylineAir(view)));
+    this.risen?.follow(view.camX, view.camY, overSea, view.now, this.pose?.stoop);
     if (this.lab) this.lab.follow(view.camX, view.camY, view.now, this.crystalSprites);
     drawFarGround(this.farGfx, view, () => {
       if (!this.lab) drawSkyLife(this.farGfx, view);
@@ -3625,7 +3641,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The row the walk through this world begins on.
   private entranceRow(): number {
-    return gridH() - (this.hasShore ? SHORE_ROWS : 0) - this.mapScale.tiles(5);
+    return gridH() - (this.hasShore() ? SHORE_ROWS : 0) - this.mapScale.tiles(5);
   }
 
   // Every battle leaves the scene, and create() resumes from the map
@@ -3774,6 +3790,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // runs on behind it (world/generators/shared.ts's carryEntryRoad), to a player
     // who has turned toward it. Whoever has just come in looks at the way on.
     if (!this.facesBack) return null;
+    // In World 1 it is the south end of the round place, and not where one wakes up.
+    if (this.hasShore()) return y >= this.startTile.y + SHORE_END ? 'backward' : null;
     if (y === this.startTile.y && x === this.startTile.x) return 'backward';
     if (y > this.startTile.y) return 'backward';
     return null;
@@ -4331,7 +4349,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const { registry } = this.game;
     const epoch = getEpoch(registry);
     const after = epoch >= 2 && wasEpochCleared(registry, epoch) ? afterStoryFor(epoch as 2 | 3, storyLength(registry)) : null;
-    if (after && epoch === MAX_EPOCH) edition()?.endingRead(registry);
     showMapBand(this, {
       title: after?.title ?? FINALE_TITLE,
       body: after?.body ?? finaleBodyFor(storyLength(registry)),

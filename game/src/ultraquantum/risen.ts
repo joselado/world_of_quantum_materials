@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { airPipeline, mixAir } from '../art/airPipeline';
 import { blend, seededRandom } from '../art/colors';
+import { addFastGraphics } from '../art/fastGraphics';
 import { keepPicture } from '../art/keptPictures';
 import { LANE_PX } from '../art/perspective';
 import { addPaintedTexture } from '../art/paintedTexture';
@@ -9,7 +10,7 @@ import { TILE_SCALE, frame } from '../scenes/overworld/projection';
 import { seaAir, seaPoint } from '../scenes/overworld/sea';
 import { hex } from '../art/labRoom';
 import { DOOR, WHOLE_HALF, paintWholeHouse } from './labHouse';
-import { MOUNTAINS, paintMountain, type MountainName } from './mountain';
+import { RINGS_SIZE, mountainOver, paintMountain, paintRings } from './mountain';
 import type { QuantumEpoch } from './rules';
 
 // What stands in the sea behind the map of the worlds, at the end of World 10: on the original
@@ -20,7 +21,7 @@ import type { QuantumEpoch } from './rules';
 // nothing rises before the player's eyes.
 //
 // The thing is one picture with its reflection, painted once as far as it stands out of the
-// water. The path is drawn when the camera moves.
+// water. The path is worked out once, in tiles, and drawn when the camera moves.
 
 const TILE_PX = TILE_SCALE * LANE_PX;
 const PX = 22;
@@ -30,10 +31,8 @@ const LINE = 366;
 const FLAT = 0.75;
 // So many rows behind the middle of the place.
 export const RISEN_ROWS = 30;
-// How high the water stands on each of them in an epoch, in tiles. Of the mountain the first
-// epoch shows so much of its highest top.
-const TIP = 2.9;
-const WATER = { mountain: { 2: 4.9, 3: 0 }, lab: { 2: 3.7, 3: 0 } } as const;
+// How high the water stands on each of them in an epoch, in tiles.
+const WATER = { mountain: { 1: 12.4, 2: 4.9, 3: 0 }, lab: { 1: 0, 2: 3.7, 3: 0 } };
 const AWAKE = { 1: 0, 2: 0.42, 3: 1 };
 
 export type RisenKind = 'mountain' | 'lab';
@@ -46,10 +45,17 @@ export interface RisenPlace {
   // How far the sea lies under the road, and its colour.
   drop: number;
   water: number;
-  outline?: MountainName;
 }
 
-const topOf = (name: MountainName) => Math.max(...MOUNTAINS[name].tops.map(([, y]) => y));
+// One piece of the path, four points of it in tiles with their heights over the road.
+interface Piece {
+  at: Float32Array;
+  color: number;
+  alpha: number;
+  // The row whose air lies over it.
+  y: number;
+}
+type Point = [number, number, number];
 
 function paintLab(ctx: CanvasRenderingContext2D, water: number) {
   // The light that it gives to the mist around it.
@@ -129,45 +135,65 @@ function paintLight(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 0, 512, 256);
 }
 
+const RINGS = 'risen-rings';
+const BREATH_MS = 7000;
+
 export class Risen {
   private readonly picture?: Phaser.GameObjects.Image;
+  private readonly rings?: Phaser.GameObjects.Image;
   private readonly light?: Phaser.GameObjects.Image;
   private readonly path: Phaser.GameObjects.Graphics;
+  private readonly pieces: Piece[] = [];
   private readonly mixed: boolean;
   private drawnAt = '';
 
   constructor(scene: Phaser.Scene, private readonly place: RisenPlace) {
-    const { kind, epoch, outline = 'massif' } = place;
+    const { kind, epoch } = place;
     const pipeline = airPipeline(scene);
     this.mixed = pipeline !== null;
     if (kind === 'lab' && epoch === 1) {
       if (!scene.textures.exists(LIGHT)) addPaintedTexture(scene.textures, LIGHT, 512, 256, paintLight);
       this.light = scene.add.image(0, 0, LIGHT).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     } else {
-      const water = epoch === 1 ? topOf(outline) - TIP : WATER[kind][epoch];
-      const key = `risen-${kind}-${kind === 'mountain' ? outline : ''}-${epoch}`;
-      keepPicture(key, key);
-      if (!scene.textures.exists(key)) {
-        addPaintedTexture(
-          scene.textures,
-          key,
-          W,
-          H,
-          (ctx) => {
-            ctx.translate(W / 2, LINE);
-            ctx.scale(PX, PX);
-            ctx.translate(0, water);
-            if (kind === 'mountain') paintMountain(ctx, outline, AWAKE[epoch], water);
-            else paintLab(ctx, water);
-            reflect(ctx, place.water);
-          },
-          { mips: true }
-        );
-      }
-      this.picture = scene.add.image(0, 0, key).setVisible(false).setOrigin(0.5, LINE / H);
+      this.picture = scene.add.image(0, 0, this.painted(scene), SHOWN).setVisible(false);
+      const { frame: shown } = this.picture;
+      this.picture.setOrigin((W / 2 - shown.cutX) / shown.cutWidth, (LINE - shown.cutY) / shown.cutHeight);
       if (pipeline) this.picture.setPipeline(pipeline);
     }
-    this.path = scene.add.graphics();
+    if (kind === 'mountain' && epoch === 3) {
+      if (!scene.textures.exists(RINGS))
+        addPaintedTexture(scene.textures, RINGS, 256, 256, (ctx) => {
+          ctx.translate(128, 256);
+          ctx.scale(128 / RINGS_SIZE.half, 256 / RINGS_SIZE.tall);
+          paintRings(ctx);
+        });
+      this.rings = scene.add.image(0, 0, RINGS).setVisible(false).setOrigin(0.5, 1);
+      if (pipeline) this.rings.setPipeline(pipeline);
+    }
+    this.path = addFastGraphics(scene);
+    if (kind === 'mountain') this.layRocks();
+    else if (epoch > 1) this.layPlates();
+  }
+
+  // The picture of it in this epoch, and the part of it where there is something.
+  private painted({ textures }: Phaser.Scene): string {
+    const { kind, epoch, water: sea } = this.place;
+    const key = `risen-${kind}-${epoch}`;
+    keepPicture(key, key);
+    if (textures.exists(key)) return key;
+    const water = WATER[kind][epoch];
+    const paint = (ctx: CanvasRenderingContext2D) => {
+      ctx.translate(W / 2, LINE);
+      ctx.scale(PX, PX);
+      ctx.translate(0, water);
+      if (kind === 'mountain') paintMountain(ctx, AWAKE[epoch], water);
+      else paintLab(ctx, water);
+      reflect(ctx, sea);
+    };
+    const { left, right, top } = kind === 'mountain' ? mountainOver(water) : { left: -WHOLE_HALF, right: WHOLE_HALF, top: 16 - water };
+    const [x, y] = [Math.floor(W / 2 + left * PX), Math.max(0, Math.floor(LINE - top * PX))];
+    addPaintedTexture(textures, key, W, H, paint, { mips: true }).add(SHOWN, 0, x, y, Math.ceil((right - left) * PX), Math.min(H, LINE + Math.ceil(top * PX * FLAT) + PX) - y);
+    return key;
   }
 
   // The path goes over the land where it leaves it, so this comes after the land is made.
@@ -176,8 +202,8 @@ export class Risen {
   }
 
   // `air` is the colour of the air on the skyline.
-  follow(camX: number, camY: number, air: number, stoop = 0) {
-    const { place, picture, light } = this;
+  follow(camX: number, camY: number, air: number, now = 0, stoop = 0) {
+    const { place, picture, rings, light } = this;
     const { end, drop, kind } = place;
     const [lane, ahead] = [end.x - camX, camY - end.y + RISEN_ROWS];
     const { x, y, scale } = seaPoint(lane, ahead, -drop);
@@ -189,6 +215,11 @@ export class Risen {
       if (this.mixed) mixAir(picture, air, share);
       else picture.setAlpha(1 - share);
     }
+    if (rings) {
+      const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * now) / BREATH_MS);
+      rings.setVisible(seen).setPosition(x, y).setDisplaySize(2 * RINGS_SIZE.half * tile, RINGS_SIZE.tall * tile).setAlpha(breath * (this.mixed ? 0.75 : 0.75 * (1 - share)));
+      if (this.mixed) mixAir(rings, air, share);
+    }
     if (light) {
       const [far, near] = [seaPoint(lane, ahead + 13, -drop).y, seaPoint(lane, ahead - 13, -drop).y];
       light.setVisible(seen).setPosition(x, (far + near) / 2).setDisplaySize(44 * tile, 1.25 * (near - far));
@@ -197,112 +228,116 @@ export class Risen {
     if (at === this.drawnAt) return;
     this.drawnAt = at;
     this.path.clear();
-    if (!seen) return;
-    if (place.kind === 'mountain') this.drawRocks(camX, camY, air);
-    else if (place.epoch > 1) this.drawPlates(camX, camY, air);
+    if (seen) this.drawPath(camX, camY, air);
   }
 
-  // A shape on the water or over it, by its points in tiles and the height they have over the road.
-  private shape(points: [number, number, number][], camX: number, camY: number, color: number, alpha = 1) {
+  private drawPath(camX: number, camY: number, air: number) {
     const g = this.path;
-    const pts: Phaser.Types.Math.Vector2Like[] = [];
-    let high = CANVAS_H;
-    for (const [px, py, h] of points) {
-      const p = seaPoint(px - camX, camY - py, h);
-      pts.push({ x: p.x, y: p.y });
-      high = Math.min(high, p.y);
+    for (const { at, color, alpha, y } of this.pieces) {
+      let [low, left, right] = [CANVAS_H, Infinity, -Infinity];
+      for (let i = 0; i < 4; i++) {
+        const p = seaPoint(at[3 * i] - camX, camY - at[3 * i + 1], at[3 * i + 2]);
+        corner[2 * i] = p.x;
+        corner[2 * i + 1] = p.y;
+        low = Math.min(low, p.y);
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
+      }
+      if (low >= CANVAS_H || right < frame.x0 || left > frame.x1) continue;
+      g.fillStyle(blend(color, air, 0.8 * seaAir(Math.max(0, camY - y))), alpha);
+      g.fillTriangle(corner[0], corner[1], corner[2], corner[3], corner[4], corner[5]);
+      g.fillTriangle(corner[0], corner[1], corner[4], corner[5], corner[6], corner[7]);
     }
-    if (high >= CANVAS_H || pts.every((p) => p.x! < frame.x0) || pts.every((p) => p.x! > frame.x1)) return;
-    g.fillStyle(color, alpha).fillPoints(pts, true);
+  }
+
+  // A shape of the path, by its points in order around it.
+  private lay(points: Point[], color: number, y: number, alpha = 1) {
+    for (let i = 1; i + 1 < points.length; i += 2) this.pieces.push({ at: new Float32Array([points[0], points[i], points[i + 1], points[i + 2] ?? points[0]].flat()), color, alpha, y });
   }
 
   // The way of rock: in the third epoch a broad back of it, all the way to the portal, and
   // before that the stones of it that are out of the water already.
-  private drawRocks(camX: number, camY: number, air: number) {
+  private layRocks() {
     const { end, shore, drop, epoch, water } = this.place;
     const last = end.y - RISEN_ROWS + 0.2;
-    const rand = seededRandom(5);
-    const shown = (color: number, y: number) => blend(color, air, 0.8 * seaAir(Math.max(0, camY - y)));
     if (epoch === 3) {
-      const STEP = 0.6;
+      const STEP = 1.4;
       const from = shore + 3.2;
-      const rows = Array.from({ length: Math.ceil((from - last) / STEP) + 1 }, (_, i) => {
+      const count = Math.ceil((from - last) / STEP);
+      const rows = Array.from({ length: count + 1 }, (_, i) => {
         const y = Math.max(last, from - i * STEP);
-        const wave = (k: number) => 0.5 * Math.sin(0.8 * y + k) + 0.34 * Math.sin(1.9 * y + 2.3 * k) + 0.24 * (rand() - 0.5);
-        // It opens toward the mountain, and begins as wide as the road out of the place.
-        const free = Math.min(1, Math.max(0, (shore + 0.6 - y) / 2));
+        // It bends slowly, opens toward the mountain, and begins as wide as the road out of
+        // the place.
+        const bend = (k: number) => 0.42 * Math.sin(0.43 * y + k) + 0.16 * Math.sin(1.07 * y + 2.3 * k);
+        const free = Math.min(1, Math.max(0, (shore + 0.6 - y) / 3));
         const half = ROAD_HALF + 1.4 * Math.max(0, 1 - (y - last) / 6) ** 2;
-        return { y, a: end.x - half - 0.45 * free * wave(1), b: end.x + half + 0.45 * free * wave(5), c: free * (0.95 + 0.35 * wave(9)), d: free * (0.95 + 0.35 * wave(14)) };
+        return { y, a: end.x - half - free * bend(1), b: end.x + half + free * bend(5), c: free * (1 + 0.5 * bend(9)), d: free * (1 + 0.5 * bend(14)) };
       });
       const ribbon = (grow: number, h: number, color: number, alpha = 1) => {
         for (let i = rows.length - 1; i > 0; i--) {
           const [f, n] = [rows[i], rows[i - 1]];
           // On the land there is only its floor.
-          if (grow && n.y > shore + 0.6) return;
-          this.shape([[f.a - grow * f.c, f.y, h], [f.b + grow * f.d, f.y, h], [n.b + grow * n.d, n.y, h], [n.a - grow * n.c, n.y, h]], camX, camY, shown(color, f.y), alpha);
+          if (grow && n.y > shore + 0.9) return;
+          this.lay([[f.a - grow * f.c, f.y, h], [f.b + grow * f.d, f.y, h], [n.b + grow * n.d, n.y, h], [n.a - grow * n.c, n.y, h]], color, f.y, alpha);
         }
       };
-      ribbon(1.75, -drop, blend(water, 0x6aa8f0, 0.45), 0.35);
-      ribbon(1.2, -drop, FOAM, 0.7);
-      ribbon(1.05, -drop, 0x2b2352);
-      ribbon(0.62, -0.28, 0x4c4280);
-      ribbon(0.3, -0.1, 0x85789f);
+      ribbon(1.35, -drop, blend(water, FOAM, 0.62));
+      ribbon(1.08, -drop, 0x2b2352);
+      ribbon(0.45, -0.2, 0x64588e);
       ribbon(0, 0, ROAD_COLOR);
       return;
     }
-    const count = epoch === 2 ? 19 : 6;
-    const stones = Array.from({ length: count }, (_, i) => {
-      const t = epoch === 2 ? (i + 0.5) / count : 0.16 + (0.7 * i) / count;
-      const spread = epoch === 2 ? 1.5 : 9;
-      return { x: end.x + (rand() - 0.5) * spread, y: shore - 0.6 - t * (shore - 1.5 - last), r: (epoch === 2 ? 0.8 : 0.55) + 0.55 * rand(), up: 0.16 + (epoch === 2 ? 0.3 : 0.55) * rand(), seed: rand() };
-    }).sort((a, b) => a.y - b.y);
-    for (const { x, y, r, up, seed } of stones) this.stone(x, y, r, up, seed, camX, camY, shown);
+    const rand = seededRandom(5);
+    // So far apart that each stands alone on the picture, also the far ones.
+    const count = 6;
+    for (let i = count - 1; i >= 0; i--) {
+      const t = (i + 0.5) / count;
+      const y = epoch === 2 ? shore - 1.4 - (shore - 4 - last) * t ** 1.25 : shore - 3.5 - 0.7 * t * (shore - last);
+      const spread = epoch === 2 ? 1.1 : 9;
+      this.layStone(end.x + (rand() - 0.5) * spread, y, (epoch === 2 ? 0.8 : 0.55) + (epoch === 2 ? 0.25 : 0.45) * rand(), (epoch === 2 ? 0.2 : 0.3) + (epoch === 2 ? 0.22 : 0.9) * rand(), rand);
+    }
   }
 
-  // One stone in the water: the foam round it, its wet sides and its top.
-  private stone(x: number, y: number, r: number, up: number, seed: number, camX: number, camY: number, shown: (color: number, y: number) => number) {
-    const { drop } = this.place;
-    const rand = seededRandom(Math.floor(seed * 1e6));
+  // One stone in the water: the foam round it, its wet sides and its top. A way of stones is
+  // flat on top, and a rock out in the sea ends in a tip.
+  private layStone(x: number, y: number, r: number, up: number, rand: () => number) {
+    const base = -this.place.drop;
+    const tip = this.place.epoch === 1;
     const corners = Array.from({ length: 8 }, (_, i) => {
       const a = ((i + 0.5 * rand()) * Math.PI) / 4;
       const far = r * (0.75 + 0.45 * rand());
       return [Math.cos(a) * far, Math.sin(a) * far * 0.85];
     });
-    const ring = (grow: number, h: number): [number, number, number][] => corners.map(([dx, dy]) => [x + dx * grow, y + dy * grow, h]);
-    const base = -drop;
-    this.shape(ring(1.32, base), camX, camY, shown(FOAM, y), 0.55);
-    // A way of stones is flat on top, and a rock out in the sea ends in a tip.
-    const tip = this.place.epoch === 1;
-    const [lx, ly] = tip ? [0.25 * r * (rand() - 0.3), -0.1 * r] : [0, 0];
+    const ring = (grow: number, h: number, dx = 0): Point[] => corners.map(([cx, cy]) => [x + dx + cx * grow, y + cy * grow, h]);
+    this.lay(ring(1.3, base), blend(this.place.water, FOAM, 0.5), y);
     const foot = ring(1.1, base);
-    const top = corners.map(([dx, dy], i): [number, number, number] => [x + lx + dx * (tip ? 0.24 : 0.78), y + ly + dy * (tip ? 0.24 : 0.78), base + up * (tip ? 2 + 0.5 * Math.sin(i + seed) : 1)]);
+    const top = ring(tip ? 0.22 : 0.78, base + up, tip ? 0.3 * r * (rand() - 0.3) : 0);
     for (let i = 0; i < 8; i++) {
       const j = (i + 1) % 8;
+      const turned = ((i + 0.75) * Math.PI) / 4;
       // The sides that are turned to the camera, lighter on the right.
-      const facing = Math.sin(((i + 0.75) * Math.PI) / 4);
-      if (facing < -0.2) continue;
-      this.shape([foot[i], foot[j], top[j], top[i]], camX, camY, shown(blend(0x1c1640, 0x4c4280, 0.5 + 0.5 * Math.cos(((i + 0.75) * Math.PI) / 4)), y));
+      if (Math.sin(turned) < -0.2) continue;
+      this.lay([foot[i], foot[j], top[j], top[i]], blend(0x1c1640, 0x4c4280, 0.5 + 0.5 * Math.cos(turned)), y);
     }
-    this.shape(top, camX, camY, shown(0x8579b4, y));
+    this.lay(top, 0x8579b4, y);
   }
 
   // The way to the Ultralab: plates as straight as the house. In the second epoch the water
   // still stands over some of them.
-  private drawPlates(camX: number, camY: number, air: number) {
+  private layPlates() {
     const { end, shore, drop, epoch } = this.place;
     const last = end.y - RISEN_ROWS;
-    const shown = (color: number, y: number) => blend(color, air, 0.8 * seaAir(Math.max(0, camY - y)));
     const rand = seededRandom(9);
+    const flat = (half: number, y0: number, y1: number, h: number): Point[] => [[end.x - half, y1, h], [end.x + half, y1, h], [end.x + half, y0, h], [end.x - half, y0, h]];
     // It begins on the land, where the road leaves the place.
     const from = epoch === 3 ? shore + 3.2 : shore - 0.4;
     const plate = (y0: number, y1: number, h: number, light: number) => {
-      const quad = (half: number, at: number): [number, number, number][] => [[end.x - half, y1, at], [end.x + half, y1, at], [end.x + half, y0, at], [end.x - half, y0, at]];
-      if (y0 < shore + 0.6) this.shape(quad(ROAD_HALF + 0.5, -drop), camX, camY, shown(0xdfe4ff, y0), 0.35);
-      if (y0 <= shore) this.shape([[end.x - ROAD_HALF, y0, h], [end.x + ROAD_HALF, y0, h], [end.x + ROAD_HALF, y0, -drop], [end.x - ROAD_HALF, y0, -drop]], camX, camY, shown(0x6f6cc4, y0));
-      this.shape(quad(ROAD_HALF, h), camX, camY, shown(blend(0x9a98dc, 0xfbfaff, light), y0));
+      if (y0 < shore + 0.6) this.lay(flat(ROAD_HALF + 0.5, y0, y1, -drop), 0xdfe4ff, y0, 0.35);
+      if (y0 <= shore) this.lay([[end.x - ROAD_HALF, y0, h], [end.x + ROAD_HALF, y0, h], [end.x + ROAD_HALF, y0, -drop], [end.x - ROAD_HALF, y0, -drop]], 0x6f6cc4, y0);
+      this.lay(flat(ROAD_HALF, y0, y1, h), blend(0x9a98dc, 0xfbfaff, light), y0);
       for (const side of [-1, 1]) {
         const x = end.x + side * (ROAD_HALF - 0.14);
-        this.shape([[x - 0.07, y1, h], [x + 0.07, y1, h], [x + 0.07, y0, h], [x - 0.07, y0, h]], camX, camY, shown(0x9fa4ff, y0), 0.9);
+        this.lay([[x - 0.07, y1, h], [x + 0.07, y1, h], [x + 0.07, y0, h], [x - 0.07, y0, h]], 0x9fa4ff, y0, 0.9);
       }
     };
     const LONG = 2.2;
@@ -313,12 +348,15 @@ export class Risen {
         continue;
       }
       const roll = rand();
-      if (roll < 0.28) this.shape([[end.x - ROAD_HALF, y, -drop], [end.x + ROAD_HALF, y, -drop], [end.x + ROAD_HALF, near, -drop], [end.x - ROAD_HALF, near, -drop]], camX, camY, shown(0x8f97ff, near), 0.3);
+      if (roll < 0.28) this.lay(flat(ROAD_HALF, near, y, -drop), 0x8f97ff, near, 0.3);
       else plate(near - 0.25, y + 0.25, -drop + 0.06 + 0.24 * roll, 0.35 + 0.4 * roll);
     }
   }
 }
 
+const corner = new Float64Array(8);
+// The part of a picture where there is something.
+const SHOWN = 'shown';
 const ROAD_HALF = 1.5;
 const ROAD_COLOR = 0xd8c8ee;
 const FOAM = 0xbfe2ff;

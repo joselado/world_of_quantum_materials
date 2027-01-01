@@ -377,7 +377,9 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
   const coast = plan.coast && (plan.coast.crosses(gy) || plan.coast.north === gy < plan.coast.from) ? plan.coast : null;
   if (coast) {
     const sideOf = (x: number) => row[Math.min(cols - 1, Math.max(0, x))];
-    for (let x = -reach; x <= cols + reach; x++) {
+    // The one in the south is seen from no further than the south end of the grid.
+    const wide = coast.north ? reach : Math.ceil(laneClipAt(Math.min(DRAW_DISTANCE_TILES, plan.tiles.length + 2 - gy)));
+    for (let x = -wide; x <= cols + wide; x++) {
       if (x % 8 === 0) yield;
       const tile = sideOf(x);
       const inside = x >= 0 && x < cols;

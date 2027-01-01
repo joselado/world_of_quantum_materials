@@ -9,53 +9,38 @@ import { hex, polygon, type Ctx } from '../art/labRoom';
 // It is painted once, in tiles, with the middle of its foot at zero. The rock is a net of
 // facets laid over spurs that come down from the tops, each with the light of its own slope.
 
-export type MountainName = 'massif' | 'horns' | 'peak';
-interface Mountain {
-  seed: number;
-  // The line of its tops from the left to the right, and the spurs: where each begins on that
-  // line, where it ends at the foot, and how far it stands out.
-  tops: [number, number][];
-  spurs: [number, number, number][];
-}
-export const MOUNTAIN = { half: 37, tall: 16 };
+const SEED = 23;
+const HALF = 37;
 // The opening of the grotto.
-export const GROTTO = { half: 4.3, tall: 10 };
+const GROTTO = { half: 4.3, tall: 10 };
+// The line of its tops from the left to the right: two of them lean to the outside with a wide
+// hollow between them, as the two parts of the Ultralab stand on both sides of its glass.
+const TOPS: [number, number][] = [
+  [-37, 0], [-33, 1.3], [-29, 2.4], [-25, 4.4], [-21.5, 3.8], [-18, 5.4], [-15, 7.2], [-12.4, 9.8], [-10.9, 12.6], [-9.6, 14.7], [-8.3, 14], [-6.2, 12.9], [-3.6, 12.3],
+  [0, 12], [3.4, 12.4], [6.6, 12.6], [9, 13], [11.4, 14.3], [13, 11.4], [15.2, 8.8], [17.6, 6.6], [21, 4.2], [24.6, 5], [29, 2.8], [33, 1.5], [37, 0],
+];
+// The spurs: where each begins on that line, where it ends at the foot, and how far it stands out.
+const SPURS: [number, number, number][] = [[-25, -26, 1.5], [-10.4, -16.5, 2.6], [-9.4, -9.6, 2.8], [-7, -5.6, 1.9], [7, 5.8, 1.9], [11, 10.2, 2.8], [11.8, 17, 2.6], [24.6, 25, 1.5], [-33, -33, 1], [33, 33, 1]];
 
-export const MOUNTAINS: Record<MountainName, Mountain> = {
-  // One broad mass with a few tops of nearly one height.
-  massif: {
-    seed: 11,
-    tops: [[-37, 0], [-33, 1.5], [-29, 3.3], [-25.5, 2.7], [-22, 4.6], [-18.5, 4], [-15, 7.2], [-12.2, 10.6], [-10, 11.8], [-7.6, 11.1], [-4.6, 13.6], [-1.4, 15.2], [1, 14.6], [3.6, 15.9], [6.4, 13.2], [9, 13.7], [11.6, 10.8], [14.4, 7.4], [18, 5.2], [21.4, 5.9], [25, 3.4], [29, 3.9], [33, 1.6], [37, 0]],
-    spurs: [[-29, -31, 1.4], [-22, -20, 1.6], [-10, -15, 2.6], [-9.5, -7, 2.2], [-3, -5.4, 2], [3.6, 5.6, 2.2], [9, 8.6, 2], [9.5, 15, 2.8], [21.4, 20, 1.6], [29, 31, 1.4]],
-  },
-  // Two tops that lean to the outside with a wide hollow between them, as the two parts of the
-  // Ultralab stand on both sides of its glass.
-  horns: {
-    seed: 23,
-    tops: [[-37, 0], [-33, 1.3], [-29, 2.4], [-25, 4.4], [-21.5, 3.6], [-18, 6.2], [-15.6, 10.4], [-13.2, 14.9], [-11.8, 14], [-9.6, 13.2], [-7, 12.6], [-3.6, 12.4], [0, 12.1], [3.4, 12.5], [6.6, 12.5], [9, 12.9], [11.6, 13.6], [13.2, 14.2], [15.2, 10.6], [17.6, 7], [21, 4.2], [24.6, 5], [29, 2.8], [33, 1.5], [37, 0]],
-    spurs: [[-25, -26, 1.5], [-13.4, -18, 2.6], [-12.4, -10.4, 2.8], [-8, -5.6, 1.9], [7.4, 5.8, 1.9], [12.6, 10.6, 2.8], [13.2, 18, 2.6], [24.6, 25, 1.5], [-33, -33, 1], [33, 33, 1]],
-  },
-  // One high top over the way in, and long ridges that go down from it to the water.
-  peak: {
-    seed: 37,
-    tops: [[-37, 0], [-32, 1.8], [-28.4, 2.6], [-24.6, 4.8], [-21.6, 4.3], [-17, 6.9], [-13.6, 7.6], [-10.4, 9.7], [-7.6, 10.6], [-5.4, 12.7], [-3, 14.3], [-1.1, 16.6], [0.7, 16], [2.6, 14.2], [5, 12.9], [7.2, 10.5], [10.6, 9.4], [13, 7.3], [16.4, 7.8], [20, 5.1], [24, 4.4], [27.6, 2.4], [32, 2], [37, 0]],
-    spurs: [[-24.6, -26, 1.5], [-13.6, -17, 2], [-7.6, -11.5, 2.3], [-1.1, -5.6, 2.9], [0.7, 5.6, 2.9], [7.2, 11, 2.3], [16.4, 18, 2], [24, 27, 1.5], [-32, -33, 1], [32, 33, 1]],
-  },
-};
+// How much of it stands out of the water at a height of the sea, in tiles from the middle of its foot.
+export function mountainOver(water: number): { left: number; right: number; top: number } {
+  const over = TOPS.flatMap(([x, y], i) => (y > water ? [TOPS[i - 1][0], x, TOPS[i + 1][0]] : []));
+  return { left: Math.min(...over), right: Math.max(...over), top: Math.max(...TOPS.map(([, y]) => y)) + 0.8 - water };
+}
 
 const [DEEP, SHADE, ROCK, PALE, CREST] = [0x171233, 0x2c2557, 0x5a4f8e, 0x9a90c8, 0xe2dcff];
 const PORTAL_LIGHT = 0x9fb4ff;
 
 // The height of the line of tops, with the broken edge of rock on it.
-function topsOf({ seed, tops }: Mountain): (x: number) => number {
-  const rand = seededRandom(seed);
+function topsOf(): (x: number) => number {
+  const rand = seededRandom(SEED);
   const teeth = Array.from({ length: 200 }, () => rand());
   return (x) => {
-    const i = tops.findIndex(([at]) => at >= x);
+    const i = TOPS.findIndex(([at]) => at >= x);
     if (i <= 0) return 0;
-    const [[x0, y0], [x1, y1]] = [tops[i - 1], tops[i]];
+    const [[x0, y0], [x1, y1]] = [TOPS[i - 1], TOPS[i]];
     const line = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
-    const k = (x + MOUNTAIN.half) * 1.7;
+    const k = (x + HALF) * 1.7;
     const [a, b] = [teeth[Math.floor(k) % 200], teeth[(Math.floor(k) + 1) % 200]];
     return Math.max(0, line + (a + (b - a) * (k - Math.floor(k)) - 0.5) * 0.11 * (2 + line));
   };
@@ -78,16 +63,15 @@ const DOWN = 0.13;
 // `awake` is how bright the portal shines, and `water` how high the sea stands on it in tiles.
 // Only what is over the water is painted, so its lower edge is the line of the water around
 // the feet of its spurs.
-export function paintMountain(ctx: Ctx, name: MountainName, awake: number, water: number) {
-  const mountain = MOUNTAINS[name];
-  const top = topsOf(mountain);
-  const rand = seededRandom(mountain.seed + 100);
-  const { half, tall } = MOUNTAIN;
+export function paintMountain(ctx: Ctx, awake: number, water: number) {
+  const top = topsOf();
+  const rand = seededRandom(SEED + 100);
+  const [half, tall] = [HALF, 16];
   // How far the rock stands out of the picture at a place of the face, `t` from the line of
   // tops to the foot.
   const out = (x: number, t: number) => {
     let most = 0;
-    for (const [from, to, far] of mountain.spurs) most = Math.max(most, far * (0.25 + 0.75 * t) * (1 - Math.abs(x - from - (to - from) * t) / (1.2 + 3.1 * t)));
+    for (const [from, to, far] of SPURS) most = Math.max(most, far * (0.25 + 0.75 * t) * (1 - Math.abs(x - from - (to - from) * t) / (1.2 + 3.1 * t)));
     return most + 3.4 * t;
   };
   // The net. Its rows follow the line of tops, and its points lie a little off their places.
@@ -148,17 +132,17 @@ export function paintMountain(ctx: Ctx, name: MountainName, awake: number, water
   ctx.stroke();
 
   // The grotto: a lip of broken rock, and the deep violet behind it.
-  const shape = seededRandom(mountain.seed + 7);
+  const shape = seededRandom(SEED + 7);
   polygon(ctx, grotto(0.75, shape));
   ctx.fillStyle = hex(blend(SHADE, PORTAL_LIGHT, 0.28 * awake));
   ctx.fill();
-  const inside = grotto(0, seededRandom(mountain.seed + 8));
+  const inside = grotto(0, seededRandom(SEED + 8));
   ctx.save();
   polygon(ctx, inside);
   ctx.clip();
   ctx.fillStyle = hex(0x120c38);
   ctx.fillRect(-6, -12, 12, 12);
-  paintPortal(ctx, awake);
+  paintPortal(ctx, awake, 0);
   ctx.restore();
   ctx.beginPath();
   inside.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -206,7 +190,7 @@ export function paintMountain(ctx: Ctx, name: MountainName, awake: number, water
 
 // The rings of a portal (portals.ts), blue in the middle and violet at the rim, before a deep
 // light. Asleep it is a dark glass in which one sees them faintly.
-function paintPortal(ctx: Ctx, awake: number) {
+function paintPortal(ctx: Ctx, awake: number, phase: number) {
   const [x, y, rx, ry] = [0, -0.47 * GROTTO.tall, GROTTO.half * 1.15, GROTTO.tall * 0.6];
   ctx.save();
   ctx.translate(x, y);
@@ -218,10 +202,21 @@ function paintPortal(ctx: Ctx, awake: number) {
   const rings = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
   for (let i = 0; i <= 120; i++) {
     const r = i / 120;
-    const fringe = Math.min(1, 12 * (1 - r)) * (0.5 + 0.5 * Math.cos(2 * Math.PI * (4.6 * r * r + 0.42))) ** 4;
+    const fringe = Math.min(1, 12 * (1 - r)) * (0.5 + 0.5 * Math.cos(2 * Math.PI * (4.6 * r * r + 0.42 - phase))) ** 4;
     rings.addColorStop(r, `rgba(${Math.round(190 + 50 * r)},${Math.round(226 - 30 * r)},255,${(0.95 * fringe * Math.min(1, 6 * r) * (0.25 + 0.75 * awake)).toFixed(3)})`);
   }
   ctx.fillStyle = rings;
   ctx.fillRect(-1, -1, 2, 2);
   ctx.restore();
 }
+
+// Its rings once more, a little further out. Over the portal and back again, they make it
+// breathe (risen.ts).
+export function paintRings(ctx: Ctx) {
+  polygon(ctx, grotto(0, seededRandom(SEED + 8)));
+  ctx.clip();
+  ctx.fillStyle = hex(0x120c38);
+  ctx.fillRect(-6, -12, 12, 12);
+  paintPortal(ctx, 1, 0.3);
+}
+export const RINGS_SIZE = { half: GROTTO.half + 0.6, tall: GROTTO.tall + 0.6 };
