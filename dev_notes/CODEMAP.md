@@ -1287,7 +1287,12 @@ game/src/
   ui/
     keys.ts                       onKeyPress(scene, key, action) -- a key that acts once per
                                    press, however long it is held, and leaves Ctrl/Cmd/Alt
-                                   combinations to the browser (see "Input" below)
+                                   combinations to the browser. An action that returns true keeps
+                                   the press from whatever is bound after it (see "Input" below)
+    keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
+                                   or the move menu offers, and that Space or Enter presses; the marks
+                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
     onlyButton.ts                 spaceForOnlyButton(scene, panel) -- Space presses the bright button of
@@ -1614,8 +1619,8 @@ music keyed to the player's progress, is in the spec and is not built.
   container change what the screen does under it: `keepWorldLit(container)`, set before the
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
-  need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: Enter
-  does not leave for the Lab from it, and the Lab hint is off. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: the
+  Lab hint of a touchscreen is off there, and Enter leaves from no panel. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
@@ -2522,14 +2527,16 @@ looked at from.
 **Input, and the Controls section of `docs/playing.md`.** What the player can press or click is split by
 device: walking is `OverworldScene`'s `createCursorKeys()` arrows plus the on-screen arrows
 below, while choosing anything (a Lab station, a guardian, a panel button, a battle move) is a
-`pointerdown` and nothing else. `Space` takes whatever the current tile offers, and presses the
+`pointerdown`, which the keys send too ("The light of the keys" below). With nothing lit, `Space` takes whatever the current tile offers, and presses the
 bright button of a panel that is only read and has no other (`ui/onlyButton.ts`'s
 `spaceForOnlyButton`, which a tip, the lore, the release beat, a page of the rival's taunt, the lines
 before a last fight, and in the edition a chapter, a note in a fight and the right order after an ordering
 question call as they open). It counts what can be pressed at the
 moment of the press, so a page with a choice on it leaves the key alone, and a panel that sells
-something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter`
-reaches the Lab (as does clicking the Lab hint in the world's bottom-right corner),
+something or still asks a question never calls it. A new panel of the first kind calls it too. `Enter` does the
+same after an answer (`rightAnswer.ts`, and the right order with `{ enter: true }`), and on no other page that is
+read, since after the last one the next Enter would leave the world. `Enter`
+reaches the Lab while no panel is open (as does clicking the Lab hint in the world's bottom-right corner),
 `Left`/`Right` page the battle move menu, and `F` fills the screen or leaves it again
 (`ui/fullscreen.ts`'s `installFullscreenKey`, called from all four scenes' `create()`, so the
 key works wherever the player is). Muting is a Settings row rather than a key, so that
@@ -2545,6 +2552,31 @@ browser's own (Ctrl+F searches the page). All
 of `OverworldScene`'s own ways out go through `leaveTo(scene, data)`, which lets the first one in
 a frame win (`leaving`): `scene.start` is only queued, and a second change queued behind it would
 leave two scenes running.
+
+**The light of the keys** (`ui/keyLight.ts`). One `KeyLight` per scene, made in `create()` of the overworld, the
+battle, the Lab and the edition's last scene before the scene binds its other keys, so that a key it takes goes no
+further. It reads the front panel at each press: the last visible container at depth 100 or more, and in it every
+`Text` or `Container` that is interactive, visible and not dimmed below half. A new panel therefore has the keys
+without a line of its own. An arrow goes to the nearest plate that way (`nextOf`, the gap plus twice the step to
+the side), and Space or Enter emits the same `pointerdown` as the pointer. While no panel is in front, Up and
+Down go round what the scene gives as its `menu`, which in a battle is the rows of the move menu and, in the
+edition, the two plates of the wheel.
+- Nothing is lit when a panel opens, and then every key does what it does without the light. In the press grace a
+  lit plate takes no press. When a press brings another panel, the light arms the longer grace, as
+  `spaceForOnlyButton` does.
+- A panel that draws itself anew keeps the light. `renderGuardianHeader` and `renderListColumn` mark it with
+  `keepsKeyLight`, and the light goes to the plate of the same label, else to the chosen row, else to the nearest. A
+  new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
+- `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
+- In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
+  menu it takes the row at the same place.
+- A press or a move of the pointer puts it out. The listeners and the work after each update exist only while there is
+  a light, so nothing is spent on a screen without one.
+- An arrow that was down while a panel was open does not walk until it has been let go
+  (`OverworldScene.restingKeys`).
+- The stations of the Lab are left out by `HubScene.atStation`. Without that flag they would have the light too.
 
 **The press grace** (`ui/pressGrace.ts`). The second press of a double click lands on whatever has
 come up in the place of the first. One clock in wall time covers every scene and panel, since only
@@ -2626,8 +2658,8 @@ three active pointers so an arrow can be held while the other hand taps, and `in
 **Whenever any of that changes, update the "Controls" section of `docs/playing.md` in the same edit.** It is
 the only player-facing statement of what the inputs are, and a control the game has but that page
 does not is a control most players never find. The standing goal is that the game becomes
-playable on the keyboard alone (menu selection and Lab stations reachable without a pointer),
-which is what a console port would need; a click-to-move overworld would do the same for the
+playable on the keyboard alone, which is what a console port would need. The Lab's stations, its guardians, the title screen and the settings still
+need a pointer. A click-to-move overworld would do the same for the
 mouse alone.
 
 **The gate interaction: approach, read, press.** `WORLDS.md` §4 is the spec. Both of a world's
@@ -3760,7 +3792,7 @@ Every panel that asks a question goes through these: `OverworldScene.renderEncou
 `BattleScene.renderQuestionPanel` (Landau's Analytic question and Sklodowska-Curie's
 Ultimate streak) and `scenes/panels/feynman.ts`'s move-level streak. All of them hand a wrong pick to
 `scenes/panels/rightAnswer.ts`'s `showRightAnswer(scene, panel, right, goOn)`, which lights the right
-plate and calls `goOn` on the next press anywhere or on Space, with the press grace. `content-lint`'s check
+plate and calls `goOn` on the next press anywhere, on Space or on Enter, with the press grace. `content-lint`'s check
 15 holds the markup itself together -- balanced `$`, balanced fences inside a span, no
 dangling `_`/`^`/`√` -- since a malformed span is still a perfectly valid string that
 `tsc` has no opinion about.
@@ -3772,8 +3804,8 @@ case -- every path from a world back to the Hub) calls
 `mapState` key always reflects
 wherever the player actually stood, not just wherever a wild encounter/goal/middle-row event
 last happened to fire (`saveMapState`'s other call sites). The `closeDialogue()` is what
-`advanceToWorld`/`returnToPreviousWorld` do for the same reason: Enter fires with a guardian
-panel open, and a panel's move-effect preview chain is keyed on the scene instance Phaser
+`advanceToWorld`/`returnToPreviousWorld` do for the same reason: the Lab hint of a touchscreen works over an
+open panel, and a panel's move-effect preview chain is keyed on the scene instance Phaser
 reuses across `scene.start`, so a chain left registered would read as already running the next
 time that panel opens with its timer long since destroyed by the scene's own shutdown.
 Asked for while a step is under way, it waits for the step to arrive (`hubOnArrival`, read by

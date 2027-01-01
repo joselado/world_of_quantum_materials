@@ -265,8 +265,8 @@ Superposition Mode (below) treats it as unlocked from the start, matching how it
 guardian/passive grants already work. Alongside the stations, every guardian the player has
 met stands in the room as their own clickable avatar (§5) rather than being listed in a
 menu, so reopening one is a single click. `TitleScene` boots the game, asks for the language on the very first visit, and loads the currently selected mode's own
-localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` from any Overworld
-scene returns to it, resuming that world's own map and player position exactly rather than
+localStorage save slot (see §7) before handing off to the Hub; pressing `Enter` in any Overworld
+scene, with no panel open, returns to it, resuming that world's own map and player position exactly rather than
 generating a fresh one. Pressing `Enter` in the Lab goes out by the door station, which leads
 back to precisely the world and position the player left, regardless of how far their progress has
 otherwise advanced, so opening and closing the Lab from any world never moves the player. The
@@ -1554,7 +1554,7 @@ state can mark her met before the player has actually reached her.
   attempted. Unlike every other guardian's gate, the payment and the gate are
   decoupled: the qumatessence is spent the moment the attempt starts, before a single
   question is asked, and is never refunded regardless of outcome. Nothing but an answer leads
-  away from such a question, so a stray Enter does not cost the price -- landing the whole
+  away from such a question, so a stray key or a stray touch does not cost the price -- landing the whole
   streak (`data/quiz.ts`'s `getQuestion`, on the same visited-world-filtered
   Analytic pool Landau's own single question draws from) writes the new level; missing
   even one question anywhere in the streak (the same "stop at the first wrong answer,
@@ -2604,9 +2604,10 @@ Not yet built:
   `MOVE_COMPATIBILITY` entry and not the "left off every list" shape of a cloud.
 - **No table of subtype combinations.** Which main and subtype pairs are sensible is decided per
   compound when it is added.
-- **What is chosen on the screen is chosen with the pointer today.** The keyboard walks, confirms where
-  the player stands and pages the battle menu. Playing on the keyboard alone is a standing goal and is
-  not built yet (`CODEMAP.md`, "Input").
+- **Arrows choose, Space takes.** Decided by the owner on 2027-01-01 for the questions, the attacks and the
+  guardians. A light moves over the rows with the arrows, and Space or Enter takes the lit one. Enter goes to the Lab
+  only when no panel is open. The stations and the guardians in the Lab, the title screen and the settings are chosen with
+  the pointer. Playing on the keyboard alone is a standing goal (`CODEMAP.md`, "The light of the keys").
 
 ## 11. The Ultraquantum edition
 

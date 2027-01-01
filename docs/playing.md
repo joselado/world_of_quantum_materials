@@ -249,7 +249,8 @@ compound you just fought.
 
 The move menu shows one kind of move at a time (ordinary attacks, the
 quiz-gated ones, and the clouds you cast on yourself), with the Left/Right
-keys or the on-screen arrows to page between kinds.
+keys or the on-screen arrows to page between kinds. Up and Down move a light
+over the moves, and Space or Enter throws the one that is lit.
 
 For the full mechanics, meaning every move and which crystals can use it,
 hybrid materials, and what each guardian teaches, see these pages.
@@ -315,8 +316,9 @@ everything else.
 
 ## Controls
 
-Play uses both the mouse and the keyboard. The mouse chooses, and the keyboard
-walks. On a phone or a tablet, a finger does both.
+The keyboard walks, and in a question, in a battle and with a guardian it also
+chooses. The arrows move a light there, and Space or Enter takes what is lit. The
+mouse chooses everywhere. On a phone or a tablet, a finger does both.
 
 **With the mouse.** Everything on screen that offers something is clickable.
 That means the Lab's stations and the guardians standing in the room, every
@@ -329,17 +331,23 @@ world that takes you back to the Lab.
 
 | Key | Action |
 |---|---|
-| Arrow keys | Walk (Up/Down forward and back, Left/Right sideways) |
-| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on. On the title screen, begin |
-| Enter | Return to the Lab (World 0) |
-| Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
+| Arrow keys, on the road | Walk (Up/Down forward and back, Left/Right sideways) |
+| Arrow keys, in a question or with a guardian | Move the light to the next answer, row, page or button that way. The first press lights the first one |
+| Up / Down, in battle | Move the light over your moves, and in an ultraquantum fight on to the wheel |
 | Left / Right, in battle | Page between kinds of move |
+| Space or Enter, with something lit | Take it, as a click would |
+| Space | Take whatever is offered where you stand, so talk with a guardian you have met, challenge a rival, cross a pass or carry on after a battle. On a page with a single button that leads on, such as "Got it", "Next", "Onward" or "Go on", press it. After a wrong answer, go on, and Enter does that too. On the title screen, begin |
+| Enter, on the road | Return to the Lab (World 0). With a panel open it stays in the world |
+| Enter, while in the Lab | Go out by the door, back to the world you are in the middle of |
 | F | Fill the screen with the game, or leave it again |
 
-The keyboard walks, turns the pages that are only read, and accepts what is
-offered where you stand. Choosing between things on screen is the pointer's
-job, whether it is a move in battle, an answer to a wild crystal's question, a
-station in the Lab or a button in a guardian's panel.
+Nothing is lit when a question or a guardian's panel opens, so a key you still
+hold from the walk takes nothing. In a battle the light stays on your move from
+one turn to the next. A fainter light means that a press gives nothing at the
+moment, as with an attack the wheel cannot pay for. Moving the mouse puts the
+light out. After a panel closes, let go of an arrow and press it again to walk
+on. The stations of the Lab, the guardians standing in it and the settings are
+chosen with the mouse or a finger.
 
 **On a touchscreen.** Four arrows sit in the bottom left corner of every world.
 Hold one and you walk, exactly as if you were holding the matching key, and

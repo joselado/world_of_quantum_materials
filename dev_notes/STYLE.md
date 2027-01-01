@@ -311,6 +311,14 @@ under one figure reads as floating even when neither is wrong on its own.
 - Muted text is `REFERENCE_BLUE_GREY_HEX`, which is lighter than the stroke of the same name so
   that small text stays readable on a dark plate.
 
+### The light of the keys (`ui/keyLight.ts`)
+
+What the arrows have lit wears a second edge of light, white (`KEY_LIGHT`), `2` px outside its plate and with the
+same wave as a frame, and the plate is as bright as under the pointer. White is the one colour that no plate has, so
+it reads on the blue, violet and cyan plates alike, and the gold line stays the sign of the right answer. It lies
+outside the plate, so it covers no text and moves nothing, at any text size. Around a plate that gives nothing at the
+moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never sees it.
+
 ## Changing the screen (`ui/sceneChange.ts`)
 
 - A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
@@ -1626,8 +1634,8 @@ with a visible far end.
   line under it and the Lab hint in the bottom-right corner (the pass and guardian prompts and
   the far-edge line already stand down for a panel); in the Lab it is the room's name and the
   line under it. These are placed for the open screen, and a panel opens across them. With
-  the touch controls up the Lab hint is the exception: it reads "Tap here for the Lab" and is
-  the only way to leave for the Lab from inside a panel, where a keyboard has Enter. There
+  the touch controls up the Lab hint is the exception: it reads "Tap here for the Lab" and leaves for
+  the Lab from inside a panel too, which Enter does not. There
   it stays in its corner above the panel, on the same opaque plate the counter rides on,
   for as long as nothing the panel lays out comes within `4` px of it, and is hidden under a
   panel that does. What
@@ -3298,7 +3306,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   multiplier.
 - **A wrong answer shows the right one** (`panels/rightAnswer.ts`), here and in every question with two
   answers: before a wild fight, in an Ultimate and in Feynman's streak. The right plate gets a line of
-  gold light, all else that could be pressed goes dim, and one press anywhere or Space goes on. A right answer
+  gold light, all else that could be pressed goes dim, and one press anywhere, Space or Enter goes on. A right answer
   goes on at once, so only a mistake takes a moment. Asked for by the owner on 2026-12-29, so that every
   question teaches something, as the ordering questions do.
 - Locks the move menu (`BattleScene.turnLock`) for the panel's duration so no other move can

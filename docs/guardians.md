@@ -32,7 +32,7 @@ happens.
 <img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether, her gown a peak with a round golden valley about it, where three charges go round for ever, and the same valley seen from above about her head">
 
 Teaches every ordinary attack in the game, priced by raw power, and raises your
-stats. Her list has two headings, Moves and Stats, and a click on one opens it.
+stats. Her list has two headings, Moves and Stats, and a press on one opens it.
 Moves only shows what your *current* crystal form can actually use. As Silicon,
 a semiconductor, you will only see Electron Pulse until you transmute into a
 form whose physics supports more (see [Quasiparticles &

@@ -755,6 +755,10 @@ is fought by its buttons, a held Space does not skip the summary, and a stat bou
 the save. `the panel after a streak` pays Feynman, misses and answers real streaks and measures the panel that
 comes up again, in English and Finnish, on a computer and on a phone, and `tips: the keys and the arrows of
 each device` reads the tips that name a key on a computer, on a laptop with a touchscreen and on a phone.
+The `keys:` tests play without a pointer: a wild question is passed and answered, an attack is thrown in both games, a
+stat is bought at Noether's and the panel left, and `every plate of the guardians` walks the arrows over the twenty
+panels and names what they never reach. `keyLit()` says what the light stands on, and `phone: no light under a finger`
+looks for one in every frame of a touch.
 `clickText` waits out the press grace (`src/ui/pressGrace.ts`) before it presses and
 reports a press that lands on something else. The test about that grace, `the second press of
 a double click`, gives both presses inside the page, since on a slow renderer two mouse clicks can
