@@ -20,6 +20,7 @@
 //
 // Usage (from game/): npm run check-the-checks
 //   -- --only save      faults whose name matches
+//   -- --at-once 2      how many run at a time
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -448,7 +449,7 @@ const FAULTS = [
     name: 'the arena made ready has the heights of the road',
     because: /the arena made ready looks different/,
     file: 'src/scenes/battle/arenaLand.ts',
-    find: '    if (ground) setRelief(ground.relief, ground.camX, ground.camY);\n',
+    find: '    if (ground) seeFrom(ground);\n',
     put: '',
     seenBy: '^battle: the arena made ready',
   },
@@ -1168,8 +1169,8 @@ const FAULTS = [
     name: 'a won last fight fills the meter',
     because: /the meter after a won fight/,
     file: 'src/ultraquantum/battle.ts',
-    find: '...progressOf(this.registry), met: true }',
-    put: '...progressOf(this.registry), met: true, meter: this.size }',
+    find: '...progressOf(this.registry), met: true, winner }',
+    put: '...progressOf(this.registry), met: true, meter: this.size, winner }',
     seenBy: '^edition: the last fight',
   },
   {
@@ -1964,8 +1965,8 @@ const FAULTS = [
     name: 'a golem behind the camera comes from the corner',
     because: /a golem: the golem comes from/,
     file: 'src/scenes/OverworldScene.ts',
-    find: '    if (!container.visible) return { seen: false,',
-    put: '    if (foot < 0) return { seen: false,',
+    find: '    if (!container.visible) return { clear: 0,',
+    put: '    if (foot < 0) return { clear: 0,',
     seenBy: '^battle: from the road',
   },
   {
@@ -2355,8 +2356,8 @@ const FAULTS = [
     name: 'any change of form lays out World 10 anew',
     because: /as Silicon the door says|came back on/,
     file: 'src/world/generators/world10.ts',
-    find: 'TYPE_TO_GENERATOR[a] === TYPE_TO_GENERATOR[b]',
-    put: 'a !== b && TYPE_TO_GENERATOR[a] === TYPE_TO_GENERATOR[b]',
+    find: 'TYPE_TO_WORLD[a] === TYPE_TO_WORLD[b]',
+    put: 'a !== b && TYPE_TO_WORLD[a] === TYPE_TO_WORLD[b]',
     seenBy: '^input: World 10',
   },
   {
@@ -3139,7 +3140,9 @@ const FAULTS = [
 const here = path.dirname(fileURLToPath(import.meta.url));
 const i = process.argv.indexOf('--only');
 const only = i === -1 ? null : new RegExp(process.argv[i + 1], 'i');
-const AT_ONCE = 4;
+// Each has a browser of its own. --at-once 2 where the memory is short.
+const o = process.argv.indexOf('--at-once');
+const AT_ONCE = o === -1 ? 4 : Number(process.argv[o + 1]);
 
 const root = tempDir('qm-faults-');
 // content-lint and the web guide read the player's documents beside the game.
