@@ -318,6 +318,10 @@ the docs, web addresses, link targets and code are left out.
 Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
 out, and comments and `dev_notes/` keep their dashes.
 
+**What the Lab is**: all four texts of its welcome call it a mind palace, "cool and
+quiet" and a place that feels like home, and name no guardian there, "One song" has the same room, and the
+talk before the last fight of the edition answers "And the Lab?" in the same words (`WORLDS.md` sections 4 and 8).
+
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
 no generated table of `docs/` outside `docs/ultraquantum.md` lists anything of it, every ordering question has
@@ -795,10 +799,6 @@ and back, and loads a stored save. `overworld: the open sea of the original game
 each epoch and for nothing in it. `edition: the mountain with the portal` reads what stands there in each epoch and
 walks through the portal, and `edition: the light of the worlds` does the same for the Ultralab. They read the scene's
 own objects, and not pictures.
-
-**The story station keeps its type.** `the type of a chapter` opens it on a computer and on a phone
-and fails when its chapters are set under 15px at Normal or Large. All chapters share the size at which
-the longest one fits, so a line more in the panel makes every one of them smaller.
 
 **The menu test measures every move at the largest text.** `move names at the largest text` lays
 each move out alone, with and without the `!!2x` tag, and requires its name to end before its

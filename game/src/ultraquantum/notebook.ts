@@ -5,7 +5,7 @@ import { composed, say, tr, withoutArticle } from '../i18n';
 import { FIBONACCI_HYBRIDS } from './fibonacci';
 import { progressOf } from './progress';
 import { RECIPES } from './recipes';
-import { ANSWER, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LEARNED, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
+import { ANSWER, CHAMBER, EPOCH_END, FIRST_FIELD, GIFT, LAST_LAB, LAST_MEETING, LEARNED, MEETING_TOLD, ORIGIN, SECOND_STAGE, SURVEYOR_NOTES, TALK_PAGES, THIRD_STAGE, golemLine, golemNote, golemTold, noteTold, passingLine, passingTold, type Chapter } from './story';
 import type { QuantumEpoch } from './rules';
 import { ultraworldName } from './worldNames';
 
@@ -60,7 +60,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
   };
   const notes = tabbed('The Notes at the Gates', withoutArticle('The Notes at the Gates'), EPOCHS.map((epoch) => {
     const lines = WORLDS.map((world) => `${world}. ${tr(noteOf(world, epoch))}`).join('\n');
-    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', list: true, reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
+    return { tab: epochTab(epoch), body: composed(`${tr(INK[epoch])}\n\n${lines}`, INK[epoch]), plate: 'uq-notes', reached: WORLDS.some((world) => has(noteTold(world, epoch))) };
   }));
 
   const recipe = (hybrid: { name: string; worlds: readonly number[] }) => {
@@ -72,6 +72,18 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
       reached: isUltraposition() || progressOf(registry).recipes.includes(part.id),
     })));
   };
+
+  // What she says before the last fight, and before each of her lines but the first what the
+  // player has asked. Whoever has won the fight has heard it, also in an older save.
+  const talk = TALK_PAGES.map(({ title, label, to }, i) => {
+    const from = i ? TALK_PAGES[i - 1].to : 0;
+    const lines = LAST_MEETING.lines.slice(from, to).flatMap(({ says }, j) => {
+      const reply = LAST_MEETING.lines[from + j - 1]?.reply;
+      const line = `"${tr(reply ?? '')}"`;
+      return [...(reply ? [reply.endsWith('?') ? say('You ask, {line}', { line }) : say('You say, {line}', { line })] : []), `"${tr(says)}"`];
+    });
+    return page(title, lines.join('\n\n'), CHAMBER.plate, has(MEETING_TOLD) || progressOf(registry).met, withoutArticle(label));
+  });
 
   const part = (n: number, rows: StoryLogRow[]) => numbered(n, rows.map(({ entry }) => entry)).map((entry, i) => ({ ...rows[i], entry }));
   // The ten Ultraworlds are the parts 11 to 20, after the ten worlds. Behind them stand
@@ -96,6 +108,7 @@ export function notebookPages(original: StoryLogRow[], registry: Registry): Stor
       chapter(CHAMBER, withoutArticle('The Ultraquantum Core')),
     ]),
     ...part(23, [
+      ...talk,
       chapter(SECOND_STAGE, tr('Its Weight')),
       // One screen of the last fight, and two pages here, so that every page is
       // about as long as the others.

@@ -713,7 +713,8 @@ export class TitleScene extends Phaser.Scene {
   // `false` state, not a separate field). Story Mode is the normal
   // progression: start at World 1, defeat each world's rival to open the
   // next one, meet each guardian in turn. Superposition Mode is a testing/
-  // exploration mode: OverworldScene re-levels the player to match every
+  // exploration mode that begins where a finished Story Mode stands, in
+  // the last epoch with every rival fallen: OverworldScene re-levels the player to match every
   // world it enters, every world counts as already visited so Bloch's
   // teleport hub can fold the player to any of them immediately (no
   // separate warp UI needed -- Bloch already does that job), and
@@ -739,8 +740,8 @@ export class TitleScene extends Phaser.Scene {
     // The third one belongs to the Ultraquantum edition and is there with it.
     const modes = [
       { label: 'Story Mode', caption: 'Trace the Decoherence.', chosen: !superposition, load: () => this.loadIntoRegistry(false) },
-      { label: 'Superposition Mode', caption: 'All worlds unlocked.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
-      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'Ultraworlds unlocked.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
+      { label: 'Superposition Mode', caption: 'Every world is open.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
+      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'The Ultraworlds too.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
     ];
 
     const buttons = modes.map(({ label, chosen, load }) => {

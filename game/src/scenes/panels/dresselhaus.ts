@@ -146,10 +146,10 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   const statusOf = (name: string) =>
     name === scene.playerMaterial.name
       ? candidates.length > 1
-        ? 'This is your current form.'
-        : 'Your current form. Materials you defeat join this list.'
+        ? 'This is you now.'
+        : 'This is you now. Crystals that you defeat join this list.'
       : name === PLAYER_MATERIAL.name
-      ? 'Your starting form, always free to become.'
+      ? 'Your first crystal, always free to become.'
       : isOwned(name)
       ? 'Already unlocked, free to become.'
       : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST });

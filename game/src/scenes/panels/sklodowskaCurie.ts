@@ -257,7 +257,7 @@ function renderUltimateColumn(
       : cls === assigned
       ? say('Already carrying {particle}.', { particle: quasiparticleLabel(cls) })
       : reverted && cls === activeClass
-      ? say("Carrying {particle}, reverted to {fallback} (this form can't host it).", {
+      ? say('It carries {fallback} for now, since your crystal cannot host {particle}.', {
           particle: quasiparticleLabel(assigned),
           fallback: quasiparticleLabel(activeClass),
         })

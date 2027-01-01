@@ -4,14 +4,14 @@ import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
 import { CANVAS_W } from '../../art/perspective';
-import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfSentences } from '../../ui/text';
-import { besideTheRows, keepsKeyLight } from '../../ui/keyLight';
+import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfParagraphs, pagesOfSentences } from '../../ui/text';
+import { besideTheRows, keepsKeyLight, turnsText } from '../../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
-import { storyLogIndex, type StoryLogRow } from '../../data/storyLog';
+import { storyLogIndex } from '../../data/storyLog';
 import { edition } from '../../data/edition';
 import { makeTutorialPicture } from '../../art/tutorialPictures';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
@@ -268,7 +268,7 @@ export function showMovesPanel(scene: HubScene) {
     signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
-    emptyText: 'Your current form can carry no move at all.',
+    emptyText: 'As this crystal you can use no move.',
     onPageChange: (page) => {
       scene.movesPage = page;
       destroyPanel(scene);
@@ -526,11 +526,11 @@ export function showAbilitiesPanel(scene: HubScene) {
     const worn = id === aura?.id ? aura : null;
     return {
       name: worn?.name ?? passiveName(id) ?? id,
-      slot: passive ? sayCount(passive.slots, 'Takes {n} slot', 'Takes {n} slots') : worn?.slot ?? 'Built into your form, takes no slot.',
+      slot: passive ? sayCount(passive.slots, 'Takes {n} slot', 'Takes {n} slots') : worn?.slot ?? 'Part of your crystal, takes no slot.',
       description: worn?.description ?? passive?.description ?? BUILT_IN_PASSIVES[id]?.description ?? '',
       where: passive
         ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
-        : worn?.where ?? 'Carried for as long as you wear this form.',
+        : worn?.where ?? 'Carried for as long as you are this crystal.',
     };
   };
   // With no ability in effect the station still has to be true for a player who
@@ -885,10 +885,12 @@ export function showTutorialTopics(scene: HubScene) {
       const { x, height } = besideWayOut(scene, chromeBlock, columns);
       const turnH = listRowHeight(scene).rowH - 4;
       rightY = PANE_FLOOR;
-      columns.foot = addPageTurns(scene, detailBlock, x - columns.leftColW / 2, rightY - (height + turnH) / 2, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+      const turns = addPageTurns(scene, detailBlock, x - columns.leftColW / 2, rightY - (height + turnH) / 2, columns.leftColW, bodyPage, bodyPages.length, (to) => {
         bodyPage = to;
         renderDetail();
       });
+      turns.forEach(turnsText);
+      columns.foot = turns;
     } else rightY = textY + bodyText.height;
 
     const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
@@ -902,35 +904,14 @@ export function showTutorialTopics(scene: HubScene) {
   renderDetail();
 }
 
-// Tight enough for the longest chapter at 15px over the row of Close, also where
+// Close enough that most chapters stand on one page at 15px over the row of Close, also where
 // that row is as high as a finger.
 const STORY_BODY_LINE_SPACING = 3;
 // What stands free over and under the picture of a chapter.
 const STORY_PLATE_GAP = 8;
-
-// The one size every Story station chapter is set in: the player's own text
-// size, brought down until every chapter of the arc fits in `budget`, the
-// height the pane has under a chapter's title and picture. Measured over the
-// whole of the station's rows, reached or not, so the size is the same from the first
-// chapter a save can read to the last, and cached for the pane it was measured
-// for and the language it is in: nothing else changes the texts.
-const storyBodyPxCache = new Map<string, number>();
-function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, budget: number): number {
-  const nominal = Math.round(12 * fontScale(scene));
-  const key = `${language()}:${nominal}:${width}:${budget}:${rows.length}`;
-  const cached = storyBodyPxCache.get(key);
-  if (cached !== undefined) return cached;
-  const probe = measureOnly(scene.add.text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })).setVisible(false);
-  let px = nominal;
-  for (const body of rows.flatMap((row) => row.versions?.filter((v) => !v.list).map((v) => v.body) ?? row.entry.body)) {
-    probe.setFontSize(`${px}px`);
-    fitProseToBudget(probe, [body], budget);
-    px = Math.min(px, parseInt(String(probe.style.fontSize), 10));
-  }
-  probe.destroy();
-  storyBodyPxCache.set(key, px);
-  return px;
-}
+// The one size every Story station chapter is set in at the "Normal" and "Large" presets. Most
+// chapters stand whole under their picture at it, and a longer one goes on over a second page.
+const STORY_BODY_PX = 15;
 
 // The Decoherence arc, re-readable in the order a playthrough delivers it
 // (data/storyLog.ts's `storyLogIndex`) -- the same list+detail layout the
@@ -1009,11 +990,14 @@ export function showStoryLog(scene: HubScene) {
     onSelect: (it) => {
       scene.storySelectedIndex = Number(it.id);
       selected = it.id;
+      bodyPage = 0;
       listResult.setSelectedId(it.id);
       renderDetail();
     },
   });
   scene.storyPage = listResult.page;
+  // Which page of the chosen chapter is shown.
+  let bodyPage = 0;
 
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
@@ -1036,6 +1020,7 @@ export function showStoryLog(scene: HubScene) {
     if (versions && row.reached)
       edition()?.addPageTabs(scene, detailBlock, versions, shown!.version, (picked) => {
         shown = { id: selected, version: picked };
+        bodyPage = 0;
         renderDetail();
       });
     let rightY = columnsTop;
@@ -1052,26 +1037,37 @@ export function showStoryLog(scene: HubScene) {
       rightY += STORY_PLATE_H + STORY_PLATE_GAP;
     }
 
-    // Every chapter is set in one size: the largest at which the longest
-    // chapter of the whole arc fits under a picture (`storyBodyPx`), so
-    // paging through the list never changes the size of the type. The body
-    // is still run through the shrink-only fit, as the guard for a chapter that outgrows its
-    // room over the row of Close. An unreached chapter
-    // shows one short line in place of its body -- a masked row's pane owes
-    // the player the fact that there is more road, not a pane of question
-    // marks (the same treatment Bloch's own table gives an unvisited world).
-    const bodyBudget = PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns);
-    const bodyStyle = {
-      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - STORY_PLATE_GAP)}px`,
+    // A chapter that does not fit under its picture at the one size of them all goes on
+    // over a further page with the same picture, turned by the arrows of a list in
+    // the row of Close. An unreached chapter shows one short line in place of its
+    // body -- a masked row's pane owes the player the fact that there is more road, not a
+    // pane of question marks (the same treatment Bloch's own table gives an unvisited world).
+    const budget = PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns);
+    const source = reached ? entry.body : 'You have not walked this far down the road yet.';
+    const style = {
+      fontSize: `${Math.min(Math.round(12 * fontScale(scene)), STORY_BODY_PX)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: columns.rightColW },
       lineSpacing: STORY_BODY_LINE_SPACING,
     };
-    const bodyText = scene.add.text(columns.rightColCenterX, rightY, '', bodyStyle).setOrigin(0.5, 0);
+    const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
+    const bodyPages = pagesOfParagraphs(probe, tr(source), budget, budget);
+    probe.destroy();
+    const bodyText = scene.add.text(columns.rightColCenterX, rightY, composed(bodyPages[bodyPage], source), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
-    fitProseToBudget(bodyText, [reached ? entry.body : 'You have not walked this far down the road yet.'], bodyBudget);
-    rightY += bodyText.height;
+    if (bodyPages.length > 1) {
+      // On the same spot on every page of the chapter, in the middle of the row of Close.
+      const { x, height } = besideWayOut(scene, chromeBlock, columns);
+      const turnH = listRowHeight(scene).rowH - 4;
+      rightY = PANE_FLOOR;
+      const turns = addPageTurns(scene, detailBlock, x - columns.leftColW / 2, rightY - (height + turnH) / 2, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+        bodyPage = to;
+        renderDetail();
+      });
+      turns.forEach(turnsText);
+      columns.foot = turns;
+    } else rightY += bodyText.height;
 
     const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
@@ -1377,7 +1373,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Story Screens',
-      when: 'The lore, taunts and beats between worlds. Immediately.',
+      when: 'The story between the worlds, and what a golem says before its battle. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === storyScreens,
@@ -1397,7 +1393,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Tutorial Tips',
-      when: 'The popups explaining a feature. Immediately.',
+      when: 'The tips that come when something is new to you. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === tips,

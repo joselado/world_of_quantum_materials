@@ -1175,6 +1175,29 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
 }
 
+// What the Lab is. The welcome says it in all four of its texts, and the quantum
+// intelligence answers it in the last talk of the edition, so the two share their
+// words, and so does the song that the player half remembers. Nobody has been met at
+// the first welcome, so its words on the room name no guardian.
+{
+  const tutorialSf = parseFile('src/data/tutorial.ts');
+  const again = evalNode(findTopLevelConst(tutorialSf, 'SUPERPOSITION_WELCOME'), tutorialSf);
+  const welcomes = {
+    'TUTORIAL_TIPS.lab': evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIPS'), tutorialSf).lab.body,
+    'TUTORIAL_TIP_BRIEF.lab': evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIP_BRIEF'), tutorialSf).lab,
+    'SUPERPOSITION_WELCOME.body': again.body,
+    'SUPERPOSITION_WELCOME.brief': again.brief,
+  };
+  for (const [name, text] of Object.entries(welcomes)) {
+    const room = text.split('\n\n').find((p) => p.startsWith('This room is the Lab.')) ?? '';
+    for (const words of ['mind palace', 'cool and quiet', 'feels like home']) if (!room.includes(words)) flag(`${name} does not say '${words}' of the Lab`);
+    if (/guardian/i.test(room)) flag(`${name} names the guardians where it says what the Lab is`);
+  }
+  const talk = fs.readFileSync(path.join(gameDir, 'src/ultraquantum/story.ts'), 'utf8');
+  if (!/reply: 'And the Lab\?' \},\n\s*\{ says: 'A cool and quiet room,[^']*You were always at home\.'/.test(talk)) flag("the last talk does not answer 'And the Lab?' in the words of the welcome");
+  if (!/id: 'end2'.*in a cool and quiet room, and you almost remember the door/.test(talk)) flag("'One song' does not have the room of the welcome");
+}
+
 // --- report -----------------------------------------------------------
 
 if (issues.length === 0) {

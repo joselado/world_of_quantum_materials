@@ -40,6 +40,13 @@ repo lives there.
 whole. No line scolds the player or makes them small for a wrong answer or a lost fight, and the
 messages behind the story are shown and never said openly. `WORLDS.md` section 0 has the rule.
 
+**The reader is a quantum material, and the narrator is somebody who is glad that they are on the
+road.** Decided by the owner on 2027-01-01 for the whole game and the guide. A text never calls the
+reader a player or a human and never says who is speaking. It is told from inside the crystal, and it
+keeps the words of the game for attacks, passives, levels and prices, so that it is always clear what
+corresponds to what. Where the two conflict, clear wins. `WORLDS.md`, "Who speaks, and to whom", has
+the rule with its examples.
+
 **No paper citations in anything a player reads.** No author names as attribution, no
 `et al.`, no journal, volume or year, no arXiv number, in Materialdex blurbs, quiz prompts
 and options, guardian dialogue, world lore, story beats, tutorial pages, `README.md`,
@@ -504,7 +511,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - **Qumatex** (`HubScene.renderMaterialdexPanel`) is a two-column index over every real
   compound in the game (`data/materials.ts`'s `allCrystals()`, alphabetical by name), not just
   ones the player has found -- an undiscovered entry still gets a slot, masked to a "???" name
-  in both columns, a generic "Not yet discovered" blurb, and a flat dim-grey (`0x33394a`)
+  in both columns, a generic "You have not met this crystal yet" blurb, and a flat dim-grey (`0x33394a`)
   silhouette in place of the compound's own rendered look, rather than the index only ever
   growing as the player finds things. Panel (`720` wide). Its title
   line carries a small purple prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`)
@@ -2046,8 +2053,8 @@ with a visible far end.
   the Story list and has its alphabetical place in the Superposition one, gets a left-column row
   naming it only, no cost
   suffix. Clicking a row only *previews* it (`scene.dresselhausPreview`) -- the right column shows that candidate's
-  own crystal render, name, and a status line ("This is your current form" for whichever
-  crystal the player is already wearing, "Your starting form, always free to become" for
+  own crystal render, name, and a status line ("This is you now" for whichever
+  crystal the player is already wearing, "Your first crystal, always free to become" for
   Silicon, "Already unlocked, free to become" for one already
   paid for, or "Costs 25 qumatessence to unlock (one-time, free after)" otherwise), plus a
   "Become `<name>`" confirm button (hidden for the current form) that's the one action
@@ -2059,7 +2066,7 @@ with a visible far end.
   into -- and immediately redraws the overworld avatar (`redrawPlayerCrystal`). The panel opens
   on the first form in the list the player is not
   wearing. The list is never empty: before anything is defeated it holds Silicon alone, and the
-  status line there reads "Your current form. Materials you defeat join this list." The left
+  status line there reads "This is you now. Crystals that you defeat join this list." The left
   column paginates once
   the list is longer than one page -- the common case in Superposition Mode, which also
   treats every crystal as already unlocked.
@@ -2109,8 +2116,8 @@ with a visible far end.
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
-  since transmuted into a form that can no longer host the saved assignment, "Tuned to
-  `<quasiparticle>`, reverted to Phonon (this form can't host it)." -- the fallback reads the
+  since transmuted into a form that can no longer host the saved assignment, "It
+  carries Phonon for now, since your crystal cannot host `<quasiparticle>`." -- the fallback reads the
   bare quasiparticle noun, `quasiparticleLabel`, not the move's own shape word; there is no
   untuned state, a move never tuned carries phonon and says so), naming the previewed
   quasiparticle and what it costs -- and the one button that spends anything: `Learn <quasiparticle> <shape>` on a
@@ -2192,17 +2199,16 @@ with a visible far end.
   its own one-time unlock: a result not yet in `registry`/save `majoranaUnlockedResults` shows
   "Costs 400 qumatessence to unlock (one-time, free after)." with a "Fuse" confirm button, dimmed
   if unaffordable; an already-unlocked result shows "Already unlocked, free to fuse." with the
-  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is your current
-  form." with no button, the same as Dresselhaus's pane. Confirming is the
+  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is you now." with no button, the same as Dresselhaus's pane. Confirming is the
   one action that actually checks/spends the cost, adds the result's name to the list, and
   transmutes the player into the recipe's own named result (`data/materials.ts`'s
   `combineMaterials` -- name/type/moves all fixed on the recipe, not computed at combine time)
   the same way Dresselhaus's transmutation does -- no memory of earlier fusions to instantly
   re-become one, every visit starts the browse fresh. The left column paginates once the
   reachable-result list is longer than one page. Empty state (no reachable result at all,
-  rendered as plain centered text with no columns): "None of the materials you've defeated pair
-  into a known hybrid recipe yet. Majorana only knows specific real pairings (e.g. Aluminum +
-  Indium Arsenide, or two Graphenes together)." Superposition Mode treats every result as
+  rendered as plain centered text with no columns): "No two crystals that you have beaten
+  make a hybrid yet. Aluminum and Indium Arsenide would, and so would two sheets of Graphene."
+  Superposition Mode treats every result as
   already unlocked.
 
 ## Anderson in the overworld (`OverworldScene.showAndersonPanel`)
@@ -2448,8 +2454,8 @@ with a visible far end.
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
   in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
-  "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
-  to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
+  "Already carrying `<quasiparticle>`." on the tuned row, "It carries Phonon for now,
+  since your crystal cannot host `<quasiparticle>`." on the Phonon row when the tuned class is one the
   current form cannot host, "`<quasiparticle>` is already yours.
   Carrying it again is free." on a paid-for one, or "`<quasiparticle>` costs `<cost>`
   qumatessence to unlock." -- naming what the *previewed* class
@@ -3411,9 +3417,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   (`renderPassiveDetailHeader`, the opener Franklin's own pane uses): the player's crystal on
   its shadow wearing that passive's ground halo at full alpha, or, for Hybrid Aura, the hybrid
   crystal alone, whose own additive glow is that aura's whole visual. Under it: a gold
-  "Takes N slots" line with its diamonds (or "Built into your form, takes no slot."), the
+  "Takes N slots" line with its diamonds (or "Part of your crystal, takes no slot."), the
   description, and a dim line naming where it is switched ("Switch which ones are active by
-  revisiting Franklin." / "Carried for as long as you wear this form."). A row click is a
+  revisiting Franklin." / "Carried for as long as you are
+  this crystal."). A row click is a
   scoped update (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset
   by `closeDialogue()`); a page flip rebuilds.
 ## The Lab's guardian gallery (`HubScene.spawnGuardianAvatars`/`guardianSlot`)
@@ -3517,7 +3524,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. A tip of
-  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  one paragraph only ever shrinks. One with a paragraph break, which is the welcome of the Lab and "Walking the Path" on a
   computer with the arrows up (below), goes on on a further screen where the first one fills the
   canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
   screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
@@ -3632,26 +3639,28 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A row is `<part>.<n> <chapter>` with the leading article dropped** ("1.1 Mean Fields", "1.2
   Decoherence", "1.3 Pass", "1.4 Release"), and every row has its number (the owner, 2026-12-31), also one that reads
   `'???'`. The premise is 0.1, a world is its own part, and the ending goes on in World 10. In the Ultraquantum edition
-  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with its
+  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with the talk before it and its
   ending 23. The name is short since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for
   it. Forty-six chapters page at every text-size preset, the same pager every other list+detail
   panel uses.
-- **Every chapter is set in one size.** The body size is the player's own text size brought
-  down until every chapter of the arc fits under a picture (`storyBodyPx`, measured once over
-  all of `STORY_LOG`, reached or not, and cached), so paging through the list never changes the
-  size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `3`. That
-  works because the chapters are written to one length: 85 to 96 words in at most two paragraphs
-  (a release 71 to 80 in one), which is eleven lines at `15`px, the room the
-  pane has between the picture and the row of `Close`, on a phone too. No line under the title says to
-  pick a chapter, since its room goes to the text. In Finnish the longest chapter has a line more, and the
-  station is set in `14`px there. A chapter written a line longer would bring the whole station down
-  a size, so `WORLDS.md` section 6 holds the length rule for the texts the chapters are assembled
-  from. The body still runs through the shrink-only `fitProseToBudget` (floor `9`px) as the guard
-  for a chapter that outgrows its room: a
-  chapter has to fit over the row of `Close`. A pass chapter runs its goal line on into the taunt's first
-  part, so that it too is two paragraphs.
+- **Every chapter is set in one size.** The body is `15`px at "Normal" and "Large" and `12`px at
+  "Compact" (`STORY_BODY_PX`), line spacing `3`, for every chapter, every tab and both languages,
+  and it is never set smaller to make a chapter fit.
+- **A chapter that does not fit under its picture goes on over a second page.** The page is turned
+  by the two arrows with "1/2" between them, the ones of a list (`addPageTurns`), at the foot of
+  the right column, in the row of `Close`, and on the same spot on both pages. The title and the picture stay where they
+  are. A chapter that fits has no arrows, and most of them fit, since no line under the title says
+  to pick a chapter and its room goes to the text. `pagesOfParagraphs` (`ui/text.ts`) makes the cut. It takes as
+  few pages as possible, leaves no page with a single line, cuts between two paragraphs where that
+  is possible and else between two sentences, and then makes the pages as even as it can. The notes
+  at the gates are lines under each other and are cut between two lines. Another chapter or another
+  tab opens on its first page. On the keys, the light goes over to the arrow back where the last
+  page dims the arrow on.
+- The chapters are written to one length: 85 to 96 words in at most two paragraphs (a release 71
+  to 80 in one), which is about one page under the picture at `15`px. A pass chapter runs its goal
+  line on into the taunt's first part, so that it too is two paragraphs.
 - Reading a chapter never marks it reached: nothing on this path writes `tutorialTipsSeen` or
   `worldLoreSeen`, so opening the premise can't suppress the Lab's own welcome popup.
 

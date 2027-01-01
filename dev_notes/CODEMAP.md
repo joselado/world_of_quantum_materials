@@ -1303,7 +1303,7 @@ game/src/
                                    the press from whatever is bound after it (see "Input" below)
     keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
                                    or the move menu offers, and that Space or Enter presses; the marks
-                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   keepsKeyLight/besideTheRows/passedByKeys/turnsText/hasOwnKeys/mayGiveNothing
                                    (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
@@ -2585,7 +2585,8 @@ Up and Down stay in their column in a panel (`COLUMN`) and leave it only where i
   what stands beside the rows, such as the filter of the Qumatex, it goes to what stands in the same place. A
   new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
 - `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
-  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `turnsText` marks
+  the two arrows under a text on several pages, and the light goes from the one to the other where the last page dims it. `hasOwnKeys` leaves a panel
   alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
 - In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
   menu it takes the row at the same place.
@@ -3659,6 +3660,8 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   numbers, and with `superpositionMode` set the second is always `MAX_EPOCH`;
   `epochProgressOf(registry, epoch)` returns one epoch's pair, live or stashed;
   `allRivalsFallen(registry, epoch?)` checks every key of `WORLD_NAMES`;
+  `finishedStory()` is the state after all three epochs, which a save of Superposition Mode is
+  born with (`defaultSave(true)`), and `clearedProgress()` one epoch of it;
   `wasEpochCleared(registry, epoch)` also counts an epoch in which a rival was stood up again
   afterwards (`keepClearedEpoch` writes the highest one into `clearedEpoch`, before
   `overlook.ts` stands the rival up);
@@ -3730,13 +3733,15 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryBeat` needs
+first page. `showStoryLog`'s pane does the same with `pagesOfParagraphs(probe, shown, whole, budget)`, which
+prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
+`turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
-through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
+notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
 measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
@@ -4195,7 +4200,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   fails, and `tunedMoveDisplayName`/the status line read that same fallback
   rather than the raw saved value, so name and mismatch math can't disagree --
   `tunedMoveDisplayName` reads as "Phonon Lance"/"Phonon Eruption" in that state, the status
-  line's own fallback text reads the bare noun instead ("reverted to Phonon",
+  line's own fallback text reads the bare noun instead ("It carries Phonon for now",
   `quasiparticleLabel`). `ANALYTIC_MOVE_IDS` is identity-by-id (`skyfallBeam`/`groundEruption`
   -- neither move has a distinguishing class of its own to filter on). See
   `BattleScene.showAnalyticQuestion`
@@ -4402,7 +4407,7 @@ list+detail scaffolding as `showMovesPanel`: its rows are `builtInPassiveIds(get
 passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`. The
 detail pane opens with `renderPassiveDetailHeader` (the selected passive's own halo at full
 alpha, or no halo for a built-in one, whose look is the hybrid crystal's own glow), then a
-"Takes N slots" row with its diamonds or "Built into your form, takes no slot.", the
+"Takes N slots" row with its diamonds or "Part of your crystal, takes no slot.", the
 `description`, and where it is switched. A local `addPipRow` lays a text and a diamond group
 out centered as one, for both the meters and the pane's slot row. Row clicks are scoped
 updates (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset by
@@ -4458,7 +4463,11 @@ Mode is just `superpositionMode: false`, no separate field): Superposition Mode 
 testing/exploration aid, not part of normal progression. This same flag also selects which of
 `data/save.ts`'s two independent localStorage slots a given save reads from/writes to (see
 "Save schema" below) -- Story and Superposition progress live in entirely separate files, never
-sharing state. Several things key off `isSuperpositionMode()`:
+sharing state. A save of this mode is born where a finished Story Mode stands: `defaultSave(true)`
+takes the fields of `data/epochs.ts`'s `finishedStory()`, which are the epoch, the progress of all three, `worldLoreSeen` and
+`storyBeatsSeen`. They are given there, with the random impurity, and not in the grant below, which is given anew
+by every scene and would take back a rival that the map stood up again. `tipBodyFor` has a welcome of its own for the
+mode (`SUPERPOSITION_WELCOME`), and both welcomes have the same words on what the Lab is, in a paragraph of their own. Several things key off `isSuperpositionMode()`:
 - `OverworldScene.applySuperpositionUnlocks(registry)` (exported right after `BUILT_WORLDS`,
   registry-only with no scene/world dependency of its own) is the shared "everything is
   already unlocked" grant, called from two places: `HubScene.create()` (which stands every
@@ -4510,7 +4519,7 @@ sharing state. Several things key off `isSuperpositionMode()`:
   `resumeWorld()` -- whatever world `mapState` actually holds -- instead of
   `highestUnlockedWorld()`, falling back to a fresh World 1 (`{ world: 1, regenerate: true }`)
   only when there's nothing to resume. This mode has no frontier world to walk to, since every
-  world is unlocked from the start and `rivalDefeated` is bypassed entirely -- Bloch (standing
+  rival has fallen from the start, and World 1 is where the walk through all of them begins -- Bloch (standing
   at World 2's own middle tile, or clicked as his own avatar in the Lab) is sufficient for
   world-to-world movement on its own regardless of whether this door has ever been used, per
   the candidate-pool point below.
@@ -4634,9 +4643,9 @@ authors no story copy of its own.
 **Story plates** (`art/storyPlates/`): the picture that heads each reached chapter in the Story
 station's detail pane, between the title and the text (`showStoryLog` calls
 `makeStoryPlate(scene, entry.plate)` and adds `STORY_PLATE_H` plus a gap to its running `y`, so
-the text's fit budget is whatever the plate leaves; `storyBodyPx` in the same file then picks the
-one body size at which every chapter of `storyLog()` fits that budget, cached per text size, and
-every chapter is set in it). One `PlatePainter` per chapter, keyed by the
+the text's budget is whatever the plate leaves; `pagesOfParagraphs` cuts a chapter that needs more
+into pages, `bodyPage` is the one that is shown, and `addPageTurns` puts the arrows under it. Every
+chapter is set in the one size `STORY_BODY_PX`). One `PlatePainter` per chapter, keyed by the
 chapter's `plate` id: `<world>-history`, `<world>-decoherence`, `<world>-pass`,
 `<world>-release`, World 10's `10-record`/`10-stage2`/`10-stage3`, and `premise`/`ending`/
 `after2`/`after3`. The painters live one file per world (`world1.ts` .. `world10.ts`, each
@@ -4964,7 +4973,8 @@ guardian panels above.
   `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, and another
   mode or a new run removes it (`TitleScene`), so The Adapted says everything once for each run each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
-  (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
+  (tabs, `pageTabs.ts`) or be `empty`. The talk before the last fight is cut into chapters by `TALK_PAGES` (`story.ts`), and
+  `startLastFight` marks it told whether it plays or not. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
   open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
@@ -5111,9 +5121,9 @@ fight rather than cached, so a change applies to the very next battle),
 category: whether the contextual tips and the story screens stop play. Off suppresses the
 screen only -- each trigger still marks `tutorialTipsSeen`/`worldLoreSeen`/`storyBeatsSeen` on the
 way past, so the Tutorial and Story stations unmask on the same schedule either way and hold the skipped
-text. `storyScreensEnabled` is the one field whose default depends on the slot, which is why
+text. `storyScreensEnabled` is the one setting whose default depends on the slot, which is why
 `defaultSave(superposition)` takes the flag: on in Story Mode, off in Superposition Mode, where
-there is no road to walk), `storyLength: StoryLength` (same category's Text Length row, Brief or
+the story has been told), `storyLength: StoryLength` (same category's Text Length row, Brief or
 Detailed story screens and tip popups, read at the moment a screen opens),
 `kondoActiveMove: string | null` (which of
 `data/materials.ts`'s `KONDO_MOVE_IDS` is currently
@@ -5164,8 +5174,8 @@ earlier fields covered under Registry-then-persist above. `defaultSave(superposi
 `persistFromRegistry()` are the two places that need touching together for any future field, and
 `loadSave()`'s `{ ...defaultSave(superposition), ...saved }` spread keeps a save predating that
 field compatible for free -- it just gets the default. `defaultSave` takes the slot it is
-building for because one field's default differs between the two (`storyScreensEnabled`, see
-above); everything else it returns is slot-independent.
+building for: a save of Superposition Mode differs in `storyScreensEnabled`, in its random
+`andersonDopant` and in the finished road it begins with (see above).
 
 **Renaming or restructuring a field that holds real progress is a different case** from adding
 a new one -- the spread above can't carry an old value across to a new key on its own, and
@@ -5177,14 +5187,19 @@ entry patches a raw parsed save forward by one schema version (`MIGRATIONS[i]`: 
 only bump needed); `persistFromRegistry()` stamps that current version onto every save it
 writes. A save stamped below `SCHEMA_BASELINE`, or carrying no stamp at all, is clamped up to
 the baseline and replays every migration from there. The array holds
-four entries. The first renames
+five entries. The first renames
 three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`kondoActiveMove`/`moveLevels`, keeping the
 moves a player bought, which one they had active and the tiers they had put into them. The second
 turns the single passive per owner (`activePassiveByOwner`) into the list of the bought slots
 (`activePassivesByOwner`), with the one slot its holding implied. The third fills
 `storyBeatsSeen` with the worlds whose rival has fallen in any epoch and whose next world's lore
 is in `worldLoreSeen`, so an older save is not told every release behind it again. The fourth
-reads the mark `lastEpochCleared` as `clearedEpoch` 3. A migration is
+reads the mark `lastEpochCleared` as `clearedEpoch` 3. The fifth brings a save of Superposition Mode
+to the state of `finishedStory()`, and `loadSave()` tells it the slot by writing `superpositionMode` into the raw save first. It keeps
+the epoch of a player who has changed it (a second entry in `epochProgress`) or has stood a rival up again
+(`clearedEpoch`), the rivals standing in that cleared epoch, and the unread texts of a save with
+`storyScreensEnabled` on. It works on the original road, which waits in `ultraquantum.away` where the save has no
+`aside` (`src/ultraquantum/oneRun.ts`) and the ultraquantum one is walked. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and

@@ -244,9 +244,6 @@ export interface StoryVersion {
   body: string;
   plate?: string;
   reached: boolean;
-  // Short lines under each other. They are set in the size at which they fit and
-  // leave the size of the prose alone.
-  list?: boolean;
 }
 
 // Every entry in storyLog(), each paired with whether the save has actually
