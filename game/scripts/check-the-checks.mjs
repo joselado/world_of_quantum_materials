@@ -3208,6 +3208,14 @@ const FAULTS = [
     seenBy: '^overworld: the shore',
   },
   {
+    name: 'a plain shape on the horizon takes the picture before it',
+    because: /the bay has water in it/,
+    file: 'src/art/airPipeline.ts',
+    find: 'if (outTintEffect > 1.5)',
+    put: 'if (outTintEffect > 2.5)',
+    seenBy: '^overworld: the shore',
+  },
+  {
     name: 'the way back to the Lab is where one wakes up',
     because: /not where one wakes up/,
     file: 'src/world/shore.ts',

@@ -9828,7 +9828,18 @@ async function runSuite(url, { list = false, names = null } = {}) {
           },
           { rows, facesBack }
         );
+      // The water of the left bay as it is on the picture.
+      const water = () =>
+        page.evaluate(async () => {
+          const { renderer } = window.__game;
+          const s = window.__game.scene.getScene('Overworld');
+          s.camPos = { ...s.startTile };
+          return new Promise((done) => renderer.snapshotPixel(Math.round(0.1 * renderer.width), Math.round(0.56 * renderer.height), (c) => done([c.r, c.g, c.b])));
+        });
+      const isWater = ([r, , b]) => b > 60 && b > 1.5 * r;
       const first = await at();
+      const day = await water();
+      expect('the bay has water in it', isWater(day), day);
       expect('one wakes up on the shore', first.sea && first.tile.y === first.wakes.y && first.rows > 4 && !first.prompt, first);
       await stand(0, true);
       await settle(3);
