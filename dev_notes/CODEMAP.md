@@ -966,11 +966,16 @@ game/src/
                                   voice are computed here as the Web Audio nodes would. Pure, like
                                   instruments.ts. A new setting of a VoiceConfig is played here.
     instrumentWorker.ts,        The workers of the Modern music, one script: up to three make the
-    sampleBank.ts                 samples and one more holds them and mixes (the main thread does
-                                  both, one zone or chunk to a task, where a browser refuses the
-                                  workers). sampleBank.open() gives a StemStream: ask() for a chunk (made into
+    sampleBank.ts                 samples and one more holds them and mixes. When one of them stops
+                                  (no memory, or a browser that refuses workers) every sample and
+                                  stream is lost, fail() hires new ones, and the second time the
+                                  main thread does the work, one zone or chunk to a task; onLost
+                                  tells the engine, whose beginAgain() asks for the track again.
+                                  sampleBank.open() gives a StemStream: ask() for a chunk (made into
                                   AudioBuffers as it arrives, not in the frame a battle begins in),
-                                  pour() them where they go. The worker is inlined into the bundle
+                                  pour() them where they go. It is `ready`, and settled() resolves,
+                                  once all that was asked for is there. The worker is inlined into
+                                  the bundle
                                   (`?worker&inline`), so the single-file build has it too.
     music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
                                   styles are keyed `overworld:${world}`/`battle:${world}`, and
@@ -992,7 +997,7 @@ game/src/
                                   gain, which is a click. scheduleTrack takes the
                                   window of start times to schedule, and a note's time is the
                                   same running sum whichever window it falls in.
-                                  renderScore(which, style, seconds) renders a score offline
+                                  renderScore(which, style, seconds, rate) renders a score offline
                                   into an AudioBuffer through the same master bus, ambience
                                   bus, stems and schedulers play() uses (the OfflineAudioContext is
                                   suspended every two seconds to be handed the next slice,
@@ -1008,11 +1013,13 @@ game/src/
                                   that brings it in, one that takes it out and the one duck()
                                   dips. leaves() notes where a world's Modern score goes on after a
                                   battle, the section it was nearest to. A Modern score whose
-                                  samples are not ready lets the track before it play on until
-                                  they are; prepare() then has the samples of the world's
-                                  battle and of the Lab made ahead and the first MODERN_AHEAD_S of
-                                  each mixed (`openings`), so that they begin in the frame they are
-                                  asked for, and lets go of the rest.
+                                  samples and first MODERN_AHEAD_S are not there lets the track
+                                  before it play on until they are; prepare() then has the samples
+                                  of the world's battle and of the Lab made ahead and the first
+                                  MODERN_AHEAD_S of each mixed (`openings`), so that they begin in
+                                  the frame they are
+                                  asked for, and lets go of the rest. setStyle() closes them, so
+                                  nothing mixed is kept while the music is off or Classic.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the

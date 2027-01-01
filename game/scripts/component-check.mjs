@@ -4743,6 +4743,99 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: '20 scores arranged, the last battle played, a world left for a battle and taken up again' };
   }
 
+  // The Modern music is mixed in workers, and a worker can stop, for want of memory on a
+  // small phone. The music then comes back by itself, from new workers the first time
+  // and from the main thread the second. A piece that is not mixed ahead begins with
+  // seconds in hand, so that a long frame right after is not heard. Muted, the engine
+  // keeps nothing that was mixed.
+  async function testModernRecovery() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const { sampleBank } = await import('/src/audio/sampleBank.ts');
+      const { modernScore } = await import('/src/audio/modernScores.ts');
+      const problems = [];
+      const before = { style: music['style'], wanted: music['wanted'] };
+      const { ctx, master } = music.getSfxBus();
+      const analyser = ctx.createAnalyser();
+      master.connect(analyser);
+      const wave = new Float32Array(analyser.fftSize);
+      const until = async (so, ms) => {
+        const by = performance.now() + ms;
+        while (!so() && performance.now() < by) await new Promise((r) => setTimeout(r, 30));
+        return so();
+      };
+      const sounds = () => {
+        analyser.getFloatTimeDomainData(wave);
+        return wave.some((v) => Math.abs(v) > 0.02);
+      };
+      // The seconds of music that each piece is handed as it begins.
+      const inHand = {};
+      const begin = music['begin'];
+      const start = AudioBufferSourceNode.prototype.start;
+      music['begin'] = function (...args) {
+        let seconds = 0;
+        AudioBufferSourceNode.prototype.start = function (...when) {
+          seconds += this.buffer.duration / 3;
+          return start.apply(this, when);
+        };
+        try {
+          return begin.apply(this, args);
+        } finally {
+          AudioBufferSourceNode.prototype.start = start;
+          inHand[args[1]] = seconds;
+        }
+      };
+      const key = 'overworld:2';
+      const plays = () => music['active']?.key === key;
+      try {
+        music.setStyle('classic');
+        music.setStyle('modern');
+        music.play(key);
+        if (!(await until(plays, 40000))) problems.push(`${key} never began`);
+        else {
+          if (inHand[key] < 3) problems.push(`${key} begins with ${inHand[key].toFixed(1)} s in hand`);
+          for (const [by, mend] of [['new workers', () => !!sampleBank['mixer']], ['the main thread', () => !!sampleBank['here']]]) {
+            const lost = music['active'];
+            const waits = sampleBank.open(modernScore(key), ctx.sampleRate, 0);
+            sampleBank['mixer'].postMessage({ do: 'read', id: 0, frames: -1 });
+            waits.ask(24000);
+            let waited = false;
+            void waits.settled().then(() => (waited = true));
+            if (!(await until(() => plays() && music['active'] !== lost, 40000))) {
+              problems.push('the music does not come back after a worker failed');
+              break;
+            }
+            if (!waited) problems.push('somebody still waits for a worker that failed');
+            if (!mend()) problems.push(`the work of the worker that failed is not done by ${by}`);
+            // What is heard has to be the track that came back and not the end of the one before.
+            const gone = ctx.currentTime + 2.5;
+            if (ctx.state === 'running' && !(await until(() => ctx.currentTime > gone && sounds(), 10000))) problems.push(`the music comes back silent from ${by}`);
+          }
+          await until(() => music['openings'].length > 0, 40000);
+          if (!music['openings'].length) problems.push('nothing is mixed ahead after a worker failed');
+          music.setStyle('mute');
+          if (music['openings'].length || sampleBank['streams'].size > 1) problems.push('what was mixed ahead is kept while the music is off');
+          music.setStyle('modern');
+          if (!(await until(plays, 40000))) problems.push('the music does not come back after it was off');
+        }
+      } finally {
+        delete music['begin'];
+        master.disconnect(analyser);
+        // The tests that follow have the workers again.
+        music.setStyle('mute');
+        sampleBank['here'] = null;
+        sampleBank['queue'] = [];
+        sampleBank['failures'] = -1;
+        sampleBank['fail']('the end of a test');
+        music.setStyle(before.style);
+        if (before.wanted) music.play(before.wanted);
+      }
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'two workers stopped and the music came back twice, and nothing is kept while it is off' };
+  }
+
   // The Modern music as the game mixes it, without its drums, whose strokes begin as
   // abruptly as a fault does. What is left is smooth, so a sample that stands far from
   // the curve through its neighbours and far above what is around it is a click: a note
@@ -4770,7 +4863,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       };
       const SECONDS = 20;
       const own = AudioBufferSourceNode.prototype.start;
-      for (const key of ['battle:1', 'overworld:9', 'battle:10']) {
+      // A computer plays at either of the two rates, and a note falls between other frames in each.
+      for (const [key, rate] of [['battle:1', 44100], ['battle:1', 48000], ['overworld:9', 48000], ['battle:10', 44100]]) {
         const score = modernScore(key);
         const { tracks } = score;
         let started = 0;
@@ -4780,7 +4874,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         };
         try {
           score.tracks = tracks.filter(({ inst }) => INSTRUMENTS[inst].loop);
-          const buffer = await music.renderScore(key, 'modern', SECONDS);
+          const buffer = await music.renderScore(key, 'modern', SECONDS, rate);
           // A click planted in it has to be found, or the search proves nothing.
           const heard = buffer.getChannelData(0);
           const planted = heard.slice();
@@ -4798,7 +4892,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return problems;
     });
     if (problems.length) return { pass: false, detail: problems.join(' | ') };
-    return { pass: true, detail: 'three scores rendered without a click, and few sources' };
+    return { pass: true, detail: 'three scores rendered without a click, at both rates, and few sources' };
   }
 
   // The attacks by their level at the hit: a basic one, an Analytic one over it, an
@@ -11212,6 +11306,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: an emptied Superposition loadout', testSuperpositionEmptied);
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
+  add('music: a worker that stops', testModernRecovery);
   add('music: no click in the Modern music', testModernClicks);
   add('sound: the interface and its volumes', testSounds);
   add('sound: the attacks and their levels', testAttackSounds);

@@ -27,25 +27,33 @@ const keyOf = (inst: InstrumentId, zone: number) => `${inst}:${zone}`;
 // made into buffers as it comes, and not in the frame a score begins in.
 export class StemStream {
   asked = 0; // frames
+  // Nothing more will come, because what was mixing it is gone.
+  lost = false;
+  private come = 0; // frames
   private there: Chunk[] = [];
   private sink: ((chunk: Chunk) => void) | null = null;
-  private arrived = () => {};
-  // Resolves with the first chunk.
-  readonly begun = new Promise<void>((resolve) => (this.arrived = resolve));
+  private waiting: (() => void)[] = [];
 
   constructor(
     private order: (order: Order) => void,
     private id: number,
-    score: ModernScore,
-    readonly rate: number,
-    fromBeat: number
-  ) {
-    order({ do: 'open', id, score, rate, fromBeat });
+    readonly rate: number
+  ) {}
+
+  // Whether all that was asked for is there. A score that begins with less in hand
+  // falls silent when the main thread stalls right after.
+  get ready(): boolean {
+    return !this.lost && this.come >= this.asked;
   }
 
-  // Whether it can begin now.
-  get ready(): boolean {
-    return this.there.length > 0;
+  // Resolves when it is ready or lost.
+  async settled(): Promise<void> {
+    if (!this.ready && !this.lost) await new Promise<void>((resolve) => this.waiting.push(resolve));
+  }
+
+  lose() {
+    this.lost = true;
+    for (const go of this.waiting.splice(0)) go();
   }
 
   ask(frames: number) {
@@ -62,7 +70,8 @@ export class StemStream {
     });
     if (this.sink) this.sink(chunk);
     else this.there.push(chunk);
-    this.arrived();
+    this.come += stems[0].length;
+    if (this.ready) for (const go of this.waiting.splice(0)) go();
   }
 
   pour(sink: (chunk: Chunk) => void) {
@@ -75,7 +84,15 @@ export class StemStream {
   }
 }
 
+// A worker that fails is hired again, and after so many failures the main thread does
+// the work.
+const FAILURES = 2;
+
 class SampleBank {
+  // Told when every sample and every stream is gone. What is playing has to be asked
+  // for again.
+  onLost = () => {};
+  private failures = 0;
   private made = new Set<string>();
   private pending = new Map<string, { promise: Promise<void>; done: () => void; request: ZoneRequest }>();
   private makers: Worker[] | null = null;
@@ -83,8 +100,8 @@ class SampleBank {
   private next = 0;
   private streams = new Map<number, StemStream>();
   private streamId = 0;
-  // Set where the browser refuses the workers. The zones are then made here,
-  // one to a task, so the page still draws between them, and so are the chunks.
+  // Set where the workers fail or the browser refuses them. The zones are then made
+  // here, one to a task, so the page still draws between them, and so are the chunks.
   private here: Mixer | null = null;
   private queue: ZoneRequest[] = [];
 
@@ -94,7 +111,11 @@ class SampleBank {
 
   // Resolves when every zone asked for can be played.
   async load(requests: ZoneRequest[]): Promise<void> {
-    await Promise.all(requests.map((request) => this.make(request)));
+    let failures;
+    do {
+      failures = this.failures;
+      await Promise.all(requests.map((request) => this.make(request)));
+    } while (failures !== this.failures);
   }
 
   // Lets go of every sample but these, so that a long session holds the
@@ -110,13 +131,15 @@ class SampleBank {
   // The stems of a score whose samples are there.
   open(score: ModernScore, rate: number, fromBeat: number): StemStream {
     const id = ++this.streamId;
-    const stream = new StemStream(this.order, id, score, rate, fromBeat);
+    const stream = new StemStream(this.order, id, rate);
     this.streams.set(id, stream);
+    this.order({ do: 'open', id, score, rate, fromBeat });
     return stream;
   }
 
-  // Hands an order to the one that mixes.
+  // Hands an order to the one that mixes, unless it is about a stream that is gone.
   private order = (order: Order, transfer: Transferable[] = []) => {
+    if ('id' in order && !this.streams.has(order.id)) return;
     if (order.do === 'close') this.streams.delete(order.id);
     const { here } = this;
     if (!here) this.mixer!.postMessage(order, transfer);
@@ -135,12 +158,12 @@ class SampleBank {
     let done = () => {};
     const promise = new Promise<void>((resolve) => (done = resolve));
     this.pending.set(key, { promise, done, request });
-    this.send(request);
+    if (this.here || this.makers) this.send(request);
+    else this.hire();
     return promise;
   }
 
   private send(request: ZoneRequest) {
-    if (!this.makers && !this.here) this.hire();
     if (this.here) {
       this.queue.push(request);
       if (this.queue.length === 1) window.setTimeout(this.makeHere, 0);
@@ -150,35 +173,55 @@ class SampleBank {
     this.makers![this.next++ % this.makers!.length].postMessage(order);
   }
 
+  // Hires the workers and gives them what is waiting to be made.
   private hire() {
+    const crew: Worker[] = [];
+    // What a worker that was let go of still had to say is not listened to.
+    const hired = () => this.makers === crew;
     try {
       const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
-      const workers = Array.from({ length: count + 1 }, () => {
+      while (crew.length <= count) {
         const worker = new InstrumentWorker();
+        crew.push(worker);
         worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+          if (!hired()) return;
           if ('made' in data) this.keep(data.inst, data.zone, data.made);
           else this.streams.get(data.id)?.receive(data.stems);
         };
-        worker.onerror = () => this.fallBack();
-        return worker;
-      });
-      this.mixer = workers.pop()!;
-      this.makers = workers;
+        worker.onerror = (event) => {
+          event.preventDefault();
+          if (hired()) this.fail(event.message);
+        };
+      }
     } catch (e) {
-      this.fallBack();
+      crew.forEach((worker) => worker.terminate());
+      this.fail(String(e));
+      return;
     }
+    this.mixer = crew.pop()!;
+    this.makers = crew;
+    for (const { request } of this.pending.values()) this.send(request);
   }
 
-  // A browser that refuses the workers refuses them before the first zone is
-  // made, and no score is opened until all of its zones are.
-  private fallBack() {
-    if (this.here) return;
-    this.here = new Mixer();
+  // A worker stopped, for want of memory or because the browser refuses it. The
+  // samples and the streams went with it, so all begins again with new workers, or
+  // here. What is waiting for a zone goes on waiting and gets it from them.
+  private fail(why: string) {
+    console.warn(`music: a worker failed (${why})`);
     this.makers?.forEach((worker) => worker.terminate());
     this.mixer?.terminate();
     this.makers = this.mixer = null;
-    this.queue = [...this.pending.values()].map(({ request }) => request);
-    window.setTimeout(this.makeHere, 0);
+    this.made.clear();
+    const streams = [...this.streams.values()];
+    this.streams.clear();
+    if (++this.failures < FAILURES) {
+      if (this.pending.size) this.hire();
+    } else {
+      this.here = new Mixer();
+      for (const { request } of this.pending.values()) this.send(request);
+    }
+    for (const stream of streams) stream.lose();
+    this.onLost();
   }
 
   private makeHere = () => {
