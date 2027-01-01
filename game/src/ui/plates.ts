@@ -124,11 +124,20 @@ const lights = new WeakMap<Phaser.GameObjects.Text, PlateLight>();
 const followed = new WeakSet<Phaser.GameObjects.Text>();
 
 // While a panel is open the controls of the screen behind it do nothing, so
-// they do not light up either.
+// they do not light up either. The same holds for the move menu of a battle
+// while the turn is locked, whatever stands over the field then. They stay
+// interactive, since Phaser sends no pointerout to a control that is switched
+// off, and a pressed plate would stay lit.
 export function standsBehindPanel(text: Phaser.GameObjects.GameObject): boolean {
-  const scene = text.scene as unknown as { dialogueContainer?: Phaser.GameObjects.Container; eraseConfirm?: Phaser.GameObjects.Container };
+  const scene = text.scene as unknown as {
+    dialogueContainer?: Phaser.GameObjects.Container;
+    popup?: Phaser.GameObjects.Container | null;
+    turnLock?: boolean;
+    moveMenu?: Phaser.GameObjects.Container;
+  };
+  if (scene.turnLock && scene.moveMenu && text.parentContainer === scene.moveMenu) return true;
   // The title's one panel goes by a name of its own.
-  const panel = scene.dialogueContainer ?? scene.eraseConfirm;
+  const panel = scene.dialogueContainer ?? scene.popup;
   if (!panel) return false;
   for (let p = text.parentContainer; p; p = p.parentContainer) if (p === panel) return false;
   return true;

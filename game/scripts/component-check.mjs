@@ -4048,6 +4048,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const hub = window.__game.scene.getScene('Hub');
       const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
       const { SETTINGS_CATEGORIES } = await import('/src/data/settings.ts');
+      const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+      // A list takes no press in the moment after the panel before it has closed.
+      const press = async (o) => {
+        while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+        o.emit('pointerdown', { id: 0 });
+      };
       const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
       const panels = [
         ['Qumatex', () => hub['showMaterialdex']()],
@@ -4100,7 +4106,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             if (!row) break;
             const label = row.text;
             done.add(label);
-            row.emit('pointerdown', { id: 0 });
+            await press(row);
             if (!hub.dialogueContainer) {
               problems.push(`${name}: the row "${label}" closed the panel`);
               open();
@@ -4110,7 +4116,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const next = drawn().find((o) => o.input && o.input.enabled && /^(▶|Next ▶)$/.test(o.text ?? ''));
           if (!next) break;
           if (next.getBounds().centerX < W * 0.36) arrows.add(Math.round(next.y));
-          next.emit('pointerdown', { id: 0 });
+          await press(next);
         }
         // Under two headings a list has another height, by the number of its rows.
         if (arrows.size > (name === 'noether' ? 2 : 1)) problems.push(`${name}: its arrows stand at ${[...arrows]}, not in one place`);
@@ -5970,6 +5976,289 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (got.length) return { pass: false, detail: got.join(' | ') };
       return { pass: true, detail: 'Qumatex, Settings, Anderson and Noether keep their state and their row' };
     });
+  }
+
+  // What two quick taps, or two fingers, do on a phone at the largest text, by real touch
+  // events that go through the game's own hit test. What opened inside the first tap is known
+  // to that test once it is drawn, and a slow renderer can take longer over it than the
+  // grace lasts, so the clock stands still between the two.
+  async function testTapsAndFingers() {
+    return onPhone(async () => {
+      const problems = [];
+      const helpers = () =>
+        page.evaluate(() => {
+          const canvas = window.__game.canvas;
+          const flat = (list) => list.flatMap((o) => (o.list ? flat(o.list) : [o]));
+          const touch = (type, id, x, y) => {
+            const c = canvas.getBoundingClientRect();
+            const k = c.width / window.__game.scale.gameSize.width;
+            const at = { clientX: c.left + x * k, clientY: c.top + y * k, pageX: c.left + x * k, pageY: c.top + y * k };
+            const one = new Touch({ identifier: id, target: canvas, ...at });
+            canvas.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [one], changedTouches: [one] }));
+          };
+          const tap = (x, y) => {
+            touch('touchstart', 7, x, y);
+            touch('touchend', 7, x, y);
+          };
+          const drawn = (n = 2) => new Promise((done) => window.__game.events.once('postrender', () => (n > 1 ? drawn(n - 1).then(done) : done())));
+          // Returns what `look` saw between the two taps and after them.
+          const twice = async (x, y, look) => {
+            const at = performance.now();
+            performance.now = () => at;
+            try {
+              tap(x, y);
+              await drawn();
+              const between = look();
+              tap(x, y);
+              return [between, look()];
+            } finally {
+              delete performance.now;
+            }
+          };
+          window.__qmTouch = { flat, touch, tap, drawn, twice };
+        });
+
+      // The title: a second tap on the erase line leaves its question open, also where the line
+      // and Cancel overlap, and a tap beside a button of the question is that button's.
+      const question = async (fn, arg) => {
+        await page.evaluate(async () => {
+          const { defaultSave, persistFromRegistry } = await import('/src/data/save.ts');
+          const r = window.__game.registry;
+          localStorage.clear();
+          for (const [k, v] of Object.entries({ ...defaultSave(false), fontScale: 2 })) r.set(k, v);
+          persistFromRegistry(r);
+          window.__game.scene.getScene('Title').scene.restart();
+        });
+        await settle(6);
+        await game.pressable(page);
+        return page.evaluate(fn, arg);
+      };
+      await helpers();
+      const again = await question(() => {
+        const { flat } = window.__qmTouch;
+        const t = window.__game.scene.getScene('Title');
+        const on = (list, label) => flat(list).find((o) => o.input?.enabled && o.text?.startsWith(label));
+        const line = on(t.children.list, 'New Game').getBounds();
+        t['confirmNewGame']();
+        const both = Phaser.Geom.Rectangle.Intersection(line, on(t['popup'].list, 'Cancel').getBounds());
+        t['popup'].destroy();
+        t['popup'] = null;
+        return { x: both.centerX, y: both.centerY, room: Math.min(both.width, both.height) };
+      });
+      if (again.room < 4) problems.push('the erase line and Cancel no longer overlap, so nothing is tested there');
+      const open = await question(({ x, y }) => {
+        const t = window.__game.scene.getScene('Title');
+        return window.__qmTouch.twice(x, y, () => !!t['popup']);
+      }, again);
+      if (!open[0]) problems.push('a tap on the erase line asks nothing');
+      else if (!open[1]) problems.push('a double tap on the erase line closes its question again');
+      for (const side of ['above', 'below', 'right of']) {
+        await question(() => window.__game.scene.getScene('Title')['confirmNewGame']());
+        await settle(3);
+        await game.pressable(page);
+        const stays = await page.evaluate((side) => {
+          const t = window.__game.scene.getScene('Title');
+          const b = window.__qmTouch.flat(t['popup'].list).find((o) => o.text === 'Cancel').getBounds();
+          const [x, y] = { above: [b.centerX, b.top - 5], below: [b.centerX, b.bottom + 5], 'right of': [b.right + 5, b.centerY] }[side];
+          window.__qmTouch.tap(x, y);
+          return !!t['popup'];
+        }, side);
+        if (stays) problems.push(`a touch 5 px ${side} Cancel on the title does nothing`);
+      }
+
+      // The Lab: whatever opens a panel is tapped twice, at every place where something to
+      // press of that panel comes up under it. The panel stays as it opened.
+      if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+      await helpers();
+      const lab = await page.evaluate(async () => {
+        const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+        const { PLATE_CHOSEN } = await import('/src/ui/theme.ts');
+        const { flat, tap, drawn, twice } = window.__qmTouch;
+        const hub = window.__game.scene.getScene('Hub');
+        const calm = async () => {
+          while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+        };
+        const pressable = (list) => flat(list).filter((o) => o.visible && o.input?.enabled && o.input.hitArea);
+        const panel = () => hub.dialogueContainer && flat(hub.dialogueContainer.list);
+        const state = () => panel()?.filter((o) => typeof o.text === 'string' && (o.style.backgroundColor === PLATE_CHOSEN || /^\d+\/\d+$/.test(o.text))).map((o) => o.text).join(', ');
+        const close = async () => {
+          if (hub.dialogueContainer) hub.closeDialogue();
+          await drawn();
+          await calm();
+        };
+        const out = [];
+        let pairs = 0;
+        const door = hub['doorLabel']();
+        const spots = pressable(hub.children.list).filter((o) => o.text !== door && o._text !== door).map((o) => o.getBounds());
+        for (const spot of spots) {
+          await close();
+          tap(spot.centerX, spot.centerY);
+          if (!panel()) {
+            out.push(`nothing opens at ${Math.round(spot.centerX)},${Math.round(spot.centerY)}`);
+            continue;
+          }
+          const under = pressable(hub.dialogueContainer.list).map((o) => [o.text, Phaser.Geom.Rectangle.Intersection(spot, o.getBounds())]).filter(([, b]) => b.width > 3 && b.height > 3);
+          for (const [label, { centerX: x, centerY: y }] of under) {
+            await close();
+            const [[was, before], [now, after]] = await twice(x, y, () => [hub.dialogueContainer, state()]);
+            pairs += 1;
+            if (!was || now !== was || after !== before) out.push(`a double tap at ${Math.round(x)},${Math.round(y)} also presses "${label}"`);
+          }
+        }
+        // A list is walked through as fast as one likes: a page of Qumatex turned takes
+        // the next press at once.
+        await close();
+        hub['showMaterialdex']();
+        const pages = [];
+        for (let i = 0; i < 2; i++) {
+          panel().find((o) => o.input && o.text === '▶' && o.alpha === 1).emit('pointerdown', hub.input.activePointer);
+          pages.push(panel().find((o) => /^\d+\/\d+$/.test(o.text)).text.split('/')[0]);
+        }
+        if (pages.join() !== '2,3') out.push(`two quick presses on the arrow of Qumatex lead to page ${pages.join(' and ')}`);
+        hub.closeDialogue();
+        return { out, pairs };
+      });
+      problems.push(...lab.out);
+      if (lab.pairs < 8) problems.push(`only ${lab.pairs} double taps in the Lab`);
+
+      // The walking arrows under two fingers and under one that slides.
+      await jumpToScene('Overworld', { world: 2, regenerate: true });
+      if (!(await waitOverworldActive(2))) return { pass: false, detail: 'World 2 never opened' };
+      await resolveOverworldDialogue(15);
+      await until(() => window.__game.scene.getScene('Overworld')['touchPad']?.held && window.__game.scene.getScene('Overworld')['touchPad'].held().dx === 0);
+      await settle(3);
+      problems.push(
+        ...(await page.evaluate(() => {
+          const { flat, touch } = window.__qmTouch;
+          const s = window.__game.scene.getScene('Overworld');
+          const plates = flat(s.children.list).filter((o) => o.type === 'Rectangle' && o.input && o.width === 62).map((o) => ({ o, x: o.getBounds().centerX, y: o.getBounds().centerY }));
+          if (plates.length !== 4) return [`${plates.length} walking arrows`];
+          const by = (pick) => plates.reduce((a, b) => (pick(b) < pick(a) ? b : a));
+          const at = { up: by((p) => p.y), down: by((p) => -p.y), left: by((p) => p.x), right: by((p) => -p.x), off: { x: 430, y: 200 } };
+          const out = [];
+          const does = (what, type, id, where, want, lit) => {
+            touch(type, id, at[where].x, at[where].y);
+            const { dx, dy } = s['touchPad'].held();
+            const now = { '0,-1': 'up', '0,1': 'down', '-1,0': 'left', '1,0': 'right', '0,0': 'none' }[`${dx},${dy}`];
+            const shines = plates.filter((p) => p.o.fillAlpha > 0.6).length;
+            if (now !== want || shines !== lit) out.push(`the walking arrows: ${what} leads to ${now} with ${shines} lit, not ${want} with ${lit}`);
+          };
+          does('a finger on Up', 'touchstart', 1, 'up', 'up', 1);
+          does('a second one on Right', 'touchstart', 2, 'right', 'right', 2);
+          does('the second one lifted', 'touchend', 2, 'right', 'up', 1);
+          does('the first slid to Left', 'touchmove', 1, 'left', 'left', 1);
+          does('the first slid off', 'touchmove', 1, 'off', 'none', 0);
+          does('the first slid back to Down', 'touchmove', 1, 'down', 'down', 1);
+          does('a second one on Down too', 'touchstart', 2, 'down', 'down', 1);
+          does('the first lifted from Down', 'touchend', 1, 'down', 'down', 1);
+          does('the second lifted beside the arrows', 'touchend', 2, 'off', 'none', 0);
+          return out;
+        }))
+      );
+
+      // An attack under the lock neither lights up nor sounds, and does both without it.
+      const wild = await page.evaluate(async () => (await import('/src/data/materials.ts')).findMaterialByName('Nickel Oxide'));
+      await jumpToScene('Battle', { world: 1, attackMultiplier: 1, isRival: false, wild });
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the battle never opened' };
+      await until(() => {
+        const s = window.__game.scene.getScene('Battle');
+        return !s['turnLock'] && s['moveMenu']?.visible && s['moveMenu'].alpha === 1;
+      });
+      await game.pressable(page);
+      const answers = await page.evaluate(() => {
+        const { flat, touch } = window.__qmTouch;
+        const s = window.__game.scene.getScene('Battle');
+        const row = flat(s['moveMenu'].list).find((o) => o.input?.enabled && o.width > 150);
+        const { centerX: x, centerY: y } = row.getBounds();
+        let sounds = 0;
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function (...args) {
+          sounds += 1;
+          return start.apply(this, args);
+        };
+        // Only the press of the plate itself: what the attack does is not run.
+        const cast = row.listeners('pointerdown').pop();
+        row.off('pointerdown', cast);
+        const seen = {};
+        for (const locked of [true, false]) {
+          s['turnLock'] = locked;
+          sounds = 0;
+          let drawn = 0;
+          row.updateText = function () {
+            drawn += 1;
+            return Phaser.GameObjects.Text.prototype.updateText.call(this);
+          };
+          touch('touchstart', 7, x, y);
+          seen[locked ? 'locked' : 'free'] = { sounds, drawn };
+          touch('touchend', 7, x, y);
+          delete row.updateText;
+        }
+        OscillatorNode.prototype.start = start;
+        return seen;
+      });
+      if (answers.locked.sounds || answers.locked.drawn) problems.push(`an attack under the lock answers a press with ${answers.locked.sounds} sounds and ${answers.locked.drawn} drawings`);
+      if (!answers.free.sounds || !answers.free.drawn) problems.push(`a free attack answers a press with ${answers.free.sounds} sounds and ${answers.free.drawn} drawings`);
+
+      if (problems.length) return { pass: false, detail: `${problems.length}: ${problems.slice(0, 14).join(' | ')}` };
+      return { pass: true, detail: `the title, ${lab.pairs} double taps in the Lab, the walking arrows and the locked menu hold` };
+    });
+  }
+
+  // A list costs what it shows: a picked row is drawn anew with the one that was picked
+  // before, each once, and a name too long for its row is cut before it is drawn.
+  async function testRowsDrawnOnce() {
+    if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+    const problems = await page.evaluate(async () => {
+      const { LAB_STATIONS } = await import('/src/scenes/panels/hubStations.ts');
+      const { PLATE_CHOSEN, PLATE_IDLE } = await import('/src/ui/theme.ts');
+      const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+      const hub = window.__game.scene.getScene('Hub');
+      const guardians = Object.values(window.__game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+      const flat = (list) => list.flatMap((o) => (o.list ? flat(o.list) : [o]));
+      const proto = Phaser.GameObjects.Text.prototype;
+      const draw = proto.updateText;
+      const drawn = new Map();
+      proto.updateText = function () {
+        drawn.set(this, (drawn.get(this) ?? 0) + 1);
+        return draw.call(this);
+      };
+      const out = [];
+      try {
+        const rows = () => flat(hub.dialogueContainer.list).filter((o) => o.input && o.height > 20 && [PLATE_CHOSEN, PLATE_IDLE].includes(o.style?.backgroundColor));
+        let cut = 0;
+        const panels = { ...Object.fromEntries(LAB_STATIONS.map((st) => [st.label, () => st.onClick(hub)])), ...Object.fromEntries(guardians.map((g) => [g.id, () => g.open(hub)])) };
+        for (const [name, open] of Object.entries(panels)) {
+          hub.closeDialogue();
+          drawn.clear();
+          open();
+          cut += rows().filter((o) => o._text.includes('…')).length;
+          const most = [...drawn].reduce((a, b) => (b[1] > a[1] ? b : a));
+          // A row is made, fitted with its plate and its fixed size, and that is all.
+          if (rows().includes(most[0]) && most[1] > 6) out.push(`${name} draws "${most[0].text}" ${most[1]} times as it opens`);
+        }
+        if (!cut) out.push('no list has a name to cut');
+        for (const name of ['Moves', 'Story']) {
+          hub.closeDialogue();
+          panels[name]();
+          const here = rows();
+          const next = here.find((o) => o.style.backgroundColor === PLATE_IDLE);
+          while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+          drawn.clear();
+          next.emit('pointerdown', hub.input.activePointer);
+          const count = here.map((o) => drawn.get(o) ?? 0);
+          const lit = here.filter((o) => o.style.backgroundColor === PLATE_CHOSEN);
+          if (lit.length !== 1 || lit[0] !== next) out.push(`${name}: "${next.text}" was pressed and ${lit.map((o) => `"${o.text}"`).join(', ')} stands chosen`);
+          // The pressed plate also darkens and lights up again by its own.
+          if (count.reduce((a, b) => a + b, 0) > 3) out.push(`${name}: a pick draws its ${here.length} rows ${count.join(', ')} times`);
+        }
+      } finally {
+        proto.updateText = draw;
+        hub.closeDialogue();
+      }
+      return out;
+    });
+    if (problems.length) return { pass: false, detail: problems.slice(0, 8).join(' | ') };
+    return { pass: true, detail: 'a pick draws two rows, and a long name is cut before it is drawn' };
   }
 
   // The last boss is fought with the arena pulled back under a second camera,
@@ -11101,6 +11390,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: the title, the Lab and its panels', testPhoneLab);
   add('phone: a world, a battle and a finger', testPhonePlay);
   add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
+  add('phone: two quick taps and two fingers', testTapsAndFingers);
+  add('lab: a list draws its rows once', testRowsDrawnOnce);
   add('phone: every setting under a finger', () => testEverySetting(PHONE));
   add('tablet: every setting under a finger', () => testEverySetting(TABLET));
   add('phone and tablet: full screen', testFullScreen);
