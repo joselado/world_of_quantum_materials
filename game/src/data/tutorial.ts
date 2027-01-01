@@ -82,7 +82,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     listLabel: 'Welcome',
     unlock: { kind: 'tip' },
     body:
-      'It began with small and cold things. Now a Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it. This room is the Lab. Qumatex catalogs every quantum material you discover, and the door leads to your first world. Your progress autosaves as you play, no button needed.',
+      'It began with small and cold things. Now a Decoherence is spreading through the quantum material worlds. You are a quantum material yourself, walking these worlds to master every phase of matter and stabilize it.\n\nThis room is the Lab. No road leads here, and you can be here from every world, because you carry it with you. You can think of it as your mind palace. Whatever you find and learn on the way gets its place in it. It is a small room, cool and quiet, and it feels like home.\n\nQumatex catalogs every quantum material you discover, and the door leads out to the worlds. Your progress autosaves as you play, no button needed.',
   },
   modes: {
     title: 'Story Mode vs. Superposition Mode',
@@ -199,7 +199,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
 // body, the same way the Story station always shows the Detailed story. A
 // topic read only at the station has no popup and so no Brief body.
 export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
-  lab: 'It began with small and cold things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
+  lab: 'It began with small and cold things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.\n\nThis room is the Lab. You can think of it as your mind palace. It is a small room, cool and quiet, and it feels like home.',
   controls:
     'Arrow keys walk, Up/Down forward and back, Left/Right sideways. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab. With a question, an attack or a guardian and in the Lab, the arrows move a light and Space takes what is lit.',
   encounter: 'A wild material\'s quiz boosts you if right, weakens you if wrong. "Let me pass" skips the fight.',
@@ -235,9 +235,9 @@ export const TUTORIAL_TIP_FINGER: Partial<Record<TutorialTipId, { body: string; 
 // what has been done here.
 const SUPERPOSITION_WELCOME = {
   body:
-    'It began with small and cold things, and a Decoherence spread through the quantum material worlds. Here that story has been told. The Decoherence is stabilized, all ten golems have fallen, and every pass is open. You are a quantum material yourself, free to walk these worlds as you like. This room is the Lab. Qumatex catalogs every quantum material, the door leads to the first world, and Bloch folds you to any other. You begin in the third epoch, where the wild crystals are at their strongest, and Bloch leads back to the two gentler ones. Your progress autosaves as you play, no button needed.',
+    'It began with small and cold things, and a Decoherence spread through the quantum material worlds. Here that story has been told. The Decoherence is stabilized, all ten golems have fallen, and every pass is open. You are a quantum material yourself, free to walk these worlds as you like.\n\nThis room is the Lab. No road leads here, and you can be here from every world, because you carry it with you. You can think of it as your mind palace. Whatever you find and learn on the way gets its place in it. It is a small room, cool and quiet, and it feels like home.\n\nQumatex catalogs every quantum material, the door leads out to the worlds, and Bloch, here in this room, folds you to any of them. You begin in the third epoch, where the wild crystals are at their strongest, and Bloch leads back to the two gentler ones. Your progress autosaves.',
   brief:
-    'It began with small and cold things, and now the Decoherence is stabilized. All ten golems have fallen, and every pass is open. You begin in the third and strongest epoch, and Bloch folds you to any world of any epoch. Your progress autosaves.',
+    'It began with small and cold things, and now the Decoherence is stabilized. All ten golems have fallen, and every pass is open. You begin in the third and strongest epoch, and Bloch folds you to any world of any epoch. Your progress autosaves.\n\nThis room is the Lab. You can think of it as your mind palace. It is a small room, cool and quiet, and it feels like home.',
 };
 
 // The body a popup shows, picked by the Text Length setting and by what walks,

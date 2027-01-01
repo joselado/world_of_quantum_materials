@@ -4463,7 +4463,7 @@ sharing state. A save of this mode is born where a finished Story Mode stands: `
 takes the fields of `data/epochs.ts`'s `finishedStory()`, which are the epoch, the progress of all three, `worldLoreSeen` and
 `storyBeatsSeen`. They are given there, with the random impurity, and not in the grant below, which is given anew
 by every scene and would take back a rival that the map stood up again. `tipBodyFor` has a welcome of its own for the
-mode (`SUPERPOSITION_WELCOME`). Several things key off `isSuperpositionMode()`:
+mode (`SUPERPOSITION_WELCOME`), and both welcomes have the same words on what the Lab is, in a paragraph of their own. Several things key off `isSuperpositionMode()`:
 - `OverworldScene.applySuperpositionUnlocks(registry)` (exported right after `BUILT_WORLDS`,
   registry-only with no scene/world dependency of its own) is the shared "everything is
   already unlocked" grant, called from two places: `HubScene.create()` (which stands every

@@ -5201,6 +5201,55 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'keys on a computer, arrows on a phone, both on a laptop with a touchscreen' };
   }
 
+  // The welcome of the Lab in both modes, both lengths, both languages and the smallest and
+  // largest text: it says what the Lab is, and a long one goes on over pages and is not set smaller.
+  async function testWelcome() {
+    await resetRegistryOnly();
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+    await settle(4);
+    const problems = [];
+    for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [1, 2]) {
+      const where = `${superposition ? 'Superposition' : 'Story'} Mode, ${lang} ${length} at ${scale}`;
+      await page.evaluate(async ({ lang, superposition, length, scale }) => {
+        await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+        const s = window.__game.scene.getScene('Hub');
+        s.closeDialogue();
+        for (const [key, value] of Object.entries({ fontScale: scale, storyLength: length, tutorialTipsSeen: [], tutorialTipsEnabled: true })) window.__game.registry.set(key, value);
+        // The save stays in its own slot.
+        window.__game.registry.set('superpositionMode', superposition);
+        const { tipBodyFor, TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { showTipPopup } = await import('/src/scenes/panels/tipPopup.ts');
+        const body = tipBodyFor('lab', length, window.__game.registry);
+        window.__game.registry.set('superpositionMode', false);
+        if (superposition) showTipPopup(s, TUTORIAL_TIPS.lab.title, body.split('\n\n'));
+        else s['maybeShowLabTip']();
+      }, { lang, superposition, length, scale });
+      let read = '';
+      for (let n = 1; ; n++) {
+        await settle(2);
+        problems.push(...(await game.panelOverflow(page)).map((o) => `${where}, page ${n}: ${o}`), ...(await phoneFaultsIf(`${where}, page ${n}`)));
+        const now = await page.evaluate(() => {
+          const texts = window.__game.scene.getScene('Hub').dialogueContainer.list.filter((o) => typeof o.text === 'string');
+          const [title, button, body] = [texts[0], texts.find((o) => o.input), texts.find((o) => !o.input && o !== texts[0])];
+          return { text: body.text, px: parseFloat(body.style.fontSize), title: parseFloat(title.style.fontSize), last: button.text };
+        });
+        read += `${now.text} `;
+        if (now.px < (now.title * 12) / 16 - 1) problems.push(`${where}, page ${n}: the text is set down to ${now.px} px`);
+        await page.evaluate(async () => {
+          const { inPressGrace } = await import('/src/ui/pressGrace.ts');
+          while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
+          window.__game.scene.getScene('Hub').dialogueContainer.list.find((o) => o.input).emit('pointerdown', { id: 0 });
+        });
+        if (!(await page.evaluate(() => !!window.__game.scene.getScene('Hub').dialogueContainer))) break;
+        if (n > 5) return { pass: false, detail: `${where}: the welcome never ends` };
+      }
+      read = read.replace(/\s+/g, ' ');
+      for (const words of lang === 'en' ? ['mind palace', 'cool and quiet, and it feels like home'] : ['muistipalatsi', 'viileä ja hiljainen, ja se tuntuu kodilta']) if (!read.includes(words)) problems.push(`${where}: no '${words}' in "${read}"`);
+    }
+    return problems.length ? { pass: false, detail: `${problems.length}: ${problems.slice(0, 6).join(' | ')}` } : { pass: true, detail: 'it says what the Lab is in both modes, on pages that fit, in English and Finnish' };
+  }
+
   // Anderson dopes a crystal in for free where it opens a channel or is paid for, which is
   // what his tip says.
   async function testFreeImpurity() {
@@ -9300,7 +9349,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         await settle(4);
       };
       const problems = [];
-      for (const [what, lines] of [['the first time', 5], ['the second time', 1], ['without stories', 0]]) {
+      for (const [what, lines] of [['the first time', 6], ['the second time', 1], ['without stories', 0]]) {
         await toTitle();
         await enter(lines > 0, what === 'the first time');
         if (!(await waitScene('Battle'))) return { pass: false, detail: `${what}: the fight never opened` };
@@ -13755,6 +13804,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('purchase: from the press to the save', testPurchase);
   add('purchase: what it is worth stands before the price', testWorthBeforePrice);
   add('purchase: the panel after a streak', testAfterStreak);
+  add('lab: the welcome says what the Lab is', testWelcome);
+  add('phone: the welcome of the Lab', () => onPhone(testWelcome));
   add('phone: the panel after a streak', () => onPhone(testAfterStreak));
   add('tips: the keys and the arrows of each device', testTipsOnEveryDevice);
   add('anderson: when an impurity is free', testFreeImpurity);

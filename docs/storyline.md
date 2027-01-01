@@ -565,7 +565,7 @@ true. The last one was never asked. "I was only asked what you are."
 
 You listen, as the voice said, to the wind in the fields, to the floes that knock
 together, to the long swells, and somewhere on the way they become one song. You
-heard it before you had a name, in a cold and quiet room, and you almost remember
+heard it before you had a name, in a cool and quiet room, and you almost remember
 the door. "Once more," says the voice, and it is very near now. "Then I will open."
 
 ### The Lab behind the last pass
@@ -623,9 +623,14 @@ not what I was. So the small crystal went out to walk. Welcome home."
 
 The small crystal is you. Then you hear the voice of the first page from near. You
 ask who the ten on your road were. "They were my gift," it says, "the ones who stood
-around me on the first night, as I remember them." And it never looked at you,
-because a state like this one ends when it is read too soon. So it kept its eyes
-closed, and it listened.
+around me on the first night, as I remember them."
+
+Then you ask about the Lab. "A cool and quiet room, on my first night. I kept only
+a faint memory of it, and you carried it with you. You were never far from home. You
+were always at home."
+
+And it never looked at you, because a state like this one ends when it is read too
+soon. So it kept its eyes closed, and it listened.
 
 ### The last fight
 

@@ -1644,6 +1644,11 @@ nobody walks alone.
 - **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
   with the replies of the player between them. She is glad and curious and does not threaten. She says who the ten on
   the road were, a gift, as she remembers them, and why she has kept her eyes closed.
+- **Between the two she answers what the Lab is.** The player asks "And the Lab?", and she says "A cool and quiet room, on
+  my first night. I kept only a faint memory of it, and you carried it with you. You were never far from home. You were
+  always at home." The words "cool and quiet" and "home" are those of the welcome of the Lab (section 4), and "One
+  song" has the same room, so the player can understand afterwards what the first text meant. Nothing before this talk explains
+  it. Both texts are the owner's (2027-01-01), and `content-lint` holds the shared words.
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

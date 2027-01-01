@@ -3510,7 +3510,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. A tip of
-  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  one paragraph only ever shrinks. One with a paragraph break, which is the welcome of the Lab and "Walking the Path" on a
   computer with the arrows up (below), goes on on a further screen where the first one fills the
   canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
   screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
