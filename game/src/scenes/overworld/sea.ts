@@ -114,8 +114,12 @@ export class Sea {
     const top = seaTop(view);
     if (view.plan.coast!.north) drawSeaMist(g, air);
     const wide = frame.x1 - frame.x0;
-    let [y0, c0] = [CANVAS_H + 200, water];
+    // The sheet begins where the water does, some rows before the last of the coast.
+    const { coast } = view.plan;
+    const begins = coast!.north ? view.camY - coast!.to + 7 : -3;
+    let [y0, c0] = [begins > 0 ? seaPoint(0, begins, level).y : CANVAS_H + 200, blend(water, air, begins > 0 ? seaAir(begins) : 0)];
     for (const ahead of BANDS) {
+      if (ahead <= begins) continue;
       const y = Math.max(top, seaPoint(0, ahead, level).y);
       const c = blend(water, air, seaAir(ahead));
       if (y < CANVAS_H && y < y0) g.fillGradientStyle(c, c, c0, c0, 1).fillRect(frame.x0, y, wide, y0 - y);

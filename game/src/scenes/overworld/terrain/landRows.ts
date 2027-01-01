@@ -385,7 +385,11 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
       const contour = inside ? (traced?.[x] ?? null) : null;
       const [far, near] = colors(tile, inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint);
       const put = (p: ContourPoint, color?: number) => land(p.x, p.y, color ?? (far === near ? far : blend(far, near, share(p.y))));
+      const deep = coast.at(x, gy);
+      // Only the tiles at the line of the water are cut, and the open sea has no ground.
+      if (!contour && deep < SHALLOW_TO - 2) continue;
       if (contour) shore(view, coast, contour.outline, put, drop);
+      else if (deep > GREEN + 2) shore(view, coast, SQUARE.map(([dx, dy]) => ({ x: x + dx, y: gy + dy })), put, drop);
       else for (const [dx, dy] of QUARTERS) shore(view, coast, QUARTERS.map(([qx, qy]) => ({ x: x + dx + qx, y: gy + dy + qy })), put, drop);
       if (contour) fades(view, contour, gy, -drop, false);
     }
@@ -476,6 +480,7 @@ const PALE_SHORE: ShoreTones = { beach: 0x2b2440, wet: 0x625a80, foam: 0x000000,
 const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.held === 0 ? PALE_SHORE : SHORES[theme]!);
 // The quarters of a tile, which are also the corners of one of them, in order.
 const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
+const SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
 const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 2, -0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
