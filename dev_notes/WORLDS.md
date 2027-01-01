@@ -65,6 +65,47 @@ they teach, in every epoch.
 
 A text that scolds, or that makes the player feel small for not knowing, fails this rule.
 
+### Who speaks, and to whom
+
+**The reader is a quantum material, and the quantum intelligence tells the story.** Decided by the
+owner on 2027-01-01 for the whole game and for the guide: "the idea that I want to transmit is that
+this is an immersive experience, that things are written to make you feel as if you are a quantum
+material", and "the quantum intelligence is in a way as if it was the narrator of the whole game".
+
+*The reader.* "You" is a crystal. No text calls the reader a player, a human or a person, and none
+counts on hands, eyes, a desk or a life outside. Where a device has to be named, the text names the
+keyboard, the mouse or the touchscreen and not the body. The premise says "You are a quantum
+material, the same kind of matter as everything that you will meet", and it does not explain why this
+should matter to you.
+
+*The speaker.* She understands every part of the worlds from inside. She is calm, a little amused and
+exact about the physics, and she is warm, as somebody who is glad that you are on the road. The warmth
+comes from attention to you and to the crystal in front of you, and not from praise. She never says who
+she is, and no line before the last part of the Ultraquantum story gives a hint that a reader would
+notice the first time. Somebody who reads it again after the end may smile. A guardian, a golem or a
+page of the surveyor keeps the voice of its own.
+
+*Inside and clear.* A mechanic is told from inside the lattice, and it stays clear what it is in the
+game: "it should be immersive, but it also should be clear what corresponds to what in the game". So:
+
+- The words of the game stay as they stand on the screen, always the same one for the same thing:
+  attack, move, passive, slot, level, qumatessence, essence, golem, guardian, epoch.
+- Where a thing appears for the first time, the text says what it is in the game and what it is in the
+  crystal. "Your attacks are the quasiparticles that your lattice can host. Phonon Beam is an attack,
+  and it throws a phonon."
+- Rules, prices and controls come first, and a warm sentence stands beside them and not inside them.
+- Where a beautiful sentence and a clear one conflict, the clear one is taken.
+- The physics is exact. A wrong feeling of being a crystal is worse than none.
+
+*The tips.* "The tooltips should be useful to the player, but at the same time they should be
+immersive." A tip comes while somebody is walking or fighting, so it is short, and after it one knows
+what to do next: the thing, the button or key, and what it changes. What happens in the crystal is the
+reason that it gives, in one sentence and not in a second text beside the useful one. This holds for the
+Detailed and the Brief length, for the tips of the edition, and for the pages of the Tutorial made of them.
+
+*The test.* Somebody who reads only the guide can say what is an attack and what is a passive, and
+somebody who reads one line of the story knows that it is about them.
+
 ---
 
 ## 1. The three rules
@@ -1055,6 +1096,30 @@ any world already visited — it does not sit beside World 1, it sits beside
 everywhere. The player is a quantum material and the Lab is where that material
 is examined, so it is better understood as the inside of the thing being played
 than as a room on the map.
+
+**What the game says it is**, decided by the owner on 2027-01-01 with both texts approved word by word.
+At the beginning the Lab is the mind palace of the player, in the welcome of the Lab and its page of the
+Tutorial:
+
+> This room is the Lab. No road leads here, and you can be here from every world, because you carry it
+> with you. You can think of it as your mind palace. Whatever you find and learn on the way gets its
+> place in it. It is a small room, cool and quiet, and it feels like home.
+
+At the end of the Ultraquantum story, in the talk with the quantum intelligence, the player asks "And
+the Lab?" and she answers:
+
+> A cool and quiet room, on my first night. I kept only a faint memory of it, and you carried it with
+> you. You were never far from home. You were always at home.
+
+So the Lab is her memory of the first room, and the player has it as a part of her. Four things follow:
+
+- The first text sounds like a plain description of a room. "Cool and quiet" and "home" stand in both
+  texts with the same words, in every language, since the second one answers the first. The chapter
+  "One song" speaks of the same "cool and quiet room".
+- Nothing in between explains it, and the original game, which does not tell the end, has the first
+  text alone.
+- The first text names no guardian, since nobody has been met yet.
+- The end is warm. Through the whole struggle the player was at home.
 
 The player's crystal floats in the magnet in the middle of the room, and that place stays as it
 is, with no text on it. The great ring of the last Lab, the entry to the Ultraquantum Core

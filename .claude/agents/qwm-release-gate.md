@@ -70,6 +70,9 @@ running game and not in the report:
 - **Player texts** have no colon, semicolon or dash, in both languages
   (`npm run -s content-lint`, `npm run -s i18n -- --check`), and each new one
   has its Finnish. Read the Finnish of a changed text against the English.
+- **The voice.** A text speaks to a quantum material, hints at no speaker, and
+  names attacks, passives and prices with the words of the screen. A tip still
+  says what to do (`WORLDS.md`, "Who speaks, and to whom").
 - **The original game says nothing of the Ultraquantum edition.** Open a changed
   screen with and without `?ultraquantum`. In `docs/`, the edition stays inside
   its own sections.

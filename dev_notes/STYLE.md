@@ -40,6 +40,13 @@ repo lives there.
 whole. No line scolds the player or makes them small for a wrong answer or a lost fight, and the
 messages behind the story are shown and never said openly. `WORLDS.md` section 0 has the rule.
 
+**The reader is a quantum material, and the narrator is somebody who is glad that they are on the
+road.** Decided by the owner on 2027-01-01 for the whole game and the guide. A text never calls the
+reader a player or a human and never says who is speaking. It is told from inside the crystal, and it
+keeps the words of the game for attacks, passives, levels and prices, so that it is always clear what
+corresponds to what. Where the two conflict, clear wins. `WORLDS.md`, "Who speaks, and to whom", has
+the rule with its examples.
+
 **No paper citations in anything a player reads.** No author names as attribution, no
 `et al.`, no journal, volume or year, no arXiv number, in Materialdex blurbs, quiz prompts
 and options, guardian dialogue, world lore, story beats, tutorial pages, `README.md`,
