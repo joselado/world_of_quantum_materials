@@ -975,7 +975,11 @@ game/src/
                                   voice are computed here as the Web Audio nodes would. Pure, like
                                   instruments.ts. A new setting of a VoiceConfig is played here.
     instrumentWorker.ts,        The workers of the Modern music, one script: up to three make the
-    sampleBank.ts                 samples and one more holds them and mixes. When one of them stops
+    sampleBank.ts                 samples (crewSize(), one on a small processor, since they share it
+                                  with the picture) and one more holds them and mixes. load(zones)
+                                  is for a piece that is waiting, load(zones, true) for one that
+                                  may come next, which a single worker makes after all that is
+                                  urgent. When one of them stops
                                   (no memory, or a browser that refuses workers) every sample and
                                   stream is lost, fail() hires new ones, and the second time the
                                   main thread does the work, one zone or chunk to a task; onLost
@@ -989,6 +993,10 @@ game/src/
     music.ts                    MusicEngine and the "Classic" soundtrack (SCORES). Both
                                   styles are keyed `overworld:${world}`/`battle:${world}`, and
                                   setStyle(MusicStyle) picks one + restarts the current track,
+                                  takeHall() gives a Modern piece one of the convolvers that are
+                                  kept for it (a convolver stops the main thread while it is
+                                  handed its impulse, 30 to 80 ms on a fast computer, so none is
+                                  built in the frame a piece begins in),
                                   makeBattleScore() generates worlds 2-10's battle themes
                                   (classic world 1 is hand-written), duck() for attack beats.
                                   play() hands music to the audio graph a little ahead of the audio

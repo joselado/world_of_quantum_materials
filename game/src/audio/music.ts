@@ -1523,6 +1523,12 @@ function hallImpulse(sampleRate: number): AudioBuffer {
   return buffer;
 }
 
+// A concert hall: what is played into `convolver` comes out of `out`.
+interface Hall {
+  convolver: ConvolverNode;
+  out: GainNode;
+}
+
 // One track that is sounding, or fading out: the gain everything of it goes
 // through, and what takes the rest of it out of the graph once it is silent.
 interface Session {
@@ -1619,6 +1625,8 @@ class MusicEngine {
   // The world's score a battle interrupted, and the beat it goes on from.
   private left: { key: string; beat: number } | null = null;
   private impulses = new Map<number, AudioBuffer>(); // hallImpulse, by sample rate
+  // The halls of the live context that no track is using (takeHall).
+  private freeHalls: Hall[] = [];
   // Which request to play() is the latest: a Modern score that has to wait for
   // its samples starts only if nothing else was asked for meanwhile.
   private asked = 0;
@@ -1760,19 +1768,67 @@ class MusicEngine {
     return input;
   }
 
-  // The hall the Modern orchestra sits in. A convolution costs as much as all
-  // the notes together, so a handheld gets a denser echo in its place.
-  private createHall(ctx: BaseAudioContext, dest: GainNode): AudioNode {
-    if (isHandheldDevice()) return this.createAmbienceBus(ctx, dest, 0.083, 0.58);
-    const hall = ctx.createConvolver();
+  // A hall for the Modern orchestra to sit in. Handing a convolver its impulse stops the
+  // main thread for two or three frames on a fast computer and for many on a slow one, so
+  // the live context's halls are kept and go from one track to the next. Two are there from
+  // the first Modern piece on, since two tracks sound in a crossfade.
+  private buildHall(ctx: BaseAudioContext): Hall {
+    const convolver = ctx.createConvolver();
     let impulse = this.impulses.get(ctx.sampleRate);
     if (!impulse) this.impulses.set(ctx.sampleRate, (impulse = hallImpulse(ctx.sampleRate)));
-    hall.buffer = impulse;
-    const hallReturn = ctx.createGain();
-    hallReturn.gain.value = HALL_RETURN;
-    hall.connect(hallReturn);
-    hallReturn.connect(dest);
-    return hall;
+    convolver.buffer = impulse;
+    const out = ctx.createGain();
+    out.gain.value = HALL_RETURN;
+    convolver.connect(out);
+    return { convolver, out };
+  }
+
+  // Builds the halls in the frame a Modern piece is asked for, which is one in which a scene
+  // begins, and not in the one it starts to sound in, when the player is already walking.
+  private readyHalls(ctx: BaseAudioContext) {
+    if (isHandheldDevice() || this.impulses.has(ctx.sampleRate)) return;
+    for (let i = 0; i < 2; i++) this.freeHalls.push(this.buildHall(ctx));
+  }
+
+  // The way into a hall whose sound goes to `dest`, and how to leave it. A convolution costs
+  // as much as all the notes together, so a handheld gets a denser echo in its place.
+  private takeHall(ctx: BaseAudioContext, dest: GainNode): { input: AudioNode; leave: () => void } {
+    if (isHandheldDevice()) {
+      const input = this.createAmbienceBus(ctx, dest, 0.083, 0.58);
+      return { input, leave: () => input.disconnect() };
+    }
+    const live = ctx === this.ctx;
+    const hall = (live && this.freeHalls.pop()) || this.buildHall(ctx);
+    // Chunks are placed seconds ahead, so what a track has still to play has to stay out of
+    // the hall once the track has left it.
+    const input = ctx.createGain();
+    input.connect(hall.convolver);
+    hall.out.connect(dest);
+    return {
+      input,
+      leave: () => {
+        input.disconnect();
+        hall.out.disconnect();
+        if (!live) return;
+        // A convolver that nothing listens to stands still with its tail inside. It rings
+        // out unheard before the next track may have it.
+        const unheard = ctx.createGain();
+        unheard.gain.value = 0;
+        hall.out.connect(unheard);
+        unheard.connect(ctx.destination);
+        const rungOut = ctx.currentTime + hall.convolver.buffer!.duration + 0.2;
+        const free = () => {
+          if (ctx.currentTime < rungOut) {
+            window.setTimeout(free, 500);
+            return;
+          }
+          hall.out.disconnect();
+          unheard.disconnect();
+          this.freeHalls.push(hall);
+        };
+        window.setTimeout(free, 2500);
+      },
+    };
   }
 
   // A Classic score, ready to be scheduled into `gain`.
@@ -1796,10 +1852,10 @@ class MusicEngine {
     const mix = ctx.createGain();
     mix.gain.value = MODERN_LEVEL;
     mix.connect(gain);
-    const hall = this.createHall(ctx, mix);
+    const hall = this.takeHall(ctx, mix);
     // Three quarters of a beat, the echo that falls between the beats.
     const echo = this.createAmbienceBus(ctx, mix, Math.min(0.99, 45 / score.bpm), 0.34);
-    const buses: Record<(typeof STEMS)[number], AudioNode> = { dry: mix, hall, echo };
+    const buses: Record<(typeof STEMS)[number], AudioNode> = { dry: mix, hall: hall.input, echo };
     let over = false;
     return {
       gain,
@@ -1816,7 +1872,7 @@ class MusicEngine {
       end: () => {
         over = true;
         gain.disconnect();
-        hall.disconnect();
+        hall.leave();
         echo.disconnect();
       },
     };
@@ -1900,6 +1956,7 @@ class MusicEngine {
       this.begin(ctx, which, SCORES[which], null, 0, (gain) => this.openClassic(ctx, SCORES[which], gain));
       return;
     }
+    this.readyHalls(ctx);
     // A world whose music a battle interrupted goes on after it from the section it
     // was nearest to, and everything else begins at the beginning: a walk with a
     // battle every half minute would otherwise hear the same opening bars for as long
@@ -1959,7 +2016,7 @@ class MusicEngine {
     const kept = this.openings.filter((o) => wanted.some((w) => w.key === o.key && w.beat === o.beat));
     for (const o of this.openings) if (!kept.includes(o)) o.stream.close();
     this.openings = kept;
-    await sampleBank.load(zones);
+    await sampleBank.load(zones, true);
     if (asked !== this.asked || !this.ctx) return;
     for (const { key, beat } of wanted) {
       if (!kept.some((o) => o.key === key)) this.openings.push({ key, beat, stream: this.openStream(modernScore(key)!, this.ctx.sampleRate, beat) });

@@ -2698,6 +2698,22 @@ const FAULTS = [
     seenBy: '^music',
   },
   {
+    name: 'every piece of the Modern music builds its own hall',
+    because: /a hall is built in the frame/,
+    file: 'src/audio/music.ts',
+    find: '(live && this.freeHalls.pop()) || this.buildHall(ctx)',
+    put: 'this.buildHall(ctx)',
+    seenBy: '^music',
+  },
+  {
+    name: 'all workers make the music that may come next',
+    because: /workers make what no piece is waiting for/,
+    file: 'src/audio/sampleBank.ts',
+    find: '(this.idle.length === crew.length ? this.ahead.shift() : undefined)',
+    put: 'this.ahead.shift()',
+    seenBy: '^music',
+  },
+  {
     name: 'a note of the Modern music begins before its attack',
     because: /clicks \d+ times/,
     file: 'src/audio/mixer.ts',
