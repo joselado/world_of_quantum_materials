@@ -1722,15 +1722,15 @@ const FAULTS = [
     because: /the talk in the notebook/,
     file: 'src/ultraquantum/notebook.ts',
     find: 'return [...(reply ? [',
-    put: 'return [...(!reply ? [',
+    put: 'return [...(reply && j < 0 ? [',
     seenBy: '^edition: the talk',
   },
   {
     name: 'she says everything again at each try',
     because: /the second time/,
     file: 'src/ultraquantum/lab.ts',
-    find: 'markTold(registry, MEETING_TOLD);',
-    put: 'void markTold;',
+    find: 'wasTold(registry, MEETING_TOLD) ? LAST_AGAIN : LAST_MEETING',
+    put: 'LAST_MEETING',
     seenBy: '^edition: the talk',
   },
   {

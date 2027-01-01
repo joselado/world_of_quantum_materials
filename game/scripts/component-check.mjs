@@ -5547,7 +5547,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return save.loadSave(true);
       };
       // How many rivals have fallen in each of the three epochs.
-      const gates = (s) => [1, 2, 3].map((epoch) => Object.keys((epoch === s.epoch ? s : s.epochProgress[epoch]).rivalDefeated).length).join();
+      const gates = (s) => [1, 2, 3].map((epoch) => Object.keys((epoch === s.epoch ? s : s.epochProgress[epoch])?.rivalDefeated ?? {}).length).join();
       const expect = (what, got, want) => JSON.stringify(got) === JSON.stringify(want) || problems.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
 
       let s = load({ qumatessence: 4242, rivalDefeated: fell([1, 2]), playerForm: { name: 'Niobium', type: 'superconductor', color: 1, variant: 'cubic', moves: [] }, andersonDopant: null, carriedMoveLevels: { tunnelStrike: 1 } });
@@ -5588,8 +5588,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   async function testSuperpositionStart(ultraquantum) {
     const desk = page;
     await wirePage();
+    const problems = [];
     try {
-      const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
       const title = async () => {
         if (!(await waitScene('Title', 60000))) throw new Error('the title never opened');
@@ -5734,7 +5734,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the finished road, open from World 1 to the map, and what the player changes on it stays' };
     } catch (e) {
       if (isCrashError(e)) throw e;
-      return { pass: false, detail: e.message };
+      return { pass: false, detail: [...problems, e.message].join(' | ') };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -12928,11 +12928,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
         expect(`a run before the last epoch, ${tab.slice(0, 5)}`, now.walking === there && !!now.light === there && now.world === 1 && (there || (now.gates === 2 && now.visited === 3)), now);
       }
 
-      // Superposition Mode has the road from the start, though nobody has fallen in it.
+      // Superposition Mode has the road from the start, whatever epoch its save has stored.
       await page.evaluate(async () => {
         const { defaultSave } = await import('/src/data/save.ts');
         const { tutorialTipsSeen, ...fresh } = defaultSave(true);
-        for (const [key, value] of Object.entries({ ...fresh, superpositionMode: true })) window.__game.registry.set(key, value);
+        for (const [key, value] of Object.entries({ ...fresh, superpositionMode: true, epoch: 1, epochUnlocked: 1 })) window.__game.registry.set(key, value);
       });
       // All epochs of the original road are open with it, and each trip arrives in its own.
       const epochs = [];
