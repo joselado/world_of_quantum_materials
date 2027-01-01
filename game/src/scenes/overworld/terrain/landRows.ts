@@ -6,7 +6,7 @@ import { FastGraphics } from '../../../art/fastGraphics';
 import { LANE_PX } from '../../../art/perspective';
 import { earcut, triangulate } from '../../../art/shapes';
 import { isSeaTint } from '../../../world/generators/world6';
-import { DRAW_DISTANCE_TILES, TILE_SCALE, gridW, laneClipAt, projectStanding } from '../projection';
+import { DRAW_DISTANCE_TILES, TILE_SCALE, gridW, groundAt, laneClipAt, projectStanding } from '../projection';
 import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
@@ -15,14 +15,14 @@ import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMe
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
 import { networkAhead } from './materials/consuming';
-import { rockOfRow } from './materials/canyon';
+import { STRATA_TILES, rockOfRow } from './materials/canyon';
 import type { RockInk } from './materials/canyon';
 import { eachPool, isDry, liquidsAt } from './materials/pools';
 import { offPathKindOf } from './plan';
 import { highGroundOf, reliefInView, sample } from './relief';
 import type { Relief } from './relief';
 import { floorColor, forgetRowColors, groundColors, offPathColor, rowGround } from './rowColor';
-import { eachStandingPoint, setStandingFront, takeSway } from './standing';
+import { SIZE_TO, eachStandingPoint, setStandingFront, sizeAt, takeComes, takeSway } from './standing';
 import { VARIETIES, varietyOf, varietyX, varietyY } from './variety';
 import type { AccentDraw, AccentTile, PhaseBorder, TerrainPlan, TerrainTile, TerrainView } from './types';
 
@@ -35,21 +35,17 @@ import type { AccentDraw, AccentTile, PhaseBorder, TerrainPlan, TerrainTile, Ter
 //
 // A row has a ground, which is one for all distances, and what stands on it,
 // which is recorded from its material at a few sizes: a material draws more of
-// an object the larger it stands.
+// an object the larger it stands, and what is more grows in little by little.
 
 const TILE_PX = TILE_SCALE * LANE_PX;
 // From this many tiles ahead an object that stands upright is a recording. What
 // is nearer can stand in front of the player's crystal, so it is drawn by its
 // material on every frame, which lets one see the crystal through it.
 export const NEAR_TILES = 0.7;
-// The sizes an object is recorded at: up to how far ahead each is shown, and the
-// distance it is recorded at. A nearer row shows the first of them without what
+// The sizes an object is recorded at (standing.ts): up to how far ahead each is shown, and
+// the distance it is recorded at. A nearer row shows the first of them without what
 // stands upright.
-const SIZES = [
-  { to: 4.8, at: 2.4 },
-  { to: 13, at: 7 },
-  { to: DRAW_DISTANCE_TILES, at: 17 },
-];
+const SIZES = [2.4, 7, 17].map((at, i) => ({ to: SIZE_TO[i], at }));
 const RIM_ALPHA = 0.3;
 const FADE_ALPHA = 0.34;
 const RIM_PX = 0.8;
@@ -170,11 +166,6 @@ export function addGround(view: TerrainView, layer: LandLayer, gy: number) {
   layer.addLand(row, row.solid, row.end);
 }
 
-const sizeAt = (ahead: number) => {
-  const size = SIZES.findIndex(({ to }) => ahead <= to);
-  return size < 0 ? SIZES.length - 1 : size;
-};
-
 // Lays down what stands on a row, first the shadows of all of it.
 export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
   const ahead = view.camY - gy;
@@ -184,7 +175,8 @@ export function addStanding(view: TerrainView, layer: LandLayer, gy: number) {
   const last = row.shadows.length - 1;
   const a = Math.min(last, Math.max(0, Math.floor(view.camX - clip) - row.from));
   const b = Math.min(last, Math.max(0, Math.ceil(view.camX + clip) + 1 - row.from));
-  const thin = ahead > SEEN_TILES[0];
+  // What stands a little farther than the middle of the row goes into the air before it.
+  const thin = ahead > SEEN_TILES[0] - (row.rock ? ROCK_REACH / 2 : 0.5);
   layer.addLand(row, 0, row.solids[0], thin);
   layer.addLand(row, row.shadows[a], row.shadows[b]);
   if (ahead <= NEAR_TILES && !row.rock) return;
@@ -588,6 +580,9 @@ const ROCK_AIR = 0.62;
 const rockInk: RockInk = {
   haze: 0,
   air: 0,
+  strata: 0,
+  whole: false,
+  onStrata: false,
   tri(a, b, c, color, f) {
     let [nx, ny] = [0, 0];
     if (f) {
@@ -596,7 +591,9 @@ const rockInk: RockInk = {
       const n = (100 / (Math.hypot(ex, ey) || 1)) * (ex * f.nx + ey * f.ny < 0 ? -1 : 1);
       [nx, ny] = [ex * n, ey * n];
     }
+    ink.comes = this.onStrata ? STRATA_TILES : 0;
     for (const p of [a, b, c]) ink.vertex(p.x, p.y, -p.d, p.a < 1 ? clear(color, p.a) : solid(color), Look.Rock, ROCK_AIR, nx, ny);
+    ink.comes = 0;
   },
 };
 
@@ -607,14 +604,21 @@ function* buildRock(view: TerrainView, gy: number, size: number): Build<Stand> {
   const to = gridW() + reach;
   const shadows = new Int32Array(to - from + 1);
   const solids = new Int32Array(shadows.length);
-  const rock = rockOfRow(rockInk, view, gy, size === 0, from, to, (gx, step) => {
+  const rock = rockOfRow(rockInk, view, gy, from, to, (gx, step) => {
     // Under the road of every row there is room for all of a row's rock.
     ink.order = orderAt(gy, Layer.Land) + step;
     if (step) return;
     shadows[gx - from] = ink.glasses;
     solids[gx - from] = ink.solids;
   });
-  while (!rock.next().done) yield;
+  for (;;) {
+    // Another row can have been built since the last step.
+    rockInk.strata = size < 2 ? 1 : 0;
+    // They have come in before the nearest size begins.
+    rockInk.whole = size === 0;
+    if (rock.next().done) break;
+    yield;
+  }
   shadows[to - from] = ink.glasses;
   solids[to - from] = ink.solids;
   const piece = ink.take(gy, size ? SIZES[size - 1].to - 2 : -8, SIZES[size].to + 4);
@@ -667,7 +671,7 @@ function* buildStand(view: TerrainView, gy: number, size: number): Build<Stand> 
       ink.order = orderAt(gy, Layer.Standing);
       block(whole(gx, gy, contour?.outline ?? null, tint), drop);
       ink.order = orderAt(gy, Layer.Flat);
-    } else if (cast && uprightCast) record(view, size, tile, tint, gx, gy, contour, drop, castInAir ? Look.Object : Look.Shadow, cast);
+    } else if (cast && uprightCast) record(view, size, tile, tint, gx, gy, contour, drop, castInAir ? Look.Object : Look.Shadow, cast, uprightCast === 'lies');
   }
   ink.order = orderAt(gy, Layer.Standing);
   for (let i = 0; i < shadows.length; i++) {
@@ -702,18 +706,18 @@ const NO_TINT = 0x1000000;
 // number of different objects (variety.ts), each drawn by its material once for
 // each size and after that only copied. One on the edge of the road fits its own
 // tile and is drawn for it.
-function record(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, bank: number, look: Look, draw: AccentDraw) {
+function record(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, bank: number, look: Look, draw: AccentDraw, lies = false) {
   const drop = of.planted ? 0 : bank;
   const dry = isDry(view, gx, gy);
   let made: Recording | undefined;
-  if (contour || (of.feature && !of.planted)) made = drawOnce(view, size, of, tint, gx, gy, contour, dry, look, draw);
+  if (contour || (of.feature && !of.planted)) made = drawOnce(view, size, of, tint, gx, gy, contour, dry, look, draw, lies);
   else {
     let known = recordings.get(draw);
     if (!known) recordings.set(draw, (known = new Map()));
     const k = varietyOf(gx, gy);
     const key = (((tint ?? NO_TINT) * VARIETIES + k) * SIZES.length + size) * 4 + (dry ? 2 : 0) + (of.featureCore ? 1 : 0);
     made = known.get(key);
-    if (!made) known.set(key, (made = drawOnce(view, size, of, tint, varietyX(k), varietyY(k), null, dry, look, draw)));
+    if (!made) known.set(key, (made = drawOnce(view, size, of, tint, varietyX(k), varietyY(k), null, dry, look, draw, lies)));
   }
   let [s, g] = [0, 0];
   for (const { lane, near, solids, glasses } of made.parts) {
@@ -723,7 +727,7 @@ function record(view: TerrainView, size: number, of: TerrainTile, tint: number |
 }
 const sketch = new LandWriter();
 
-function drawOnce(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, dry: boolean, look: Look, draw: AccentDraw): Recording {
+function drawOnce(view: TerrainView, size: number, of: TerrainTile, tint: number | null, gx: number, gy: number, contour: TileContour | null, dry: boolean, look: Look, draw: AccentDraw, lies: boolean): Recording {
   const g = (recorder ??= new FastGraphics(view.gfx.scene));
   g.clear();
   const ahead = SIZES[size].at;
@@ -750,16 +754,17 @@ function drawOnce(view: TerrainView, size: number, of: TerrainTile, tint: number
     dry,
     regionTint: tint,
   };
-  const parts: { lane: number; near: number; sway: number; end: number }[] = [];
+  const parts: { lane: number; near: number; sway: number; comes: number; end: number }[] = [];
   const close = () => {
     if (parts.length) parts[parts.length - 1].end = g.vertices;
   };
   setStandingFront(null, null);
   // What was drawn before on the CPU may have left its sway behind.
   takeSway();
+  takeComes();
   eachStandingPoint((lane, near) => {
     close();
-    parts.push({ lane, near, sway: takeSway(), end: 0 });
+    parts.push({ lane, near, sway: takeSway(), comes: takeComes(), end: 0 });
   });
   draw(g, tile);
   eachStandingPoint(null);
@@ -775,9 +780,14 @@ function drawOnce(view: TerrainView, size: number, of: TerrainTile, tint: number
   turn();
   g.eachVertex((px, py, color, v) => {
     while (part < parts.length - 1 && v >= parts[part].end) turn();
-    sketch.vertex(0, 0, 0, color, look, 0.8, (px - foot.x) / foot.scale, (py - foot.y) / foot.scale, parts[part]?.sway ?? 0);
+    sketch.comes = parts[part]?.comes ?? 0;
+    if (lies) {
+      const p = groundAt(px, py);
+      sketch.vertex(p.lane - parts[part].lane, ahead - p.ahead - parts[part].near, 0, color, look, 0.8);
+    } else sketch.vertex(0, 0, 0, color, look, 0.8, (px - foot.x) / foot.scale, (py - foot.y) / foot.scale, parts[part]?.sway ?? 0);
   });
   while (part < parts.length) turn();
+  sketch.comes = 0;
   g.clear();
   return { of: sketch.take(0), parts: made };
 }

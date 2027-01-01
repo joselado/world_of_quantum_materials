@@ -109,8 +109,17 @@ What this means in practice:
   be cheap". Claims about performance without a measurement are not claims.
 - **Draw distance is not optional.** Anything drawn per tile rides the existing
   falloff (`AccentTile`'s `depth`, `haze` and `detail`) or is kept by the graphics
-  card (next rule). Every object that is seen from far away has cheaper shapes for
-  the distance.
+  card (next rule). An object that is seen from far away leaves its finer parts out
+  there.
+- **Nothing on the land changes while one looks at it.** A stone, a tree or a pillar has one
+  shape, fixed by its tile, and the distance only makes it smaller. So the outline, the
+  colours and the number of large parts are the same far off and near by, all sizes are
+  shares of the object's own size, line widths as well, and no shape asks how many pixels it
+  has. Only what is too small to be told apart is left out far off, and it comes in slowly
+  over several tiles: a stone or a blade of grass grows out of the ground (`growsIn`), light
+  and pattern on a surface come out of it (`getsSolid`, `terrain/standing.ts`). A part that is
+  there from one frame to the next is seen by everybody who walks, and it is the first
+  thing that makes a world look artificial. `npm run component-check -- --only land` holds it.
 - **Prefer the cheap suggestion to the real simulation.** Suggest a reflection
   with a few soft shapes rather than mirroring a scene; suggest depth with
   shading rather than geometry, unless the geometry can be built once and kept.
@@ -712,16 +721,15 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   distance:
   - **'forest'** (the Mean Fields, world 1): dense summer canopy, drawn as a wood rather than
     a hazard -- no glow, no motion. Its tree sprites are the game's one shared terrain sprite
-    (`art/trees.ts`). A tree keeps its three-lobe crown through the depth fade and becomes a single
-    blob only near the end of it, a blob that fills the same box as the crown it replaces, so no
-    line of crowns changes shape at a fixed distance as the player walks. The wood stays at full
-    density throughout: what recedes is how much shape each far crown is given, never how many
-    trees there are. Most trees are the wood's plain green and some a lighter or a bluer one,
+    (`art/trees.ts`). A tree has its trunk and its three-lobe crown at every distance, and nearer by the
+    light on the crown and the shadow under it come in. The wood stays at full
+    density throughout, on the kept land. Most trees are the wood's plain green and some a lighter or a bluer one,
     each crown is lit on the sun's side, and bushes in flower fill some of the gaps.
   - **'palms'** (the Periodic Desert, world 2): date palms (`art/palms.ts`), each with a ringed trunk that
-    bends a little, a crown of nine fronds that arch out and hang and three young ones over them, and a
-    short star of shade toward the camera. Far palms have fewer pieces and no shade (`LEVELS`), since
-    a grove is some hundreds of them in view. The sun stands ahead and to the right, so the right of
+    bends a little, a crown of eight fronds that arch out and hang and two young ones over them, and a
+    short star of shade toward the camera. The fronds are the same at every distance, combs of a
+    few broad leaflets. The narrow leaflets, the shade and the rings come in over them nearer by, since
+    a grove is some hundreds of palms in view. The sun stands ahead and to the right, so the right of
     everything is lit. Two strict lattices, and the regularity is the point in both: a palm's height, lean and
     crown vary, its place never does. The grove carries one on every second
     tile across, in the same rows as those in the sand, three tiles apart; the palms in the sand are the generator's own periodic array (`world/generators/world2.ts`),
@@ -736,11 +744,14 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     blunt shapes only and no glint (points and sparkle belong to the crystals, and the player
     and every wild encounter is one); nothing animates, since wind races over this world while
     its ground stays perfectly still; and every phase keeps its rubble, including the trivial
-    one. The piece count thins with distance rather than the pieces fading, which is where the
-    material's cost lives. A domain's topological invariant is countable in it -- one slab
+    one. Every tile has one stone, a few of them large and most of them small, half sunk in the
+    ground, each with shoulders, a crest and a brow of its own and with no sharp corner in its
+    outline. It is the same stone at every distance. What broke off it, up to two small pieces at its
+    foot, grows out of the ground nearer by. A domain's topological invariant is countable in it -- one slab
     standing proud of the bed per unit, from none to three -- so the label survives the colour
     being drained. The slabs of a tile stand side by side and are taller than they are wide,
-    where the rubble lies flat, so that a count of two and one of three are told apart.
+    where the rubble lies flat, so that a count of two and one of three are told apart. They are
+    there up to about twelve tiles away, near enough to be counted.
   - **'charged'** (the Storm Flats, world 4): a plain under storm water, darker than the road.
     The higher parts of it stand out of the flood as islands of heath, in two or three tones
     whose outlines are contour lines, with grass bent by the wind, a low slate crag here and there
@@ -763,8 +774,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     drifting on it near the player and seracs of blue-white ice standing in it, plus the
     vortex pits punched through the sheet. A pit is an Abrikosov vortex drawn whole rather
     than tile by tile (`drawVortices`, called from `drawTerrain` with the row of its near rim,
-    over the disc the generator punched and kept blocked): a bowl of
-    nested darkening discs from the rim in, two faint closed streamlines, four pale
+    over the disc the generator punched and kept blocked): a bowl that
+    darkens evenly from its faint edge to its centre, one faint closed streamline, four pale
     streamlines spiralling from the rim into the core -- widest and brightest at the core,
     decaying outward over the penetration depth -- and the core itself, dark where the
     condensate is gone with the trapped flux glowing in it on a slow pulse. The arms turn
@@ -793,7 +804,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
     either gold or in deep red shade, the strata run level through all of the rock, and the
     depth goes over into warm haze. Beside the road the rock stays under the road's own level,
     and farther out the pillars rise over it, so the player walks between tops and hides nothing
-    of the way.
+    of the way. The outline of the rock is the same at every
+    distance. The strata come out of the plain rock nearer by.
   - **'lakes'** (the Screened Lakes, world 8): still water that mirrors the evening sky, violet
     with streaks of rose. Small islets with a few spruces stand in it, each over its own dark
     reflection (`terrain/materials/lakes.ts`), and clumps of dark reeds rise from the water with

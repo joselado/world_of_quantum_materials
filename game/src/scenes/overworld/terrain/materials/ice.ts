@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { blend } from '../../../../art/colors';
-import { fillPolygon } from '../../../../art/shapes';
-import type { ProjectedPoint } from '../../../../art/perspective';
-import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, projectTile } from '../../projection';
+import { fillConvex } from '../../../../art/shapes';
+import { LANE_PX, type ProjectedPoint } from '../../../../art/perspective';
+import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, TILE_SCALE, frame, projectTile } from '../../projection';
 import { hazeTarget } from '../../sky';
 import type { FeatureCore } from '../../../../world/mapgen';
 import type { TerrainView } from '../types';
@@ -37,14 +37,12 @@ const BOWL_INSET = 0.5;
 // smallest pit still has a core the glow can be seen in.
 const CORE_FRACTION = 0.12;
 const CORE_MIN = 0.35;
-// The bowl: nested discs from the rim in, each a step darker, and the steps
-// growing toward the core -- the outermost edge is the faintest, so it never
-// reads as a second rim inside the real one, and the floor still falls away
+// The bowl darkens evenly from its edge to its centre. The edge is faint, so it
+// never reads as a second rim inside the real one, and the floor still falls away
 // to a dark centre.
-const BOWL_STEPS = 9;
 const BOWL_DARK = 0x0a1620;
-const BOWL_STEP_ALPHA_OUTER = 0.05;
-const BOWL_STEP_ALPHA_INNER = 0.16;
+const BOWL_EDGE_ALPHA = 0.05;
+const BOWL_CENTRE_ALPHA = 0.63;
 // The circulating current: this many arms, each winding this far around
 // per tile of radius, the whole pattern turning once in ROTATION_MS. The
 // sign of the pitch and of the turn is the sign of the trapped flux, and
@@ -58,19 +56,21 @@ const PENETRATION = 0.65;
 // Each arm is traced in this many buckets of this many segments, a bucket
 // being the run of arm one line style covers.
 const ARM_BUCKETS = 4;
-const ARM_BUCKET_STEPS = 4;
+const ARM_BUCKET_STEPS = 3;
 // The streamlines are lit by the core, not lights themselves: their colour
 // and alpha are held so that even at the core they stay below the walkable
 // ice's own value, and well below the core, which is the one light here.
 const ARM_LIGHT = 0xb8dcea;
 const ARM_ALPHA = 0.6;
-// Two faint closed streamlines between the arms, at these fractions of the
-// bowl's radius.
-const RING_FRACTIONS = [0.5, 0.82];
+// One faint closed streamline between the arms, at this fraction of the bowl's
+// radius.
+const RING_FRACTION = 0.66;
 const RING_ALPHA = 0.18;
-// Segments around a full circle, for the rings, the bowl's discs and the
-// core.
+// Segments around a full circle, for the rings, the bowl and the core. A smaller circle on screen takes fewer, as many as keep its corners
+// within a fraction of a pixel.
 const CIRCLE_STEPS = 28;
+const CIRCLE_STEPS_MIN = 10;
+const CIRCLE_STEPS_PER_ROOT_PX = 2.2;
 // The core: dark where the condensate is gone, with the trapped flux glowing
 // in it -- the brightest point in the pit and brighter than the ice, since
 // it is the only light this world makes itself. The pulse is slow and shallow because
@@ -80,8 +80,8 @@ const FLUX_GLOW = 0x8fe0f4;
 const FLUX_BRIGHT = 0xecfaff;
 const PULSE_MS = 1100;
 // Where the pass stops drawing and how it fades before that, as a share of the
-// draw distance: past it the air holds nearly all of the pit.
-const VORTEX_MAX_DEPTH = 0.75;
+// draw distance: past it a pit is a thin dark line in the air, and its vortex only costs.
+const VORTEX_MAX_DEPTH = 0.55;
 const VORTEX_FADE_FROM = VORTEX_MAX_DEPTH * 0.62;
 // A ground point this close to the camera plane, or behind it, is clipped to
 // the plane, where the projection pins it to the bottom of the frame -- which
@@ -101,15 +101,22 @@ interface GroundPoint {
 export function drawVortices(view: TerrainView, due: (row: number) => boolean = () => true) {
   const haze = hazeTarget(view, view.biome);
   for (const pit of view.plan.features) {
-    if (!due(pit.y + pit.radius + 1)) continue;
+    if (!due(pit.y + Math.floor(pit.radius) + 1)) continue;
     const depthFar = view.camY - pit.y + 0.5;
     // Wholly behind the camera: none of it is in frame.
     if (depthFar + pit.radius + CAMERA_BACK_TILES <= 0) continue;
     const depthRatio = Phaser.Math.Clamp(depthFar / DRAW_DISTANCE_TILES, 0, 1);
     const fade = Phaser.Math.Clamp((VORTEX_MAX_DEPTH - depthRatio) / (VORTEX_MAX_DEPTH - VORTEX_FADE_FROM), 0, 1);
-    if (fade <= 0) continue;
+    if (fade <= 0 || besideFrame(view, pit)) continue;
     drawVortex(view, pit, haze, depthRatio, fade);
   }
+}
+
+// Whether a pit lies wholly to one side of the frame: the square around it does.
+function besideFrame({ camX, camY }: TerrainView, { x, y, radius }: FeatureCore): boolean {
+  const near = NEAR_EPS - CAMERA_BACK_TILES;
+  const at = (side: number) => [radius, -radius].map((far) => projectTile(x + side * radius - camX, Math.max(near, camY - y + far)).x);
+  return Math.max(...at(1)) < frame.x0 || Math.min(...at(-1)) > frame.x1;
 }
 
 function drawVortex(view: TerrainView, pit: FeatureCore, haze: number, depthRatio: number, fade: number) {
@@ -131,30 +138,26 @@ function drawVortex(view: TerrainView, pit: FeatureCore, haze: number, depthRati
   };
   const circle = (r: number): GroundPoint[] => {
     const pts: GroundPoint[] = [];
-    for (let i = 0; i < CIRCLE_STEPS; i++) pts.push(at(r, (i / CIRCLE_STEPS) * Math.PI * 2));
+    const n = Phaser.Math.Clamp(Math.ceil(CIRCLE_STEPS_PER_ROOT_PX * Math.sqrt(r * TILE_SCALE * LANE_PX * s)), CIRCLE_STEPS_MIN, CIRCLE_STEPS);
+    for (let i = 0; i < n; i++) pts.push(at(r, (i / n) * Math.PI * 2));
     return pts;
   };
 
-  // The bowl, rim to centre.
+  // The bowl, a fan about its centre.
   const bowlColor = blend(BOWL_DARK, haze, air);
-  for (let k = 0; k < BOWL_STEPS; k++) {
-    const alpha = BOWL_STEP_ALPHA_OUTER + (BOWL_STEP_ALPHA_INNER - BOWL_STEP_ALPHA_OUTER) * (k / (BOWL_STEPS - 1));
-    g.fillStyle(bowlColor, alpha * fade);
-    fillPolygon(
-      g,
-      circle(rOut * (1 - k / BOWL_STEPS)).map((gp) => gp.p)
-    );
-  }
+  const edge = circle(rOut);
+  const centre = at(0, 0).p;
+  g.fillGradientStyle(bowlColor, bowlColor, bowlColor, bowlColor, BOWL_CENTRE_ALPHA * fade, BOWL_EDGE_ALPHA * fade, BOWL_EDGE_ALPHA * fade, BOWL_EDGE_ALPHA * fade);
+  edge.forEach(({ p }, i) => {
+    const q = edge[(i + 1) % edge.length].p;
+    g.fillTriangle(centre.x, centre.y, p.x, p.y, q.x, q.y);
+  });
 
-  // The closed streamlines, faint, lit a little more the nearer the core.
+  // The closed streamline, faint.
   const lightColor = blend(ARM_LIGHT, haze, air);
-  const ringWidth = Math.max(0.6, s);
-  for (const fraction of RING_FRACTIONS) {
-    const r = rOut * fraction;
-    const decay = Math.exp(-((r - rCore) / armLen) / PENETRATION);
-    g.lineStyle(ringWidth, lightColor, RING_ALPHA * (0.5 + decay) * fade);
-    tracePath(g, circle(r), true);
-  }
+  const ringAt = rOut * RING_FRACTION;
+  g.lineStyle(Math.max(0.6, s), lightColor, RING_ALPHA * (0.5 + Math.exp(-((ringAt - rCore) / armLen) / PENETRATION)) * fade);
+  tracePath(g, circle(ringAt), true);
 
   // The arms: each a spiral from the core out to the rim, brightest and
   // widest at the core, the whole set turning together.
@@ -180,17 +183,17 @@ function drawVortex(view: TerrainView, pit: FeatureCore, haze: number, depthRati
   // The core: the normal region, the flux in it, and its lit edge.
   const pulse = 0.8 + 0.2 * Math.sin(now / PULSE_MS + pit.x * 0.4);
   g.fillStyle(blend(CORE_DARK, haze, air), 0.7 * fade);
-  fillPolygon(
+  fillConvex(
     g,
     circle(rCore).map((gp) => gp.p)
   );
   g.fillStyle(blend(FLUX_GLOW, haze, air), 0.85 * pulse * fade);
-  fillPolygon(
+  fillConvex(
     g,
     circle(rCore * 0.72).map((gp) => gp.p)
   );
   g.fillStyle(blend(FLUX_BRIGHT, haze, air), 0.95 * pulse * fade);
-  fillPolygon(
+  fillConvex(
     g,
     circle(rCore * 0.4).map((gp) => gp.p)
   );

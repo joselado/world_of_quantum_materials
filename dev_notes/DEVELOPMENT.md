@@ -1628,6 +1628,34 @@ other worlds had neither in view. So run a start, a middle and a goal of worlds 
 least, a few maps of each, and the two grid edges (`CAMX=0` and the last
 column, 26 at the base world size).
 
+## Checking for pops
+
+A stone that gets another shape at some distance, a tree that is there all at once: a pop is one frame in
+which something changes that did not move. A still picture does not show it and a walk shows it to everybody.
+`.claude/skills/measure-smoothness/scripts/pop-sweep.mjs` finds them. It needs the machine's GPU.
+
+```
+cd .claude/skills/measure-smoothness/scripts
+node pop-sweep.mjs ow3 uq3                              # World 3 on the original road and on the ultraquantum one
+SHEET=/tmp/pops VERBOSE=1 node pop-sweep.mjs ow1 ow7    # with pictures of the worst frames, before | after | difference
+LIMIT=40 node pop-sweep.mjs ow2                         # exit 1 above it
+```
+
+It walks the camera along the real way in steps of a hundredth of a tile, over a little more than one tile at the entrance, in
+the middle and near the pass, which meets every distance at which the land changes. The clock stands still and names and
+the player's crystal are left out. The change of every square of 8 pixels is held against its change on the
+two frames before and the two after, since what only comes nearer changes about as much on each of them. The number of a
+scene is the area that changes too much on its worst frame, in pixels of full change. Its control is a stone of
+12 by 8 pixels that is there from one frame on. Numbers under about 20 are thin lines and cannot be seen in
+motion, and a bend of the way gives up to about 50, since there everything begins to move in another direction. `STEP=0.02 TILES=8 FROM=0.48`
+walks past the guardian. In World 10 the network fires, which is meant to flash, so its numbers are of another kind.
+
+The part that runs in the page is `scripts/lib/land-sweep.mjs`. `component-check`'s "land: nothing on it changes at
+once" uses it in Worlds 3, 2 and 7, whose land has the most that comes in. It walks only where a row changes its size, 13
+and 4.8 tiles ahead, at five straight places of each way. On four seeds the land gives at most 31 there, a second
+stone without its way in 54 to 91 in World 3, and a stone that is another one in the next size 271 to 561 in World 3 or World 2, so
+the limit is 50. A step longer than a hundredth of a tile hides the small ones.
+
 ## Checking arena legibility
 
 **`npm run greyscale-check`** (`scripts/greyscale-check.mjs`, about a minute)

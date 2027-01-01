@@ -1518,7 +1518,8 @@ World 10's Adapted and nowhere else.
   its own ground contact sits *below* that origin. `updateWorldSprites` lands `foot` on the
   projected centre of tile `(x, y)`, raised by the height of the land there (`riseAt`), so every
   landmark stands on its tile the way the player's
-  avatar does. Art that carries a contact shadow exports the offset it drew that shadow at
+  avatar does. It is projected with `projectStanding`, so one that the player has passed goes on
+  below the frame with its tile, and fades over `PASSED_TILES` behind, since a guardian reaches up into the frame from any distance. Art that carries a contact shadow exports the offset it drew that shadow at
   (`art/boss.ts`'s `BOSS_FOOT`, `art/passBoard.ts`'s `BOARD_FOOT`) rather than the caller guessing;
   art that deliberately hovers (a qumatessence cloud, a guardian adrift) passes `foot: 0`.
   Anything whose art actually *meets* the ground also sets `still`, which turns the wander and
@@ -2883,7 +2884,16 @@ for the kept land and `DRAW_DISTANCE_TILES` (28) for the level one, or the first
 - `terrain/landRows.ts` builds the rows. `addGround` gives the ground of a row, one for all distances: the
   land, the bank, the road with its rim, seams and phase borders, the shores and the pieces of the
   liquids. `addStanding` gives what stands on it, recorded from the material at three distances (`SIZES`),
-  since a material draws more of an object the larger it stands. A material's object is drawn once per
+  since a material draws more of an object the larger it stands. A whole row goes from one of these sizes to the
+  next on one frame, at the distances `SIZE_TO` of `terrain/standing.ts`, so the sizes have to agree there: what
+  the farther one leaves out has to be gone by then. That is what `standing.ts`'s `getsSolid(tile, size)` and
+  `growsIn(tile, size)` are for. A material multiplies the alpha of a part by the one, or its width and height by the
+  other, and asks `standingPoint` for the part's point after it (`swaying` as well, if it sways). Drawn live they give the share for
+  the distance. In a recording they give 1 or 0 and the card does the rest: the distance goes with every
+  vertex (`LandWriter.comes`), and the shader fades the part or draws it back to its foot. A part that gets solid
+  is one of those the card draws as seen through, so it costs a little more than one that grows. The canyon's strata come in the
+  same way (`RockInk.onStrata`). `scripts/lib/land-sweep.mjs` measures it ("Checking for pops" in
+  `DEVELOPMENT.md`). A material's object is drawn once per
   variety and size and then copied; `terrain/variety.ts`'s `varietyOf` maps a tile to one of 128
   varieties. What stands nearer than `NEAR_TILES` (0.7) is drawn by its material on every frame, because
   it can stand in front of the crystal and be see-through. `prepareLand` builds the coming rows ahead of
@@ -3205,9 +3215,9 @@ tile: `terrain/materials/ice.ts`'s `drawVortices(view, due)` draws each vortex w
 every tile of its disc would break at every seam if
 each tile drew its own piece. On the kept land `due` picks the pits whose near rim lies on the row being
 drawn, so the land in front of a pit still hides it. It walks
-the plan's `features` (each surviving core with its radius), skips a pit past `VORTEX_MAX_DEPTH` or
-wholly behind the camera, and generates every point on the ground plane in tiles around the core,
-projected with `projectTile` -- so the bowl, the two rings, the four spiralling arms and the glowing
+the plan's `features` (each surviving core with its radius, which can be a fraction of a tile, so whoever goes over the tiles of a disc takes its floor), skips a pit past `VORTEX_MAX_DEPTH`,
+wholly behind the camera or beside the frame, and generates every point on the ground plane in tiles around the core,
+projected with `projectTile` -- so the bowl, the ring, the four spiralling arms and the glowing
 core foreshorten with the pit and stand still in the world. A point behind the camera plane is
 clipped to it (`NEAR_EPS`), and a stroke is broken wherever two consecutive points were clipped
 (`tracePath`), so a pit the player walks past never draws a line along the bottom of the frame. The
@@ -3253,8 +3263,8 @@ from geometry worked out once per plan:
   takes these shapes through `eachPool`. On the level land `drawPoolRow` draws a run of tiles covered whole
   as one strip, runs the colour through a row only
   where it is taller than `RAMP_ROW_PX`, and shows the finest levels only on tiles wider than the
-  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS` (half of it on a neighbour's liquid), rain rings
-  within six rows, both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
+  liquid's `finePx`. `drawAdrift` is what moves on it: crust and floes within `PLATE_ROWS`, rain rings within `RAIN_ROWS`
+  (half of it on a neighbour's liquid), coming in over three rows (`seenOn`), both on tiles with the liquid on every side. `isDry(view, gx, gy)` says whether a tile
   is land, an island of the flood or a rise above the water.
 - `sea.ts`, the swells of World 6: one travelling wave for all of the water (`WAVELENGTH`,
   `PERIOD_MS`, a steep `FRONT`), drawn crest by crest as gradient strips along rows that lie closer
@@ -3262,8 +3272,8 @@ from geometry worked out once per plan:
   the farthest on, so the beach hides the water behind it. The shoreline it follows is smoothed once per
   plan (`shoreOf`), and the wash on the sand uses the bank's own faces.
 - `canyon.ts`, World 7's rock: islands, bridges, pillars and arches. `drawCanyonFloor` comes before all of
-  the ground. `rockOfRow` gives the rock of one row as triangles in tiles, at one of two levels of detail
-  (`detailAt`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
+  the ground. `rockOfRow` gives the rock of one row as triangles in tiles, with the
+  same faces at every distance and the strata as a layer over them that comes in (`RockInk.strata`, `STRATA_TILES`), and as the rock itself where they are all there (`RockInk.whole`). The kept land stores them, and on the level land `drawCanyonRock` draws them on every frame,
   at the row where the canyon ends; the ground sweep leaves the impassable tiles open. The rock ends
   `CANYON_END_ROWS` past the pass at the far wall, on the next world's shore (`farWall`), which leaves
   the road free where it runs on.
@@ -3292,7 +3302,7 @@ up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, pa
 `drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
 `drawCrystalSilhouette`, built by `buildMirrorGhost` in `create()` and again from
-`refreshPlayerCrystal`). The network thins nodes with depth and pushes a fill/line style only when it
+`refreshPlayerCrystal`). The network thins nodes with depth, each of them over a stretch (`NetNode.there`), and pushes a fill/line style only when it
 changes, since `scripts/perf-check.mjs` counts style calls as draw ops against World 10's budget.
 
 `coast.ts` (the Restless Coast) is one module drawing two surrounds, told apart by the tile's region tint:
@@ -3353,9 +3363,10 @@ tile's edge. On the kept land this goes row by row, and only for what the graphi
 the flat marks and the objects nearer than `NEAR_TILES`. On the level land it is the whole frame at once,
 every cast shadow and then every object from the farthest
 row to the nearest, and beyond `ALL_STAND_TILES` only a share of the objects is drawn, fewer the farther
-off (`thinned`); the palms are left out of that, since a lattice with holes is no lattice.
+off and each coming in over a row or two (`thinned`); the palms are left out of that, since a lattice with holes is no lattice.
 
-The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own. The ground of a level row leaves the
+The sweep runs `PAST_CAMERA_ROWS` (3) rows behind the player's own, and for what stands on the land up to
+`PAST_CAMERA_TILES` (3.7), which is just before the camera's eye. The ground of a level row leaves the
 frame about a row and a half back, but a tree or a palm beside the
 player has its foot below the frame and its top inside it, and land that stands higher than the player
 stays in view longer. Those rows are projected like all the others and end below the frame. Each standing
@@ -3380,14 +3391,11 @@ the object changes layer, so the change of layer is at full strength and only th
 shares with the crystal change hands.
 
 `art/trees.ts` holds the Mean Fields' tree sprite, drawn by that world's `forest` material, whose trees
-also stand in the border country of World 2. The crown is tiered on the tile's own `detail`: the
-three-lobe crown, filled as one fused outline, down through the fade, and one trunkless blob below
-`CROWN_SILHOUETTE_DETAIL` or for a tree smaller on screen than `SMALL_TREE_PX`. A tier switch happens on
-one frame, so the two shapes either side of it have to agree, or a line of crowns jumps at a fixed
-distance as the player walks: the blob is the ellipse filling the lobed crown's own box (`CROWN_BOX`),
-in the mean of its two colours, and the trunk fades out between `TRUNK_FADE_DETAIL` and the switch,
-which leaves about a tenth of the crown's pixels changing, at under half strength. A recording for the
-kept land is made at full `detail`, so there the size alone picks the blob.
+also stand in the border country of World 2: a trunk, a shaded mass and the three-lobe crown over it, filled as
+one fused outline, at every distance, and the light on the crown with `getsSolid`. `art/palms.ts` draws the
+palm the same way, with its trunk in fewer pieces far off (`TRUNK`), since it bends little enough for that. The palm's
+shadow is projected corner by corner, so its material says `uprightCast: 'lies'` and the recording keeps every corner
+as a point of the ground (`projection.ts`'s `groundAt`).
 
 Adding a material means adding a module and a
 table entry, with its flat, standing and cast parts, plus the `wallTheme` in `art/biomes.ts`, the

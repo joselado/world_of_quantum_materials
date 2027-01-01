@@ -116,7 +116,7 @@ export function drawGlint(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const jy = (hash(gx, gy, 19) - 0.5) * 0.5;
   const at = standingPoint(tile, 0, jy, 0.3);
   const w = TILE_PX * at.scale;
-  g.lineStyle(1, blend(0xf0b6b4, haze, tile.depth * 0.8), 0.4 * tile.detail);
+  g.lineStyle(0.02 * w, blend(0xf0b6b4, haze, tile.depth * 0.8), 0.4 * tile.detail);
   g.lineBetween(at.x - 0.3 * w, at.y, at.x + 0.28 * w, at.y);
 }
 
@@ -177,9 +177,6 @@ function drawReflection(g: Phaser.GameObjects.Graphics, tile: AccentTile, u: num
 // A clump of stalks leaning off one another, darker than both the water they
 // stand in and the mist they stand through.
 const REED_STALKS = 5;
-// Below this much detail left, the clump is a smudge and only its two tallest
-// stalks survive the haze, so the rest cost strokes to change nothing.
-const REED_SILHOUETTE_DETAIL = 0.45;
 
 // The reeds are part of the lakes' standing draw, painted after all of the
 // water and its mist, so they stand out of the mist instead of under it.
@@ -189,7 +186,6 @@ export function drawBogReeds(ground: Phaser.GameObjects.Graphics, tile: AccentTi
   const { gx, gy, depth, haze, detail } = tile;
   if (detail <= 0 || hash(gx, gy, 3) >= REED_RATE) return;
   const air = depth * 0.8;
-  const stalks = detail < REED_SILHOUETTE_DETAIL ? 2 : REED_STALKS;
   // Jittered off the tile centre in both axes: clumps pinned to row centres
   // read as planted rows rather than as wild growth. The clump's root is one
   // point of its tile's ground, and the stalks are sized by that point's
@@ -206,12 +202,12 @@ export function drawBogReeds(ground: Phaser.GameObjects.Graphics, tile: AccentTi
   // that stands in front of it.
   const g = standingLayer(ground, foot, 0.5 * u, base - 0.85 * u);
   if (!g) return;
-  g.lineStyle(1.2, blend(0x0d120e, haze, air), 0.85 * detail * standingAlpha);
+  g.lineStyle(0.028 * u, blend(0x0d120e, haze, air), 0.85 * detail * standingAlpha);
   // The whole clump as one path. Every stalk is the same stroke, and the reeds
   // are the most numerous stroke in the game, so one path per clump rather
   // than one per stalk cuts the stroke calls to a fifth for the same drawing.
   g.beginPath();
-  for (let i = 0; i < stalks; i++) {
+  for (let i = 0; i < REED_STALKS; i++) {
     const off = (hash(gx, gy, 30 + i) - 0.5) * 0.7 * u;
     const height = (0.4 + hash(gx, gy, 40 + i) * 0.45) * u;
     const lean = (hash(gx, gy, 50 + i) - 0.5) * 0.3 * u;

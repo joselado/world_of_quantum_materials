@@ -169,9 +169,10 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
   // The wash runs up to the sand and draws back with every swell.
   const surge = 0.5 + 0.5 * Math.cos(Math.PI * 2 * roll);
 
-  const crests = (r: (typeof rows)[number]) => {
+  const crests = (r: (typeof rows)[number], next: (typeof rows)[number] | undefined) => {
     const slices: (Slice | null)[] = [];
-    if (r.from !== null && r.fade > 0) {
+    // The last row without a swell is where the first one with it begins, at nothing.
+    if (r.from !== null && (r.fade > 0 || (next && next.fade > 0))) {
       const from = Math.max(firstCrest, Math.floor((camX - r.clip - WAVELENGTH - 1) / WAVELENGTH + roll));
       for (let n = from; (n - roll) * WAVELENGTH < camX + r.clip + 2; n++) {
         const x = (n - roll) * WAVELENGTH + 0.4 * Math.sin(r.y * 0.55) + 0.3 * (noise(r.y * 0.8, n) - 0.5);
@@ -197,7 +198,7 @@ export function drawSwells(view: TerrainView): (gy: number, beside?: () => void,
   };
 
   return (gy, beside, before) => {
-    for (; done < rows.length && Math.round(rows[done].y) <= gy; done++) crests(rows[done]);
+    for (; done < rows.length && Math.round(rows[done].y) <= gy; done++) crests(rows[done], rows[done + 1]);
     const strength = 0.8 * strengthAt(plan, gy) * Math.min(1, (SWELLS_TO - camY + gy) / 4);
     if (strength <= 0) return;
     const foam = blend(FOAM, air, groundFog(Math.min(1, Math.max(0, (camY - gy) / DRAW_DISTANCE_TILES))) * 0.6);

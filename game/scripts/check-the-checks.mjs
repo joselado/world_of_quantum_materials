@@ -29,6 +29,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'a stone is another stone in the next size of the land',
+    because: /world 3: \d+ pixels change at once/,
+    file: 'src/scenes/overworld/terrain/landRows.ts',
+    find: 'tint, varietyX(k), varietyY(k), null, dry',
+    put: 'tint, varietyX((k + size) % VARIETIES), varietyY(k), null, dry',
+    seenBy: '^land: nothing on it',
+  },
+  {
     name: 'one is asked to talk with the currents of Noether',
     because: /names more than the person/,
     file: 'src/scenes/OverworldScene.ts',

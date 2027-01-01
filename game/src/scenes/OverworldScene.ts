@@ -290,6 +290,9 @@ const BELOW_BUTTON = 20;
 const BOTTOM_MARGIN = 10;
 // The button of the last pass, where the fight begins with a talk (battle/meeting.ts).
 const STEP_CLOSER = 'Step closer';
+// Between how far behind the player a sprite goes, in tiles. What stands low is under the frame
+// by then, and a guardian and the light on its hill reach up into it from any distance.
+const PASSED_TILES = [0.2, 1.4];
 // The signboard in a pass. Read at approach distance and no further, so it
 // stays a signpost rather than competing with the horizon it captions.
 const BOARD_SPRITE_SIZE = 34;
@@ -334,11 +337,10 @@ const LABEL_MIN_PX = 11;
 // more, and refills that only ever land ahead leave the stretch already
 // walked permanently bare and stop entirely near the north end of a map. The
 // camera faces north permanently and sits CAMERA_BACK_TILES behind the
-// player, so a tile even one row south of the player's own is already culled
+// player, so a crystal two rows south of the player's own is under the frame
 // -- but `playerTile` moves to the destination the instant a step begins
 // while the camera is still on its way from the tile behind, so the margin has
-// to cover a full step of that lag, plus the same wander slack, plus one
-// spare.
+// to cover a full step of that lag.
 const RESPAWN_MIN_ROWS_AHEAD = SIGHT_TILES + 2;
 const RESPAWN_MIN_ROWS_BEHIND = Math.ceil(CAMERA_BACK_TILES) + 2;
 
@@ -3098,11 +3100,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // -- puts real walkable ground, and the crystals standing on it, out
       // past a fixed lane window that a narrow corridor never reached.
       const laneClip = Math.max(LANE_CLIP, laneClipAt(depth));
-      const visible =
-        depth + CAMERA_BACK_TILES > 0.15 &&
-        laneL <= laneClip &&
-        laneR >= -laneClip &&
-        depth < sight;
+      const visible = depth > -PASSED_TILES[1] && laneL <= laneClip && laneR >= -laneClip && depth < sight;
       if (c.culled !== !visible) {
         c.culled = !visible;
         c.container.setVisible(visible);
@@ -3115,15 +3113,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
       // `p` is the sprite's tile centre on the ground plane, so the art is
       // lifted by its own ground-contact offset to stand on that point rather
-      // than being centred over it.
-      const p = projectTile(lane, depth);
+      // than being centred over it. One that the player has passed goes on
+      // under the frame with the ground it stands on.
+      const p = projectStanding(lane, depth);
       const bob = c.still ? 0 : Math.sin(t * 0.004 + c.seed * 2.3) * 3 * p.scale;
       const originY = p.y - riseAt(lane, depth, p.scale) - c.foot * p.scale + bob;
 
       c.container.setPosition(p.x, originY);
       c.container.setScale(p.scale);
-      // It comes out of the air, never from one frame to the next.
-      const clear = Phaser.Math.Clamp((sight - depth) / SIGHT_FADE_TILES, 0, 1);
+      // It comes out of the air and goes once it is passed, never from one frame to the next.
+      const clear = Phaser.Math.Clamp(Math.min((sight - depth) / SIGHT_FADE_TILES, (depth + PASSED_TILES[1]) / (PASSED_TILES[1] - PASSED_TILES[0])), 0, 1);
       c.container.setAlpha(clear);
       // Every actor standing on the map sorts by its own projected depth, so
       // whatever is nearer the camera is drawn over whatever is further --

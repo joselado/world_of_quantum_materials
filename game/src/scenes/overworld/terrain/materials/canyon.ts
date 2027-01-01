@@ -10,6 +10,7 @@ import { facesCamera, facesOf } from '../bank';
 import { CANYON_END_ROWS, nextOf, openRows } from '../border';
 import type { EdgeFace } from '../bank';
 import { reliefInView, rockHeightOf } from '../relief';
+import { SIZE_TO, comeAt } from '../standing';
 import type { TerrainPlan, TerrainView } from '../types';
 
 // 'canyon' (the Entangled Canyon, world 7): a tensor network built of rock. The
@@ -58,6 +59,13 @@ export interface RockInk {
   // The air that is mixed into the colours, none where the card does it.
   haze: number;
   air: number;
+  // How much of the strata there is, 0 to 1. Far off the rock is a rim and a foot in the
+  // mean of their colours, and they come out of it on the way there.
+  strata: number;
+  // Whether all of them are there to stay, so that they are the rock and no layer over it.
+  whole: boolean;
+  // Whether what is drawn now is the strata, for a card that brings them in by itself.
+  onStrata: boolean;
   // A triangle. A face of the way's own rock has the direction it looks in.
   tri(a: RockPoint, b: RockPoint, c: RockPoint, color: number, facing: EdgeFace | null): void;
 }
@@ -86,6 +94,13 @@ function strataAt(light: number, { haze, air }: RockInk): number[] {
     const l = k / LIGHTS;
     const rock = blend(DARK, LIT, l);
     c = table[k] = STRATA.map(([, tint, share]) => blend(blend(rock, blend(tint, DARK, 1 - l * 0.8), share), haze, air));
+    // The mean of all but the last.
+    let [mean, from] = [c[0], 0];
+    for (let i = 0; i <= RIM; i++) {
+      mean = blend(mean, c[i], (STRATA[i][0] - from) / STRATA[i][0]);
+      from = STRATA[i][0];
+    }
+    c.push(mean);
   }
   return c;
 }
@@ -94,18 +109,29 @@ const DEPTH = 2.6;
 // Solid down to where the haze begins.
 const clear = (t: number) => (t < 0.49 ? 1 : (1 - t) * 1.9);
 
+// The last of the strata over the foot.
+const RIM = STRATA.length - 2;
+
 // One face of rock between two points of its upper edge, going down through
 // the strata and out into the canyon's haze. `spread` moves its foot outward.
-function face(ink: RockInk, a: ContourPoint, b: ContourPoint, light: number, from: number, depth: number, spreadA: number, spreadB: number, bands: number, facing: EdgeFace | null = null) {
+function face(ink: RockInk, a: ContourPoint, b: ContourPoint, light: number, from: number, depth: number, spreadA: number, spreadB: number, facing: EdgeFace | null = null) {
   const colors = strataAt(light, ink);
-  let t0 = 0;
-  for (let i = STRATA.length - bands; i < STRATA.length; i++) {
-    const t1 = STRATA[i][0] / DEPTH;
+  const band = (t0: number, t1: number, a0: number, a1: number, color: number) => {
     const [d0, d1] = [from + t0 * depth, from + t1 * depth];
-    const [a0, a1] = [clear(t0), clear(t1)];
-    quad(ink, point(a.x + spreadA * t0, a.y, d0, a0), point(b.x + spreadB * t0, b.y, d0, a0), point(b.x + spreadB * t1, b.y, d1, a1), point(a.x + spreadA * t1, a.y, d1, a1), colors[i], facing);
+    quad(ink, point(a.x + spreadA * t0, a.y, d0, a0), point(b.x + spreadB * t0, b.y, d0, a0), point(b.x + spreadB * t1, b.y, d1, a1), point(a.x + spreadA * t1, a.y, d1, a1), color, facing);
+  };
+  const rim = STRATA[RIM][0] / DEPTH;
+  if (!ink.whole) band(0, rim, 1, clear(rim), colors[STRATA.length]);
+  band(rim, 1, clear(rim), clear(1), colors[RIM + 1]);
+  if (!ink.whole && ink.strata <= 0) return;
+  ink.onStrata = !ink.whole;
+  let t0 = 0;
+  for (let i = 0; i <= RIM; i++) {
+    const t1 = STRATA[i][0] / DEPTH;
+    band(t0, t1, ink.whole ? clear(t0) : ink.strata, ink.whole ? clear(t1) : ink.strata, colors[i]);
     t0 = t1;
   }
+  ink.onStrata = false;
 }
 
 export interface Pillar {
@@ -117,9 +143,9 @@ export interface Pillar {
   sunk: number;
   seed: number;
   links: Pillar[];
-  // Per number of faces it is drawn with.
-  rings: ContourPoint[][];
-  light: number[][];
+  // Its top and the light on its faces, once they have been asked for.
+  ring: ContourPoint[] | null;
+  light: number[];
 }
 
 interface Bridge {
@@ -164,7 +190,7 @@ function pillarIn(cx: number, cy: number, [firstOpen, lastOpen]: [number, number
       if (path(xx, Math.max(farEdgeRow, yy)) && Math.abs(xx - x) < r + 0.62 && Math.abs(yy - y) < r + 0.62) return null;
     }
   }
-  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], rings: [], light: [] };
+  return { x, y, r, sunk: 0.15 + 0.7 * hash(cx, cy, 5) - tall, seed: hash(cx, cy, 6) * 100, links: [], ring: null, light: [] };
 }
 
 // The pillars that stand in the two rows of tiles from `y` on, for the country past the
@@ -248,7 +274,7 @@ function farWall(ink: RockInk, plan: TerrainPlan, from: number, to: number, road
   for (let x0 = from; x0 < to; x0 += step) {
     const x1 = x0 + step;
     const [r0, r1] = [rimAt(x0), rimAt(x1)];
-    face(ink, { x: x0, y: end + r0 }, { x: x1, y: end + r1 }, Math.min(0.95, Math.max(0.05, 0.44 + 0.55 * ((r1 - r0) / step))), 0, DEPTH, 0, 0, STRATA.length);
+    face(ink, { x: x0, y: end + r0 }, { x: x1, y: end + r1 }, Math.min(0.95, Math.max(0.05, 0.44 + 0.55 * ((r1 - r0) / step))), 0, DEPTH, 0, 0);
     quad(ink, point(x0, end - shore(x0), 0), point(x1, end - shore(x1), 0), point(x1, end + r1, 0), point(x0, end + r0, 0), top);
   }
 }
@@ -280,18 +306,18 @@ export function drawCanyonFloor(g: Phaser.GameObjects.Graphics, view: TerrainVie
 // How far under the skyline the haze over it begins to clear.
 const FLOOR_CLEARS = 120;
 
-// How much of the rock is drawn: all of it near the camera, and fewer faces and
-// strata where they are only a few pixels.
-const detailAt = (near: boolean) => (near ? { faces: 8, bands: STRATA.length, steps: 10, stride: 1 as const, own: STRATA.length } : { faces: 3, bands: 2, steps: 4, stride: 2 as const, own: 3 });
+// The faces of the front half of a pillar, and the pieces of an arch. They are the same at
+// every distance, since fewer of them give the rock another outline.
+const FACES = 6;
+const ARCH_STEPS = 6;
 
 // The rock of one row, one column after another. `place` is told the column, and
 // which of the row's rock comes next, from the farthest (0) to the way's own (5).
-export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, near: boolean, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
+export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, from: number, to: number, place: (gx: number, step: number) => void): Generator<void, void, void> {
   const { plan, gate } = view;
   const { rows, spans } = canyonOf(view);
   const pillars = rows.get(gy) ?? [];
   const contours = plan.contours[gy];
-  const { stride, own } = detailAt(near);
   const roadRunsOn = !gate || gate.next !== null;
   const wall = view.biome.wallTheme === 'canyon' && gy === plan.farEdgeRow - CANYON_END_ROWS + 1;
   const road = (x: number) => roadRunsOn && plan.tiles[plan.farEdgeRow][x]?.kind === 'path';
@@ -301,7 +327,7 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, near: bo
     for (const p of pillars) {
       if (Math.round(p.x) !== x) continue;
       place(x, 1 + Math.min(3, Math.max(0, Math.floor((p.y - gy + 0.5) * 4))));
-      pillar(ink, p, near);
+      pillar(ink, p);
     }
     // Past the grid the way runs straight on, between straight sides.
     if (gy < plan.farEdgeRow && road(x)) {
@@ -309,7 +335,7 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, near: bo
       for (const d of [-1, 1]) {
         if (road(x + d)) continue;
         const f: EdgeFace = { ax: x + d / 2, ay: gy - 0.5, bx: x + d / 2, by: gy + 0.5, nx: d, ny: 0, light: 0.46 - 0.4 * d };
-        face(ink, { x: f.ax, y: f.ay }, { x: f.bx, y: f.by }, f.light, 0, DEPTH, 0, 0, own, f);
+        face(ink, { x: f.ax, y: f.ay }, { x: f.bx, y: f.by }, f.light, 0, DEPTH, 0, 0, f);
       }
       yield;
       continue;
@@ -318,10 +344,10 @@ export function* rockOfRow(ink: RockInk, view: TerrainView, gy: number, near: bo
     if (contour && plan.tiles[gy][x].kind === 'path') {
       place(x, 5);
       const span = spans[gy][x];
-      for (const f of facesOf(contour, stride)) {
+      for (const f of facesOf(contour, 1)) {
         const [a, b] = [{ x: f.ax, y: f.ay }, { x: f.bx, y: f.by }];
         if (span) archFace(ink, a, b, 0, 0, archDepth(span, a), archDepth(span, b), f.light, f);
-        else face(ink, a, b, f.light, 0, DEPTH, 0, 0, own, f);
+        else face(ink, a, b, f.light, 0, DEPTH, 0, 0, f);
       }
     }
     yield;
@@ -342,6 +368,9 @@ export function drawCanyonRock(view: TerrainView) {
   const ink: RockInk = {
     haze: airOf(view, 0.8),
     air: 0,
+    strata: 0,
+    whole: false,
+    onStrata: false,
     tri(a, b, c, color, facing) {
       if (facing && !facesCamera(facing, camX, camY)) return;
       const [p, q, r] = [at(a), at(b), at(c)];
@@ -358,34 +387,36 @@ export function drawCanyonRock(view: TerrainView) {
   for (let y = first; y <= Math.min(to, plan.tiles.length - 1, Math.floor(camY) + 3); y++) {
     const ahead = camY - y;
     ink.air = Math.min(0.92, groundFog(Math.min(1, Math.max(0, ahead / DRAW_DISTANCE_TILES))) * 0.75);
+    ink.strata = comeAt(STRATA_TILES, ahead);
+    ink.whole = ink.strata >= 1;
     const clip = laneClipAt(Math.max(0, ahead)) + 2;
-    const row = rockOfRow(ink, view, y, ahead < NEAR_ROCK, Math.floor(camX - clip), Math.ceil(camX + clip), () => {});
+    const row = rockOfRow(ink, view, y, Math.floor(camX - clip), Math.ceil(camX + clip), () => {});
     while (!row.next().done);
   }
 }
-// Up to how far ahead it is drawn with all of its detail, in tiles.
-const NEAR_ROCK = 4.8;
+// Up to how far ahead the strata are seen, in tiles: a little less than the row that the
+// card shows them on (landRows.ts), since a pillar reaches beyond its own.
+export const STRATA_TILES = SIZE_TO[1] - 1;
 
 // The outline of a pillar's top in tiles from its middle, from the right round
 // by the front, and the light on each face of its front half.
-function ringOf(p: Pillar, faces: number): ContourPoint[] {
-  p.light[faces] = Array.from({ length: faces + 1 }, (_, i) => Math.min(1, Math.max(0, 0.44 - 0.5 * Math.cos((Math.PI * (i - 0.5)) / faces) + 0.14 * (hash(p.seed, i, 3) - 0.5))));
-  return Array.from({ length: faces * 2 }, (_, i) => {
-    const th = (Math.PI * i) / faces;
+function ringOf(p: Pillar): ContourPoint[] {
+  p.light = Array.from({ length: FACES + 1 }, (_, i) => Math.min(1, Math.max(0, 0.44 - 0.5 * Math.cos((Math.PI * (i - 0.5)) / FACES) + 0.14 * (hash(p.seed, i, 3) - 0.5))));
+  return Array.from({ length: FACES * 2 }, (_, i) => {
+    const th = (Math.PI * i) / FACES;
     const r = p.r * (1 + 0.09 * Math.sin(th * 3 + p.seed) + 0.04 * Math.sin(th * 5 + p.seed * 2));
     return { x: p.x + r * Math.cos(th), y: p.y + r * Math.sin(th) };
   });
 }
 
-function pillar(ink: RockInk, p: Pillar, near: boolean) {
-  const { faces, bands, steps } = detailAt(near);
-  const ring = (p.rings[faces] ??= ringOf(p, faces));
+function pillar(ink: RockInk, p: Pillar) {
+  const ring = (p.ring ??= ringOf(p));
   // The arches to its neighbours, behind it.
-  for (const o of p.links) arch(ink, p, o, steps);
+  for (const o of p.links) arch(ink, p, o);
   // The front half of its side, from the right round to the left.
-  for (let i = 1; i <= faces; i++) {
-    const th = (Math.PI * i) / faces;
-    face(ink, ring[i - 1], ring[i], p.light[faces][i], p.sunk, 2.4 + Math.max(0, 0.5 - p.sunk), 0.3 * Math.cos(th - Math.PI / faces), 0.3 * Math.cos(th), bands);
+  for (let i = 1; i <= FACES; i++) {
+    const th = (Math.PI * i) / FACES;
+    face(ink, ring[i - 1], ring[i], p.light[i], p.sunk, 2.4 + Math.max(0, 0.5 - p.sunk), 0.3 * Math.cos(th - Math.PI / FACES), 0.3 * Math.cos(th));
   }
   const top = blend(TOP, ink.haze, ink.air);
   const lid = ring.map((q) => point(q.x, q.y, p.sunk));
@@ -424,7 +455,7 @@ function archFace(ink: RockInk, a: ContourPoint, b: ContourPoint, fromA: number,
 
 // A natural arch from a pillar to its neighbour, its top narrower in the
 // middle than where it leaves the rock.
-function arch(ink: RockInk, p: Pillar, o: Pillar, steps: number) {
+function arch(ink: RockInk, p: Pillar, o: Pillar) {
   const len = Math.hypot(o.x - p.x, o.y - p.y);
   // From rim to rim, a little inside the rock of both.
   const from = (0.8 * p.r) / len;
@@ -438,8 +469,8 @@ function arch(ink: RockInk, p: Pillar, o: Pillar, steps: number) {
     return point(p.x + (o.x - p.x) * t + sx * w, p.y + (o.y - p.y) * t + sy * w, p.sunk + (o.sunk - p.sunk) * t + 0.12 * Math.sin(Math.PI * v));
   };
   const top = blend(TOP, ink.haze, ink.air);
-  for (let i = 1; i <= steps; i++) {
-    const [t0, t1] = [(i - 1) / steps, i / steps];
+  for (let i = 1; i <= ARCH_STEPS; i++) {
+    const [t0, t1] = [(i - 1) / ARCH_STEPS, i / ARCH_STEPS];
     const [a, b] = [side(t0, 1), side(t1, 1)];
     archFace(ink, a, b, a.d, b.d, archAt(t0) * 0.75, archAt(t1) * 0.75, 0.42, null);
     quad(ink, a, b, side(t1, -1), side(t0, -1), top);
