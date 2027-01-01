@@ -345,9 +345,10 @@ export function paintTitleLine(scene: Phaser.Scene, y: number): { line: Phaser.G
 // run to continue and with larger words.
 export const besideTitleLine = ({ x, y }: { x: number; y: number }): boolean => Math.abs(x - CANVAS_W / 2) < 190 && y > 205 && y < 292;
 
-// The map is calmer behind the small words: one soft shade around all of them, painted as
-// small as something so soft can be.
-const SHADE = { ink: '#0a0524', strength: 0.5, around: 9, soft: 9, room: 32, k: 1 / 4 };
+// The map is calmer behind the small words: one soft shade around all of them, close to the
+// colour of the night, so that it has no edge beside the coast. It is painted as small as
+// something so soft can be.
+const SHADE = { ink: '#150b3c', strength: 0.55, around: 9, soft: 9, room: 32, k: 1 / 4 };
 export function paintWordsShade(scene: Phaser.Scene, words: Phaser.Geom.Rectangle[]): Phaser.GameObjects.Image {
   const { ink, strength, around, soft, room, k } = SHADE;
   const [left, top] = [Math.min(...words.map((b) => b.left)), Math.min(...words.map((b) => b.top))].map((n) => Math.floor(n) - room);

@@ -482,7 +482,7 @@ export class TitleScene extends Phaser.Scene {
     const named = edition()?.paintTitleLine(this, y - 8);
     if (named) {
       root.addAt(named.line, root.getIndex(title));
-      y += named.height - 2;
+      y += named.height - 5;
     }
 
     const superposition = !!registry.get('superpositionMode');
