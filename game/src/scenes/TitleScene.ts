@@ -21,7 +21,7 @@ import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
 import { forFinger } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
-import { installFullscreenKey } from '../ui/fullscreen';
+import { fullscreenCorner, installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
 import { paintLabGuardiansAhead } from './HubScene';
@@ -110,6 +110,10 @@ const NEAR_SHOWCASE: ShowcaseEntry[] = [
   { name: 'MnBi₂Te₄', size: 32, dx: 140, dy: 54, duration: 1300, delay: 120 },
   { name: 'Hafnium Oxide', size: 32, dx: 280, dy: 58, duration: 1400, delay: 180 },
 ];
+
+// How much closer together the back row stands in the edition on a phone or a tablet, whose
+// full screen button may lie over the corner that its last crystal reaches there.
+const SHOWCASE_BESIDE_BUTTON = () => (fullscreenCorner() ? (CANVAS_W / 2 - fullscreenCorner() - 24) / 360 : 1);
 
 // The game's actual boot scene (main.ts lists this first) -- also where one
 // of the two localStorage save slots (data/save.ts, one per starting mode)
@@ -453,7 +457,11 @@ export class TitleScene extends Phaser.Scene {
     const root = this.add.container(0, 0);
     this.root = root;
 
-    let y = this.drawShowcaseCrystals(root, 8);
+    // In the picture of the edition they hang higher, over the country and not before it.
+    const top = edition()?.titleLook()?.crystalsTop;
+    const showcase = top === undefined ? root : this.add.container(0, 0);
+    if (showcase !== root) root.add(showcase);
+    let y = this.drawShowcaseCrystals(showcase, 8, top === undefined ? 1 : SHOWCASE_BESIDE_BUTTON());
 
     const title = this.add
       .text(CANVAS_W / 2, y, capitals('World of Quantum Materials'), {
@@ -539,6 +547,8 @@ export class TitleScene extends Phaser.Scene {
     // off neither end rather than being centered off the bottom of the screen.
     const centered = TITLE_STARS.topReserve + Math.round((CANVAS_H - TITLE_STARS.topReserve - y) / 2);
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
+    // At one height, wherever the texts below leave the stack.
+    if (top !== undefined) showcase.y = top - 8 - root.y;
   }
 
   // The line that names the edition, in the look of a candidate (ultraquantum/titleLooks.ts).
@@ -854,7 +864,7 @@ export class TitleScene extends Phaser.Scene {
   // roster reads as alive rather than a single synchronized animation.
   // Returns the y position just past the showcase, for the caller's running
   // `y`.
-  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number): number {
+  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number, closer: number): number {
     const centerX = CANVAS_W / 2;
     let maxBottom = topY;
     [...FAR_SHOWCASE, ...NEAR_SHOWCASE].forEach((entry) => {
@@ -862,7 +872,7 @@ export class TitleScene extends Phaser.Scene {
       const crystal = makeCrystal(this, entry.size, look.color, look.variant, { seed: look.name });
       crystal.addAt(makeHalo(this, entry.size * 3.1, look.color, entry.delay * 9), 0);
       const entryY = topY + entry.dy;
-      crystal.setPosition(centerX + entry.dx, entryY);
+      crystal.setPosition(centerX + (FAR_SHOWCASE.includes(entry) ? closer : 1) * entry.dx, entryY);
       root.add(crystal);
       this.tweens.add({
         targets: crystal,

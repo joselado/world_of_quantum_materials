@@ -40,6 +40,8 @@ export interface TitleLook {
   seam: string[];
   shade: [color: number, alpha: number];
   name: { ink: Ink[]; edge: string };
+  // Where the rows of crystals begin on the canvas, at the height of today if it is not given.
+  crystalsTop?: number;
   line: {
     font: 'display' | 'wide' | 'warm';
     px: number;
@@ -126,8 +128,9 @@ const FALLING: Foot = [[-0.1, 0.14], [0.15, 0.2], [0.4, 0.17], [0.62, 0.3], [0.8
 const BROAD: Foot = [[-0.1, 0.36], [0.1, 0.36], [0.25, 0.37], [0.42, 0.4], [0.58, 0.36], [0.75, 0.37], [0.9, 0.4], [1.1, 0.42]];
 const WIDE_LOW: Foot = [[-0.1, 0.64], [0.1, 0.62], [0.3, 0.5], [0.5, 0.46], [0.7, 0.5], [0.9, 0.6], [1.1, 0.57]];
 
-function chosen(lines: boolean): TitleLook {
+function chosen(lines: boolean, crystalsTop?: number): TitleLook {
   return {
+    crystalsTop,
     ramp: [[0, 0x06031a], [0.35, 0x0e0830], [0.62, 0x170d44], [0.85, 0x1e1152], [1, 0x28175e]],
     curtains: [
       { foot: BEHIND, tall: 0.26, light: 0.34, seed: 2.6, ray: run, ...(lines ? { core: 0.6 } : {}) },
@@ -220,9 +223,11 @@ export const TITLE_LOOKS: TitleLook[] = [
     line: { font: 'display', px: 30, spacing: 0.5, capitals: false, ink: [[0, '#ffffff'], [0.45, '#f0dcff'], [1, '#c88cff']], along: false, edge: '#150a3c', glow: '#a050ff', up: 8 },
   },
   // 5. The choice of 2027-01-02, the aurora of 1 in the colours of 2, with the sky and the
-  // name of 2 and the letters of 4 in the colours of 2. 6 has the white lines as well.
+  // name of 2 and the letters of 4 in the colours of 2. 6 has the white lines as well,
+  // and 7 is 5 with the crystals at the height of today.
+  chosen(false, 34),
+  chosen(true, 34),
   chosen(false),
-  chosen(true),
 ];
 
 const asked = TITLE_LOOKS[Number(new URLSearchParams(window.location.search).get('title')) - 1];
