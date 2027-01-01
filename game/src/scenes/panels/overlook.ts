@@ -261,7 +261,7 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
-    wayOut: columns.wayOut,
+    columns,
     items: BUILT_WORLDS,
     idFor: (w) => String(w),
     labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),

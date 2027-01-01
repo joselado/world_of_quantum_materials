@@ -32,12 +32,18 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderWayOut,
+  nameLine,
+  standStill,
   PAGE_OF_SELECTED,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
   drawPane,
   DETAIL_STAGE_H,
 } from './listDetail';
+
+// Capped tighter than the 1.2 of the other panels, for the same reason the headline of this
+// panel is: the pane sits under two extra header lines of Anderson's own.
+const HOST_STATUS_CAP = 1.1;
 
 // Anderson stands at world 6's middle tile (WORLD_GUARDIANS) and lets the
 // player "dope in" a crystal they've defeated (or, in Superposition Mode,
@@ -220,7 +226,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         x: columns.leftX,
         y: columnsTop,
         width: columns.leftColW,
-        wayOut: columns.wayOut,
+        columns,
         items: sorted,
         idFor: (m) => m.name,
         labelFor: (m) => m.name,
@@ -240,6 +246,26 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       });
       scene.andersonPage = listResult.page;
 
+      const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
+      const known = scene.getUnlockedMoves();
+      const statusOf = (host: Material) => {
+        const hostUnlocked = superposition || unlockedHosts.includes(host.name);
+        if (hostUnlocked) return 'Already unlocked, free to learn its moves.';
+        // Moves of its own can have come from another guardian, and then the
+        // next step sells nothing.
+        if (!host.moves.every((id) => known.includes(id))) return say('Costs {cost} qumatessence to learn its moves (one-time, for all of them).', { cost: ANDERSON_DOPE_COST });
+        return hostDoping(scene, host, hostUnlocked) ? 'You already know its moves, so doping it in is free.' : 'You already know its moves.';
+      };
+      const dopeIn = (host: Material) => say('Dope in {name}', { name: host.name });
+      standStill(
+        scene,
+        container,
+        columns,
+        columnsTop + DETAIL_STAGE_H,
+        () => sorted.flatMap((m) => findMaterialByName(m.name) ?? []).map((host) => ({ lines: [nameLine(scene, host.name)], status: statusOf(host), label: dopeIn(host) })),
+        { statusCap: HOST_STATUS_CAP }
+      );
+
       const detailBlock = scene.add.container(0, 0);
       container.add(detailBlock);
 
@@ -257,36 +283,20 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
             stageH: DETAIL_STAGE_H - less,
           });
 
-          const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
-          const hostUnlocked = superposition || unlockedHosts.includes(previewMaterial.name);
-          // Moves of its own can have come from another guardian, and then the
-          // next step sells nothing.
-          const known = scene.getUnlockedMoves();
-          const nothingToLearn = previewMaterial.moves.every((id) => known.includes(id));
-
           rightY = renderStatusAndConfirm({
             scene,
             container: detailBlock,
             columns,
             y: rightY,
-            // Capped tighter than the other panels' 1.2, for the same
-            // reason the headline above is: this pane sits under two extra
-            // header lines of Anderson's own.
-            statusCap: 1.1,
-            status: hostUnlocked
-              ? 'Already unlocked, free to learn its moves.'
-              : nothingToLearn
-              ? hostDoping(scene, previewMaterial, hostUnlocked)
-                ? 'You already know its moves, so doping it in is free.'
-                : 'You already know its moves.'
-              : say('Costs {cost} qumatessence to learn its moves (one-time, for all of them).', { cost: ANDERSON_DOPE_COST }),
+            statusCap: HOST_STATUS_CAP,
+            status: statusOf(previewMaterial),
             // Picking a host to browse its moveset is always free -- only
             // learning one of its actual moves at the second step
             // (learnImpurityMove) can spend ANDERSON_DOPE_COST -- so this
             // confirm button just advances to that step, and never dims on
             // affordability the way every other guardian's buy button does.
             confirm: {
-              label: say('Dope in {name}', { name: previewMaterial.name }),
+              label: dopeIn(previewMaterial),
               onClick: () => {
                 scene.andersonSelection = previewMaterial.name;
                 scene.andersonMovePage = 0;

@@ -19,6 +19,9 @@ import {
   listDetailColumns,
   renderListColumn,
   renderWayOut,
+  nameLine,
+  noteLine,
+  standStill,
   powerFact,
   renderFactLine,
   renderMoveDetailHeader,
@@ -149,7 +152,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       x: columns.leftX + TREE_ENTRY_INDENT,
       y: leftY,
       width: columns.leftColW - TREE_ENTRY_INDENT,
-      wayOut: columns.wayOut,
+      columns,
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => (cls === assigned ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
@@ -180,6 +183,8 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
   return columnsBottom + 6;
 }
 
+const STATUS_CAP = 1.15;
+
 function renderAnalyticColumn(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
@@ -195,13 +200,13 @@ function renderAnalyticColumn(
   // magnon-coloured lance captioned "Magnon Lance" at once, before anything
   // is bought or retuned, which is what a preview-then-confirm pane is for.
   // The status line below still reads the saved tuning (activeClass).
-  const displayName = moveDisplayName(scene.game.registry, id, previewClass);
+  const nameOf = (cls: MoveClass) => moveDisplayName(scene.game.registry, id, cls);
   const activeClass = getTunedMoveClass(scene.game.registry, id);
   const level = getMoveLevel(scene.game.registry, id);
   let ny = renderMoveDetailHeader(
     scene,
     container,
-    displayName,
+    nameOf(previewClass),
     previewClass,
     ANALYTIC_SHAPES[id],
     centerX,
@@ -223,27 +228,40 @@ function renderAnalyticColumn(
   // state the battle side does not have.
   const assigned = tunedClassOf(scene.game.registry, id);
 
-  const statusLabel = !isLearned
-    ? say('Costs {cost} qumatessence to learn, carried by {particle}.', { cost, particle: quasiparticleLabel(previewClass) })
-    : previewClass === assigned
-    ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
-    : activeClass === assigned
-    ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
-    : say("Tuned to {particle}, reverted to {fallback} (this form can't host it).", {
-        particle: quasiparticleLabel(assigned),
-        fallback: quasiparticleLabel(activeClass),
-      });
+  const statusOf = (cls: MoveClass) =>
+    !isLearned
+      ? say('Costs {cost} qumatessence to learn, carried by {particle}.', { cost, particle: quasiparticleLabel(cls) })
+      : cls === assigned
+      ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
+      : activeClass === assigned
+      ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
+      : say("Tuned to {particle}, reverted to {fallback} (this form can't host it).", {
+          particle: quasiparticleLabel(assigned),
+          fallback: quasiparticleLabel(activeClass),
+        });
+  // Named for the class being bought, not the move's current tuning (always phonon before it
+  // is learned): the click buys it tuned to that class.
+  const labelOf = (cls: MoveClass) =>
+    isLearned ? say('Tune to {particle}', { particle: quasiparticleLabel(cls) }) : say('Learn {name}', { name: `${quasiparticleLabel(cls)} ${moveShapeName(id)}` });
+  standStill(
+    scene,
+    container,
+    columns,
+    y + TUNED_MOVE_STAGE_H,
+    () =>
+      hostableClasses(scene).map((cls) => ({
+        lines: [nameLine(scene, nameOf(cls)), noteLine(scene, powerFact(scene.game.registry, id), 4)],
+        status: statusOf(cls),
+        label: isLearned && cls === assigned ? undefined : labelOf(cls),
+      })),
+    { statusCap: STATUS_CAP }
+  );
 
   const commit =
     isLearned && previewClass === assigned
       ? undefined
       : {
-          // Named for the class being bought, not the move's current tuning
-          // (always phonon before it is learned): the click buys it tuned to
-          // previewClass.
-          label: isLearned
-            ? say('Tune to {particle}', { particle: quasiparticleLabel(previewClass) })
-            : say('Learn {name}', { name: `${quasiparticleLabel(previewClass)} ${moveShapeName(id)}` }),
+          label: labelOf(previewClass),
           onClick: () => (isLearned ? retuneLandauMove(scene, id, previewClass) : buyLandauMove(scene, id, cost, previewClass)),
           dimmed: !isLearned && tokens < cost,
         };
@@ -253,8 +271,8 @@ function renderAnalyticColumn(
     container,
     columns,
     y: ny,
-    status: statusLabel,
-    statusCap: 1.15,
+    status: statusOf(previewClass),
+    statusCap: STATUS_CAP,
     confirm: commit,
   });
 }

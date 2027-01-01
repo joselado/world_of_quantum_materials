@@ -31,6 +31,9 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderWayOut,
+  nameLine,
+  noteLine,
+  standStill,
   renderPassiveDetailHeader,
   renderStatusAndConfirm,
   drawPane,
@@ -173,7 +176,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
-    wayOut: columns.wayOut,
+    columns,
     items: FRANKLIN_PASSIVE_IDS,
     idFor: (id) => id,
     labelFor: (id) => PASSIVES[id].name,
@@ -242,8 +245,19 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
   const active = activePassiveIds(registry, OWNER);
   const tokens = (registry.get('qumatessence') as number) || 0;
 
+  const unlocked = (registry.get('passivesUnlocked') as string[]) ?? [];
+  const statusOf = (id: string) => {
+    const { slots, cost } = PASSIVES[id];
+    return unlocked.includes(id)
+      ? passiveStanding(registry, id).status
+      : sayCount(slots, 'Costs {cost} qumatessence to learn. Takes {n} slot.', 'Costs {cost} qumatessence to learn. Takes {n} slots.', { cost });
+  };
+  const labelOf = (id: string) => say(!unlocked.includes(id) ? 'Learn {name}' : active.includes(id) ? 'Set {name} aside' : 'Make {name} active', { name: PASSIVES[id].name });
+  standStill(scene, container, columns, columnsTop + DETAIL_STAGE_H, () =>
+    FRANKLIN_PASSIVE_IDS.map((id) => ({ lines: [nameLine(scene, PASSIVES[id].name), noteLine(scene, PASSIVES[id].description)], status: statusOf(id), label: labelOf(id) }))
+  );
+
   const drawDetail = (less: number): number => {
-    const unlocked = (registry.get('passivesUnlocked') as string[]) ?? [];
     const id = preview;
     const passive = PASSIVES[id];
     const name = passive.name;
@@ -276,17 +290,15 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     detailBlock.add(descText);
     rightY += descText.height + 6;
 
-    const standing = passiveStanding(registry, id);
-    const { tooFewSlots } = standing;
-    const status = isLearned ? standing.status : sayCount(passive.slots, 'Costs {cost} qumatessence to learn. Takes {n} slot.', 'Costs {cost} qumatessence to learn. Takes {n} slots.', { cost: passive.cost });
+    const { tooFewSlots } = passiveStanding(registry, id);
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
       columns,
       y: rightY,
-      status,
+      status: statusOf(id),
       confirm: {
-        label: say(!isLearned ? 'Learn {name}' : isActive ? 'Set {name} aside' : 'Make {name} active', { name }),
+        label: labelOf(id),
         onClick: () => {
           if (!isLearned) buyPassive(scene, id, passive.cost);
           else if (isActive) deactivatePassive(scene, id);

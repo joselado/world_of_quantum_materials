@@ -31,6 +31,9 @@ import {
   listDetailColumns,
   renderListColumn,
   renderWayOut,
+  nameLine,
+  noteLine,
+  standStill,
   powerFact,
   renderFactLine,
   renderMoveDetailHeader,
@@ -166,7 +169,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       x: columns.leftX + TREE_ENTRY_INDENT,
       y: leftY,
       width: columns.leftColW - TREE_ENTRY_INDENT,
-      wayOut: columns.wayOut,
+      columns,
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => (cls === current ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
@@ -200,6 +203,8 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
 // What one quasiparticle of an Ultimate costs.
 const classCost = (moveId: string) => MOVES[moveId].cost ?? ULTIMATE_CLASS_UNLOCK_COST;
 
+const STATUS_CAP = 1.15;
+
 function renderUltimateColumn(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
@@ -214,12 +219,12 @@ function renderUltimateColumn(
   // them (previewClass), not the move's saved tuning, the same way Landau's
   // pane does: the meteor falls in the previewed class's colour, captioned
   // for it, before that class is unlocked or carried.
-  const displayName = moveDisplayName(scene.game.registry, id, previewClass);
+  const nameOf = (cls: MoveClass) => moveDisplayName(scene.game.registry, id, cls);
   const level = getMoveLevel(scene.game.registry, id);
   let ny = renderMoveDetailHeader(
     scene,
     container,
-    displayName,
+    nameOf(previewClass),
     previewClass,
     ULTIMATE_SHAPES[id],
     centerX,
@@ -242,41 +247,51 @@ function renderUltimateColumn(
   const unlockedForMove = superposition
     ? hostableClasses(scene)
     : ((scene.game.registry.get('ultimateClassesUnlocked') as Partial<Record<string, MoveClass[]>>) ?? {})[id] ?? [];
-  const classUnlocked = unlockedForMove.includes(previewClass);
+  const isOwned = (cls: MoveClass) => unlockedForMove.includes(cls);
+  const classUnlocked = isOwned(previewClass);
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
 
-  const statusLabel = !isUnlocked
-    ? say('Not yet unlocked. {particle} costs {cost} qumatessence.', { particle: quasiparticleLabel(previewClass), cost })
-    : previewClass === assigned
-    ? say('Already carrying {particle}.', { particle: quasiparticleLabel(previewClass) })
-    : reverted && previewClass === activeClass
-    ? say("Carrying {particle}, reverted to {fallback} (this form can't host it).", {
-        particle: quasiparticleLabel(assigned),
-        fallback: quasiparticleLabel(activeClass),
-      })
-    : classUnlocked
-    ? say('{particle} is already yours. Carrying it again is free.', { particle: quasiparticleLabel(previewClass) })
-    : say('{particle} costs {cost} qumatessence to unlock.', { particle: quasiparticleLabel(previewClass), cost });
+  const statusOf = (cls: MoveClass) =>
+    !isUnlocked
+      ? say('Not yet unlocked. {particle} costs {cost} qumatessence.', { particle: quasiparticleLabel(cls), cost })
+      : cls === assigned
+      ? say('Already carrying {particle}.', { particle: quasiparticleLabel(cls) })
+      : reverted && cls === activeClass
+      ? say("Carrying {particle}, reverted to {fallback} (this form can't host it).", {
+          particle: quasiparticleLabel(assigned),
+          fallback: quasiparticleLabel(activeClass),
+        })
+      : isOwned(cls)
+      ? say('{particle} is already yours. Carrying it again is free.', { particle: quasiparticleLabel(cls) })
+      : say('{particle} costs {cost} qumatessence to unlock.', { particle: quasiparticleLabel(cls), cost });
 
   // Nothing to sell either where the move has reverted to the previewed class:
   // it already fights with it for free, so an unlock would buy nothing.
-  const commit =
-    isUnlocked && (previewClass === assigned || (reverted && previewClass === activeClass && !classUnlocked))
-      ? undefined
-      : {
-          label: say(classUnlocked ? 'Carry {particle}' : 'Unlock {particle}', { particle: quasiparticleLabel(previewClass) }),
-          onClick: () => pickUltimateClass(scene, id, previewClass),
-          dimmed: !classUnlocked && tokens < cost,
-        };
+  const labelOf = (cls: MoveClass) =>
+    isUnlocked && (cls === assigned || (reverted && cls === activeClass && !isOwned(cls))) ? undefined : say(isOwned(cls) ? 'Carry {particle}' : 'Unlock {particle}', { particle: quasiparticleLabel(cls) });
+  standStill(
+    scene,
+    container,
+    columns,
+    y + TUNED_MOVE_STAGE_H,
+    () =>
+      hostableClasses(scene).map((cls) => ({
+        lines: [nameLine(scene, nameOf(cls)), noteLine(scene, powerFact(scene.game.registry, id), 4)],
+        status: statusOf(cls),
+        label: labelOf(cls),
+      })),
+    { statusCap: STATUS_CAP }
+  );
+  const label = labelOf(previewClass);
 
   return renderStatusAndConfirm({
     scene,
     container,
     columns,
     y: ny,
-    status: statusLabel,
-    statusCap: 1.15,
-    confirm: commit,
+    status: statusOf(previewClass),
+    statusCap: STATUS_CAP,
+    confirm: label ? { label, onClick: () => pickUltimateClass(scene, id, previewClass), dimmed: !classUnlocked && tokens < cost } : undefined,
   });
 }
 

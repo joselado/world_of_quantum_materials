@@ -32,6 +32,10 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderWayOut,
+  DETAIL_STAGE_H,
+  nameLine,
+  noteLine,
+  standStill,
   PAGE_OF_SELECTED,
   moveFact,
   renderFactLine,
@@ -161,7 +165,7 @@ function renderShopMoves(
     x: columns.leftX + TREE_ENTRY_INDENT,
     y,
     width: columns.leftColW - TREE_ENTRY_INDENT,
-    wayOut: columns.wayOut,
+    columns,
     items: browsable,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
@@ -246,17 +250,30 @@ function renderMoveDetail(
     return y + text.height + 6;
   }
 
+  const unlocked = scene.getUnlockedMoves();
+  const statusOf = (move: (typeof MOVES)[string]) =>
+    unlocked.includes(move.id) ? say('You already carry {move}.', { move: move.name }) : say('Costs {cost} qumatessence.', { cost: shopCost(move) });
+  const learn = (move: (typeof MOVES)[string]) => say('Learn {name}', { name: move.name });
+  standStill(scene, container, columns, y + DETAIL_STAGE_H, () =>
+    browsable
+      .map((id) => MOVES[id])
+      .map((move) => ({
+        lines: [nameLine(scene, move.name), noteLine(scene, moveFact(scene.game.registry, move.id, move.class), 4)],
+        status: statusOf(move),
+        label: unlocked.includes(move.id) ? undefined : learn(move),
+      }))
+  );
   const move = MOVES[effectiveMovePreview(scene, browsable)];
   let rightY = renderMoveDetailHeader(scene, container, move.name, move.class, undefined, columns.rightColCenterX, y, columns.rightColW);
   rightY = renderFactLine(scene, container, moveFact(scene.game.registry, move.id, move.class), columns.rightColCenterX, rightY, columns.rightColW) + 4;
 
-  if (scene.getUnlockedMoves().includes(move.id)) {
+  if (unlocked.includes(move.id)) {
     return renderStatusAndConfirm({
       scene,
       container,
       columns,
       y: rightY,
-      status: say('You already carry {move}.', { move: move.name }),
+      status: statusOf(move),
     });
   }
 
@@ -267,9 +284,9 @@ function renderMoveDetail(
     container,
     columns,
     y: rightY,
-    status: say('Costs {cost} qumatessence.', { cost }),
+    status: statusOf(move),
     confirm: {
-      label: say('Learn {name}', { name: move.name }),
+      label: learn(move),
       onClick: () => buyNoetherMove(scene, move.id, cost),
       dimmed: tokens < cost,
     },
@@ -332,7 +349,7 @@ function renderShopStats(
     x: columns.leftX + TREE_ENTRY_INDENT,
     y,
     width: columns.leftColW - TREE_ENTRY_INDENT,
-    wayOut: columns.wayOut,
+    columns,
     items: STAT_ROWS,
     idFor: (row) => row.key,
     labelFor: (row) => STAT_LABELS[row.key],
@@ -373,6 +390,11 @@ function renderStatDetail(
   const stats = getPlayerStats(scene.game.registry);
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
   const selected = selectedStat(scene);
+  const statusOf = (key: keyof Stats) =>
+    stats[key] >= MAX_STAT
+      ? say('Already at {value}, as high as I can raise it.', { value: MAX_STAT })
+      : say('Now at {value}. Raising it to {next} costs {cost} qumatessence.', { value: stats[key], next: stats[key] + 1, cost: statUpgradeCost(stats[key], key) });
+  const raise = (key: keyof Stats) => say('Raise {stat}', { stat: STAT_LABELS[key] });
 
   let rightY = y;
   const nameScale = Math.min(fontScale(scene), DETAIL_NAME_CAP);
@@ -413,6 +435,14 @@ function renderStatDetail(
   container.add(loreText);
   rightY += loreText.height + 8;
 
+  standStill(scene, container, columns, y, () =>
+    STAT_ROWS.map(({ key, effect }) => ({
+      lines: [nameLine(scene, STAT_LABELS[key]), noteLine(scene, effect), { text: statLoreFor(key, storyLength(scene.game.registry)), px: notePx(scene, 10, 1.15), gap: 8 }],
+      status: statusOf(key),
+      label: stats[key] >= MAX_STAT ? undefined : raise(key),
+    }))
+  );
+
   const value = stats[selected.key];
   const maxed = value >= MAX_STAT;
   const cost = statUpgradeCost(value, selected.key);
@@ -422,13 +452,11 @@ function renderStatDetail(
     container,
     columns,
     y: rightY,
-    status: maxed
-      ? say('Already at {value}, as high as I can raise it.', { value: MAX_STAT })
-      : say('Now at {value}. Raising it to {next} costs {cost} qumatessence.', { value, next: value + 1, cost }),
+    status: statusOf(selected.key),
     confirm: maxed
       ? undefined
       : {
-          label: say('Raise {stat}', { stat: STAT_LABELS[selected.key] }),
+          label: raise(selected.key),
           onClick: () => buyStatPoint(scene, selected.key, value, cost),
           dimmed: tokens < cost,
         },

@@ -12,7 +12,8 @@
 // (check 17, orphan definite-assignment fields). Check 20 reads what a player
 // reads, the game's own strings and the docs, for the dashes, colons and
 // semicolons STYLE.md bans. Check 21 holds the hidden edition back from the
-// original game's code and tables.
+// original game's code and tables. Check 22 holds the planted faults of
+// check-the-checks.mjs to the code they are planted in.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -1157,6 +1158,20 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   }
   for (let world = 1; world <= 10; world++) {
     if ((perWorld.get(world) ?? 0) < 6) flag(`world ${world} has ${perWorld.get(world) ?? 0} ordering questions, and the last fight needs 6`);
+  }
+}
+
+// 22. Every fault that check-the-checks.mjs plants still finds its text, once, so that the long
+// run of that script does not stop on a line that was written anew.
+{
+  const script = fs.readFileSync(path.join(gameDir, 'scripts/check-the-checks.mjs'), 'utf8');
+  const from = script.indexOf('const FAULTS = [');
+  const faults = new Function(`return ${script.slice(from + 'const FAULTS = '.length, script.indexOf('\n];', from) + 2)}`)();
+  for (const fault of faults) {
+    for (const { file = fault.file, find } of [fault, ...(fault.also ?? [])]) {
+      const times = fs.readFileSync(path.join(gameDir, file), 'utf8').split(find).length - 1;
+      if (times !== 1) flag(`the planted fault "${fault.name}" finds its text ${times} times in ${file}`);
+    }
   }
 }
 

@@ -76,18 +76,21 @@ export function destroyPanel(scene: GuardianPanelHost) {
   scene.dialogueContainer = undefined;
 }
 
-// Where the button that leaves a panel stands, by its words. A guardian's Farewell has the
-// bottom right corner of the panel, so the left column is all list. Turning "Close" to
-// 'corner' does the same for every station of the Lab.
-const WAY_OUT_STANDS = { Farewell: 'corner', Close: 'column', 'Step back': 'column' } as const satisfies Record<string, 'corner' | 'column'>;
-export type WayOut = keyof typeof WAY_OUT_STANDS;
-const inCorner = (wayOut: WayOut) => (WAY_OUT_STANDS[wayOut] as 'corner' | 'column') === 'corner';
+// The button that leaves a panel. A guardian's Farewell and the Close of a station of the Lab
+// have the bottom right corner of the panel, so the left column is all list. "Step back" only
+// turns the map page of the cliff back to its first one, and stands under the rows.
+export type WayOut = 'Farewell' | 'Close' | 'Step back';
+const inCorner = (wayOut: WayOut) => wayOut !== 'Step back';
 
 export interface ListDetailColumns {
   wayOut: WayOut;
-  // What stands at the foot of the pane beside a way out in the corner: the status line
-  // and the button of renderStatusAndConfirm, which renderWayOut sets down with it.
-  foot: Phaser.GameObjects.Text[];
+  // What stands at the foot of the pane beside a way out in the corner, such as the status
+  // line and the button of renderStatusAndConfirm, which renderWayOut sets down with it.
+  foot: { y: number }[];
+  // Where the columns end whatever row is chosen, so that the way out stands still while one
+  // goes through the list: the whole height for a list of several pages (renderListColumn),
+  // and the tallest pane for a shorter one (standStill).
+  floor?: number;
   leftX: number;
   leftColW: number;
   dividerX: number;
@@ -293,8 +296,8 @@ export interface RenderListColumnParams<T> {
   onPageChange: (page: number) => void;
   onSelect: (item: T) => void;
   emptyText?: string;
-  // The way out of the panel. One that stands in this column takes a row from the list.
-  wayOut: WayOut;
+  // The columns of the panel. A way out that stands in this one takes a row from the list.
+  columns: ListDetailColumns;
   // Height the caller still needs below this column, on top of the way out
   // the fit already reserves for -- a category heading rendered under
   // the rows (Noether's own two-section list, renderShopCategories below) is
@@ -335,7 +338,7 @@ export function listRowHeight(scene: Phaser.Scene): { rowH: number; slack: numbe
 
 // One row, as tall as a row of a list: back, where one is, and on. The two arrows
 // are plates as wide as `width` spares them, since their signs are small.
-export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, width: number, page: number, pages: number, onPage: (page: number) => void) {
+export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.Container, x: number, y: number, width: number, page: number, pages: number, onPage: (page: number) => void): Phaser.GameObjects.Text[] {
   const { rowH } = listRowHeight(scene);
   const turnW = Math.round(width * 0.31);
   const turn = (sign: string, cx: number, to: number) => {
@@ -346,12 +349,14 @@ export function addPageTurns(scene: Phaser.Scene, container: Phaser.GameObjects.
     btn.setPadding(8, above, 8, 0).setFixedSize(turnW, rowH - 4);
     (btn.input!.hitArea as Phaser.Geom.Rectangle).setTo(0, 0, turnW, rowH - 4);
     if (to < 0 || to >= pages) btn.setAlpha(0.35);
+    return btn;
   };
-  turn(TURN_BACK, x + turnW / 2, page - 1);
-  turn(TURN_ON, x + width - turnW / 2, page + 1);
-  container.add(
-    scene.add.text(x + width / 2, y + (rowH - 4) / 2, `${page + 1}/${pages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX }).setOrigin(0.5, 0.5)
-  );
+  const turns = [turn(TURN_BACK, x + turnW / 2, page - 1), turn(TURN_ON, x + width - turnW / 2, page + 1)];
+  const where = scene.add
+    .text(x + width / 2, y + (rowH - 4) / 2, `${page + 1}/${pages}`, { fontSize: fontPx(scene, 10), color: REFERENCE_BLUE_GREY_HEX })
+    .setOrigin(0.5, 0.5);
+  container.add(where);
+  return [...turns, where];
 }
 
 // Renders the left "candidate name" column: as many rows as fit above the
@@ -377,7 +382,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     onPageChange,
     onSelect,
     emptyText,
-    wayOut,
+    columns,
     reserveBelow,
     badgeFor,
     signFor,
@@ -387,7 +392,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   // `slack` is what the row is higher than its label asks for, half of it on each side.
   const { rowH, slack } = listRowHeight(scene);
   // The margin of the panel, and a way out beneath the rows with the gap over it: one row.
-  const reservedTail = 24 + (inCorner(wayOut) ? 0 : rowH);
+  const reservedTail = 24 + (inCorner(columns.wayOut) ? 0 : rowH);
   const reservedControls = rowH + 4;
   const available = CANVAS_H - columnsTop - reservedTail - (reserveBelow ?? 0);
   // The row that turns the page only exists once the list actually
@@ -469,6 +474,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
   if (totalPages > 1) {
     // Under a full page on every page, so that the arrows stay under the finger.
     rowY = columnsTop + fitPerPage * rowH;
+    columns.floor = PANE_FLOOR;
     addPageTurns(scene, container, x, rowY, width, clampedPage, totalPages, onPageChange);
     rowY += rowH;
   }
@@ -551,10 +557,11 @@ export function treeHeadingHeight(scene: GuardianPanelHost): number {
 
 // The button that leaves the panel. In the left column it stands under the rows, `gap` below
 // `leftBottom`. In the corner it stands at the right edge of the panel, on one row with the
-// last thing of the pane (renderStatusAndConfirm), which goes down to it where the list is the
-// longer column. So it is in the same corner for every guardian, and the confirm button,
-// which never reaches over it, stays what the eye finds first. Gives back where the columns
-// end, for the divider and the frame.
+// foot of the pane (`columns.foot`), which goes down to it where the list is the longer
+// column, and on a row of its own under a pane that has no foot. So it is in the same corner
+// of every panel, and the confirm button, which never reaches over it, stays what the eye
+// finds first. Gives back where the columns end, for the divider and the frame. A row that
+// turns out taller than standStill expected moves the corner down once, and it stays there.
 export function renderWayOut(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
@@ -568,8 +575,9 @@ export function renderWayOut(
   // It can stand where the button that opened the panel was.
   const btn = scene.addDialogueButtonAt(container, leftX + leftColW / 2, leftBottom + gap, wayOut, () => !inPressGrace() && onClick(), leftColW);
   if (inCorner(wayOut)) {
-    const paneBottom = foot.length ? rightBottom : rightBottom + gap + btn.height;
-    const bottom = Math.max(leftBottom, paneBottom);
+    const paneBottom = foot.length ? rightBottom : Math.min(PANE_FLOOR, rightBottom + gap + btn.height);
+    const bottom = Math.max(leftBottom, paneBottom, columns.floor ?? 0);
+    columns.floor = bottom;
     for (const part of foot) part.y += bottom - paneBottom;
     columns.foot = [];
     btn.setPosition(rightColRight - btn.width / 2, bottom - btn.height);
@@ -586,6 +594,36 @@ export function wayOutRoom(scene: GuardianPanelHost, container: Phaser.GameObjec
   return inCorner(wayOut) ? wayOutSize(scene, container, wayOut).height + 10 : 0;
 }
 
+// What is free left of a way out in the corner, for what shares its row: the middle and the
+// width, and how tall the button is.
+export function besideWayOut(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { wayOut, rightColLeft, rightColW }: ListDetailColumns) {
+  const { width, height } = wayOutSize(scene, container, wayOut);
+  const room = rightColW - width - BESIDE_WAY_OUT;
+  return { x: rightColLeft + room / 2, room, height };
+}
+
+// Breaks a text that is set from the left so that it goes on beside the way out in the
+// corner: the lines that come down to the button end before it. For a pane that is all text
+// and may need the full height of the panel.
+export function aroundWayOut(columns: ListDetailColumns, { room, height }: { room: number; height: number }) {
+  const top = PANE_FLOOR - height - 4;
+  return (text: string, of: Phaser.GameObjects.Text): string[] => {
+    const lineH = (of.style.getTextMetrics() as { fontSize: number }).fontSize + of.lineSpacing;
+    const wide = (line: string) => of.context.measureText(line).width;
+    const lines: string[] = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+      const longer = line ? `${line} ${word}` : word;
+      const width = of.y + (lines.length + 1) * lineH > top ? room : columns.rightColW;
+      if (line && wide(longer) > width) {
+        lines.push(line);
+        line = word;
+      } else line = longer;
+    }
+    return [...lines, line];
+  };
+}
+
 function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, wayOut: WayOut) {
   const sample = scene.addDialogueButtonAt(container, -1000, -1000, wayOut, () => {});
   const { width, height } = sample;
@@ -593,7 +631,7 @@ function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Cont
   return { width, height };
 }
 
-// Farewell in the corner of a panel that has no columns.
+// The way out in the corner of a panel that has no columns.
 export function toCorner(btn: Phaser.GameObjects.Text, panelWidth = LIST_DETAIL_PANEL_W): Phaser.GameObjects.Text {
   return btn.setX(CANVAS_W / 2 + panelWidth / 2 - 18 - btn.width / 2);
 }
@@ -812,12 +850,11 @@ const NAMES_PRICE = /\d\d/;
 // none of which belongs here. Returns the y the pane continues at.
 export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   const { scene, container, columns, y, status, confirm, statusCap = 1.2, gapAfterStatus = 6, maxBottom } = params;
-  const { rightColCenterX: centerX, rightColW: colW, rightColLeft } = columns;
+  const { rightColCenterX: centerX, rightColW: colW } = columns;
   // With the way out in the corner, the last of the two shares its row, in the middle of
   // the room left of it.
-  const beside = inCorner(columns.wayOut) ? wayOutSize(scene, container, columns.wayOut) : undefined;
-  const room = beside ? colW - beside.width - BESIDE_WAY_OUT : colW;
-  const roomX = beside ? rightColLeft + room / 2 : centerX;
+  const beside = inCorner(columns.wayOut) ? besideWayOut(scene, container, columns) : undefined;
+  const { x: roomX, room } = beside ?? { x: centerX, room: colW };
   const [statusX, statusW] = confirm ? [centerX, colW] : [roomX, room];
 
   const statusText = scene.add
@@ -877,12 +914,75 @@ export function renderStatusAndConfirm(params: StatusAndConfirmParams): number {
   return ny;
 }
 
+// One text of a pane, as far as its height goes.
+export interface PaneLine {
+  text: string;
+  px: number;
+  // What is left free under it.
+  gap: number;
+  bold?: boolean;
+  leading?: number;
+}
+export interface Pane {
+  lines: PaneLine[];
+  // What else stands in it, in pixels, such as a row of buttons.
+  more?: number;
+  // The status line and the button of renderStatusAndConfirm.
+  status?: string;
+  label?: string;
+}
+export const nameLine = (scene: Phaser.Scene, text: string): PaneLine => ({ text, px: Math.round(14 * Math.min(fontScale(scene), DETAIL_NAME_CAP)), gap: 6, bold: true });
+export const noteLine = (scene: Phaser.Scene, text: string, gap = 6): PaneLine => ({ text, px: notePx(scene, 11, 1.2), gap });
+
+// Sets the floor of the columns to the tallest pane of a list on one page, so that Farewell
+// and the lower edge of the panel stand still. Nothing is drawn for it: the texts are
+// measured, in the language that is shown, and the foot is the one of the longest status and
+// the longest button. `top` is where the first text of a pane stands, under its picture.
+export function standStill(
+  scene: GuardianPanelHost,
+  container: Phaser.GameObjects.Container,
+  columns: ListDetailColumns,
+  top: number,
+  panesOf: () => Pane[],
+  foot: { statusCap?: number; gapAfterStatus?: number } = {}
+) {
+  if (columns.floor !== undefined) return;
+  const panes = panesOf();
+  if (panes.length === 0) return;
+  const probes = new Map<string, Phaser.GameObjects.Text>();
+  const height = ({ text, px, gap, bold, leading = 0 }: PaneLine) => {
+    const key = `${px} ${bold} ${leading}`;
+    let probe = probes.get(key);
+    if (!probe) {
+      probe = measureOnly(scene.add.text(0, 0, '', { fontSize: `${px}px`, fontStyle: bold ? 'bold' : 'normal', lineSpacing: leading, wordWrap: { width: columns.rightColW } })).setVisible(false);
+      probes.set(key, probe);
+    }
+    return probe.setText(text).height + gap;
+  };
+  const words = Math.max(...panes.map(({ lines, more = 0 }) => lines.reduce((sum, line) => sum + height(line), more)));
+  probes.forEach((probe) => probe.destroy());
+  const longest = (texts: (string | undefined)[]) => texts.reduce<string>((a, b = '') => (tr(b).length > tr(a).length ? b : a), '');
+  const sold = panes.filter((pane) => pane.label);
+  const status = longest((sold.length ? sold : panes).map((pane) => pane.status));
+  const label = longest(sold.map((pane) => pane.label));
+  const end = status ? footHeight({ scene, columns, status, ...foot, confirm: label ? { label, onClick: () => {} } : undefined }) : wayOutRoom(scene, container, columns);
+  columns.floor = Math.min(PANE_FLOOR, Math.ceil(top + words + end));
+}
+
 // How tall the foot of a pane is with this status and this button, for a pane that has to
 // know it before it is drawn.
 export function footHeight(params: Omit<StatusAndConfirmParams, 'container' | 'y'>): number {
-  const probe = params.scene.add.container(0, 0).setVisible(false);
-  const height = renderStatusAndConfirm({ ...params, container: probe, y: 0 });
-  params.columns.foot = [];
+  const { columns } = params;
+  const { foot } = columns;
+  const height = heightOf(params.scene, (container) => renderStatusAndConfirm({ ...params, container, y: 0 }));
+  columns.foot = foot;
+  return height;
+}
+
+// How tall something is that is drawn downward from 0.
+export function heightOf(scene: Phaser.Scene, draw: (container: Phaser.GameObjects.Container) => number): number {
+  const probe = scene.add.container(0, 0).setVisible(false);
+  const height = draw(probe);
   probe.destroy(true);
   return height;
 }

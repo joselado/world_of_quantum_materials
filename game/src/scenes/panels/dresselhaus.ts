@@ -20,6 +20,9 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderWayOut,
+  DETAIL_STAGE_H,
+  nameLine,
+  standStill,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -118,7 +121,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
-    wayOut: columns.wayOut,
+    columns,
     items: candidates,
     idFor: (c) => c.name,
     labelFor: (c) => c.name,
@@ -138,6 +141,27 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   });
   scene.dresselhausPage = listResult.page;
 
+  const unlockedCrystals = (scene.game.registry.get('dresselhausUnlockedCrystals') as string[]) ?? [];
+  const isOwned = (name: string) => superposition || name === PLAYER_MATERIAL.name || unlockedCrystals.includes(name);
+  const statusOf = (name: string) =>
+    name === scene.playerMaterial.name
+      ? candidates.length > 1
+        ? 'This is your current form.'
+        : 'Your current form. Materials you defeat join this list.'
+      : name === PLAYER_MATERIAL.name
+      ? 'Your starting form, always free to become.'
+      : isOwned(name)
+      ? 'Already unlocked, free to become.'
+      : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST });
+  const become = (name: string) => say('Become {name}', { name });
+  standStill(
+    scene,
+    container,
+    columns,
+    columnsTop + DETAIL_STAGE_H,
+    () => candidates.map((c) => ({ lines: [nameLine(scene, c.name)], status: statusOf(c.name), label: c.name === scene.playerMaterial.name ? undefined : become(c.name) }))
+  );
+
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
@@ -151,9 +175,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     if (previewMaterial) {
       rightY = renderDetailCrystalHeader(scene, detailBlock, previewMaterial, columns.rightColCenterX, rightY, columns.rightColW);
 
-      const unlockedCrystals = (scene.game.registry.get('dresselhausUnlockedCrystals') as string[]) ?? [];
-      const isStartingForm = previewMaterial.name === PLAYER_MATERIAL.name;
-      const isUnlocked = superposition || isStartingForm || unlockedCrystals.includes(previewMaterial.name);
+      const isUnlocked = isOwned(previewMaterial.name);
       const isCurrent = scene.playerMaterial.name === previewMaterial.name;
       const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
       const affordable = isUnlocked || tokens >= DRESSELHAUS_TRANSMUTE_COST;
@@ -163,19 +185,11 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
         container: detailBlock,
         columns,
         y: rightY,
-        status: isCurrent
-          ? candidates.length > 1
-            ? 'This is your current form.'
-            : 'Your current form. Materials you defeat join this list.'
-          : isStartingForm
-          ? 'Your starting form, always free to become.'
-          : isUnlocked
-          ? 'Already unlocked, free to become.'
-          : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST }),
+        status: statusOf(previewMaterial.name),
         confirm: isCurrent
           ? undefined
           : {
-              label: say('Become {name}', { name: previewMaterial.name }),
+              label: become(previewMaterial.name),
               onClick: () => transmuteInto(scene, previewMaterial.name, isUnlocked, unlockedCrystals),
               dimmed: !affordable,
             },

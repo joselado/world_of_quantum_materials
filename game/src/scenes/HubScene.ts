@@ -36,12 +36,15 @@ import {
   DETAIL_STAGE_H,
   LIST_DETAIL_PANEL_W,
   PAGE_OF_SELECTED,
+  PANE_FLOOR,
+  aroundWayOut,
+  besideWayOut,
   destroyPanel,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
   renderWayOut,
-  wayOutRoom,
+  standStill,
   toCorner,
 } from './panels/listDetail';
 import { makeQumatexMotif, makeRoadMotif, paintRoadMotif, type LandColors } from '../art/labMotifs';
@@ -1259,17 +1262,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const { leftX, leftColW, dividerX, rightColW, rightColCenterX } = columns;
 
     // Left column: as many name rows as fit (renderListColumn, STYLE.md's
-    // "List+detail panels") -- reserves space for this column's own
-    // Prev/Next+page-label row and the panel's shared Close-button footer
-    // whether or not either ends up showing, so a page that happens to fit
-    // exactly doesn't get a taller neighbor once one of them appears.
+    // "List+detail panels"), down to the foot of the panel.
     const listResult = renderListColumn({
       scene: this,
       container,
       x: leftX,
       y: columnsTop,
       width: leftColW,
-      wayOut: columns.wayOut,
+      columns,
       items: entries,
       idFor: (e) => e.material.name,
       labelFor: (e) => (e.discovered ? materialDisplayName(e.material) : '???'),
@@ -1325,44 +1325,55 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       container.add(nameText);
       rightY += nameText.height + 8;
 
-      // Blurb length varies a lot (one line for a short entry, half a dozen
-      // for a longer one) -- shrink the font in whole-px steps, floor 9,
-      // rather than letting a long blurb push the panel's shared footer off
-      // the bottom of the canvas.
-      const blurb = discovered
-        ? materialBlurb(material)
-        : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
+      // Blurb length varies a lot, from one line to eight. A long one runs on
+      // beside Close, and shrinks in whole-px steps, floor 9, only where the
+      // panel has no height left for it.
       const scale = fontScale(this);
-      const floor = CANVAS_H - wayOutRoom(this, container, columns);
+      const blurbOf = (e: MaterialdexEntry) =>
+        e.discovered ? materialBlurb(e.material) : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
+      standStill(
+        this,
+        container,
+        columns,
+        columnsTop + DETAIL_STAGE_H,
+        () => entries.map((e) => ({
+          lines: [
+            { text: e.discovered ? materialDisplayName(e.material) : '???', px: Math.round(14 * scale), gap: 8, bold: true },
+            { text: blurbOf(e), px: Math.round(12 * scale), gap: 0, leading: 5 },
+          ],
+        }))
+      );
       let blurbBase = 12;
       const blurbText = this.add
-        .text(rightColCenterX, rightY, blurb, {
+        .text(rightColCenterX, rightY, blurbOf(selectedEntry), {
           fontSize: `${Math.round(blurbBase * scale)}px`,
           color: '#cfd8ff',
           align: 'left',
-          wordWrap: { width: rightColW },
+          wordWrap: { callback: aroundWayOut(columns, besideWayOut(this, container, columns)) },
           lineSpacing: 5,
         })
         .setOrigin(0.5, 0);
       container.add(blurbText);
-      const reservedBelow = 8 + 30 + bottomMargin; // gap + footer-button estimate + margin
-      while (rightY + blurbText.height + reservedBelow > floor - 10 && blurbBase > 9) {
+      while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 9) {
         blurbBase -= 1;
         blurbText.setFontSize(`${Math.round(blurbBase * scale)}px`);
       }
       // The longest blurbs at the Large text size still pass the bottom of the
-      // canvas at that floor; closing the lines up is what is left to give.
-      if (rightY + blurbText.height + 8 + bottomMargin > floor - 4) blurbText.setLineSpacing(2);
+      // panel at that floor; closing the lines up is what is left to give.
+      if (rightY + blurbText.height > PANE_FLOOR) blurbText.setLineSpacing(2);
       // In a language that takes more words the crystal gives up the rest: it
       // stands smaller, and what is under it moves up.
-      const over = Math.min(rightY + blurbText.height + 8 + bottomMargin - (floor - 4), DETAIL_STAGE_H * 0.4);
+      const over = Math.min(rightY + blurbText.height - PANE_FLOOR, DETAIL_STAGE_H * 0.4);
       if (over > 0) {
         crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
         nameText.y -= over;
         blurbText.y -= over;
         rightY -= over;
       }
-      rightY += blurbText.height + 8;
+      // Lines that run on beside Close start at the left edge of the column.
+      const foot = besideWayOut(this, container, columns);
+      if (rightY + blurbText.height > PANE_FLOOR - foot.height) blurbText.setX(columns.rightColLeft + blurbText.width / 2);
+      rightY += blurbText.height;
     }
 
     const columnsBottom = renderWayOut(this, container, columns, leftY, rightY, () => this.closeDialogue());

@@ -24,6 +24,9 @@ import {
   renderDetailCrystalHeader,
   renderListColumn,
   renderWayOut,
+  heightOf,
+  nameLine,
+  standStill,
   drawPane,
   renderMoveDetailHeader,
   renderPassiveDetailHeader,
@@ -170,7 +173,7 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
       x: columns.leftX + indent,
       y,
       width: columns.leftColW - indent,
-      wayOut: columns.wayOut,
+      columns,
       items,
       idFor: (o) => o.id,
       labelFor: (o) => o.label,
@@ -206,6 +209,20 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
     if (open) leftY = column(offers.filter((o) => o.group === group), leftY, TREE_ENTRY_INDENT, i < groups.length - 1 ? treeHeadingHeight(scene) * (groups.length - 1 - i) : 0);
   });
 
+  const px = notePx(scene, 11, 1.2);
+  standStill(scene, container, columns, columnsTop, () =>
+    offers
+      .filter((o) => o.group === offer.group)
+      .map((o) => ({
+        lines: [...('portal' in o.picture ? [] : [nameLine(scene, o.title)]), { text: outcome && o === offer ? outcome : o.about, px, gap: o.levels ? 2 : 6 }],
+        more:
+          pictureH(scene, o) +
+          (o.form ? heightOf(scene, (probe) => addFormSwitch(scene, probe, o.form!, 0, 0, columns.rightColW, () => {})) : 0) +
+          (o.levels ? heightOf(scene, (probe) => renderCarriedLevelRow(scene, probe, () => {}, o.levels!.earned, o.levels!.now, 0, 0, columns.rightColW)) : 0),
+        status: statusOf(registry, o),
+        label: o.action,
+      }))
+  );
   const pane = scene.add.container(0, 0);
   container.add(pane);
   const rightBottom = drawPane(scene, pane, (less) => {
@@ -214,7 +231,7 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
     const gap = offer?.levels ? 2 : 6;
     const say1 = (text: string, color: string) => {
       const said = scene.add
-        .text(columns.rightColCenterX, rightY, text, { fontSize: `${notePx(scene, 11, 1.2)}px`, color, align: 'center', wordWrap: { width: columns.rightColW } })
+        .text(columns.rightColCenterX, rightY, text, { fontSize: `${px}px`, color, align: 'center', wordWrap: { width: columns.rightColW } })
         .setOrigin(0.5, 0);
       pane.add(said);
       rightY += said.height + gap;
@@ -257,12 +274,16 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
   container.addAt(addPanelFrame(scene, CANVAS_W / 2, TOP + height / 2, LIST_DETAIL_PANEL_W, height, MENU_BORDER), 0);
 }
 
-function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { picture, title, levels, group }: Offer, x: number, y: number, width: number, less: number): number {
+const pictureH = (scene: Phaser.Scene, { picture, levels, group }: Offer): number =>
+  'portal' in picture ? PORTAL_STAGE_H : 'move' in picture && !levels ? (group ? GROUP_STAGE_H : attackStageH(scene)) : DETAIL_STAGE_H;
+
+function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, offer: Offer, x: number, y: number, width: number, less: number): number {
+  const { picture, title } = offer;
   const { registry } = scene.game;
   if ('move' in picture) {
     const { move, kind: moveClass, normal } = picture;
     const level = normal ? getMoveLevel(registry, move) : quantumLevel(registry, move);
-    const height = (levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : attackStageH(scene)) - less;
+    const height = pictureH(scene, offer) - less;
     return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, height, normal ? undefined : quantumStage(scene, container, move, moveClass));
   }
   stopMoveEffectPreview();

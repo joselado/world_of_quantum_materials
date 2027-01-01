@@ -4372,7 +4372,7 @@ list+detail scaffolding as `showMovesPanel`: its rows are `builtInPassiveIds(get
 `activePassiveIds` (stale ids dropped), each owner row carrying its slot diamonds through
 `renderListColumn`'s `badgeFor`; under the rows, one meter row per owner
 ("`<PASSIVE_OWNER_LABELS[owner]>` slots" beside `slotMeterStates(passiveSlotsUsed(...),
-passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`, then Close. The
+passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`. The
 detail pane opens with `renderPassiveDetailHeader` (the selected passive's own halo at full
 alpha, or no halo for a built-in one, whose look is the hybrid crystal's own glow), then a
 "Takes N slots" row with its diamonds or "Built into your form, takes no slot.", the
@@ -4534,7 +4534,7 @@ outgrows one page; a topic's own short `listLabel` if `TutorialPage` carries one
 `title` otherwise, since the left column is only `200`px wide and a handful of topic titles
 would otherwise collapse to a near-identical trimmed prefix), the right column shows the
 selected topic's full title, picture and body, on as many pages as it needs (`addPageTurns`, the
-arrows a list has too). Selecting a row is a scoped update (see "A preview click
+arrows a list has too, here as the `columns.foot` beside Close). Selecting a row is a scoped update (see "A preview click
 is a scoped update" below), not a panel rebuild: `renderListColumn`'s own `setSelectedId`
 restyles the row in place and only the detail pane and panel chrome (divider, Close button,
 background) re-render, tracked by `HubScene`'s own `tutorialSelectedIndex` (which topic, by its
@@ -4655,9 +4655,9 @@ planted beside the Qumatex button out in the room itself) the title line gets a 
 prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`) planted just to its left.
 Panel height is computed top-down from each
 element's actual measured height (`renderMaterialdexPanel`'s running `y`, same pattern as
-`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before placing the
-shared "Close" footer, with the blurb's own font shrinking in whole-px steps (floor `9`) if a
-long entry would otherwise overflow.
+`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before `renderWayOut` places "Close". The blurb is
+wrapped by `aroundWayOut`, whose last lines end before the button, and its font shrinks in
+whole-px steps (floor `9`) where a long entry would otherwise pass `PANE_FLOOR`.
 
 **Plain single-column candidate lists share one pager: `OverworldScene.renderPagedButtons<T>`.**
 Used by Anderson's second step (which move to learn from an already-chosen host) and Feynman's
@@ -4744,22 +4744,28 @@ multi-trigger cascade a real cast plays.
 
 **The way out of a panel** is the last call of a list+detail panel, `renderWayOut(scene, container,
 columns, leftBottom, rightBottom, onClick)`, which takes where each column ends and gives back
-where the panel's content does. Where the button stands is decided by its word alone, in
-`WAY_OUT_STANDS`: `Farewell: 'corner'`, `Close: 'column'`, `'Step back': 'column'`. Setting
-`Close` to `'corner'` moves it at every station of the Lab and in the Qumatex, and nothing else has
-to change. A panel names its word once, in `listDetailColumns(panelLeft, wayOut)`, and passes
-`columns` on: `renderListColumn` (`wayOut: columns.wayOut`) keeps a row free for a button in the
-column and none for one in the corner, `renderStatusAndConfirm` takes `columns` and lays its last
-line out in the room beside the corner, leaving what it drew in `columns.foot`, and
-`renderWayOut` sets that foot down to the corner where the list is the longer column. A pane
-that closes without a status line (the stations) leaves `wayOutRoom()` free in its own budget,
-`0` while the button is in the column. `drawPane(scene, pane, draw)` is for a pane that can
+where the panel's content does. "Farewell" and "Close" stand in the bottom right corner, and "Step
+back" under the rows of the left column. A panel names its word once, in
+`listDetailColumns(panelLeft, wayOut)`, and passes `columns` on: `renderListColumn` keeps a row
+free for a button in the column and none for one in the corner, `renderStatusAndConfirm` lays its
+last line out in the room beside the corner (`besideWayOut()`), leaving what it drew in
+`columns.foot`, and `renderWayOut` sets that foot down to the corner where the list is the longer
+column. A pane that closes without a foot, the stations, leaves `wayOutRoom()` free over
+`PANE_FLOOR` in its own budget.
+**`columns.floor`** is what keeps the lower edge in place while one goes through the rows.
+`renderListColumn` sets it to `PANE_FLOOR` for a list of several pages. For a list on one page the
+panel calls `standStill(scene, container, columns, top, panesOf)`, which measures the words of
+every row (`nameLine`, `noteLine`) with a probe that is never drawn (`measureOnly`) and asks
+`footHeight()` for the longest status with the longest button. So what a pane says is written as small
+functions of the row (`statusOf(id)`, `labelOf(id)`), which the pane and `panesOf` both use. What stands
+in a pane beside its words goes into `more`, and `heightOf()` measures a thing that is only drawn. A row that comes out taller
+all the same moves the corner down once. `drawPane(scene, pane, draw)` is for a pane that can
 outgrow the screen with a button on two lines: `draw(less)` is called a second time with the
 pixels its picture has to give up, and the pane has to be in a container of its own. Bloch's map is
 drawn once for all rows, so that panel asks `footHeight()` before it. Anderson's pending pick is no
 list+detail layout: `renderCancelFarewellFooter` has "Never mind" in the middle and Farewell in the
-corner through `toCorner`, as `renderFarewellFooter` has. `component-check`'s
-`__farewellFaults` measures the corner in every panel of a guardian.
+corner through `toCorner`, as `renderFarewellFooter` has, and so do Stats, Settings and Title Screen. `component-check`'s
+`__wayOutFaults` measures the corner in every panel, and its `every row` tests that the lower edge stands still, with a full save and with a young one.
 
 `DETAIL_STAGE_H` (`104`) and
 `DETAIL_CRYSTAL_SIZE` (`44`) are the art-block height/crystal size the detail-pane openers

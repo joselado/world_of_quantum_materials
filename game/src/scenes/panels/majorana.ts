@@ -24,6 +24,8 @@ import {
   destroyPanel,
   insertColumnDivider,
   renderWayOut,
+  nameLine,
+  standStill,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -138,7 +140,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
-    wayOut: columns.wayOut,
+    columns,
     items: combos,
     idFor: (c) => c.result.name,
     labelFor: (c) => c.result.name,
@@ -158,6 +160,16 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
   });
   scene.majoranaPage = listResult.page;
 
+  const unlockedResults = (scene.game.registry.get('majoranaUnlockedResults') as string[]) ?? [];
+  const isUnlocked = (resultName: string) => superposition || unlockedResults.includes(resultName);
+  const aboutOf = (combo: (typeof combos)[number]) => ('about' in combo ? combo.about : HYBRID_FUSION_LORE[combo.result.name]);
+  const statusOf = (name: string) =>
+    scene.playerMaterial.name === name
+      ? 'This is your current form.'
+      : isUnlocked(name)
+      ? 'Already unlocked, free to fuse.'
+      : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: MAJORANA_FUSE_COST });
+
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
@@ -169,10 +181,11 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     const combo = combos.find((c) => c.result.name === preview)!;
     let rightY = columnsTop;
     if ('parentA' in combo) rightY = renderParentCrystalsRow(scene, detailBlock, combo.parentA, combo.parentB, columns.rightColCenterX, rightY, columns.rightColW);
+    standStill(scene, container, columns, rightY + STAGE_H, () =>
+      combos.map((c) => ({ lines: [nameLine(scene, c.result.name), { text: aboutOf(c), px: notePx(scene, 11, 1.2), gap: 6, leading: 3 }], status: statusOf(c.result.name), label: 'Fuse' }))
+    );
     rightY = renderDetailCrystalHeader(scene, detailBlock, combo.result, columns.rightColCenterX, rightY, columns.rightColW, { stageH });
 
-    const unlockedResults = (scene.game.registry.get('majoranaUnlockedResults') as string[]) ?? [];
-    const isUnlocked = (resultName: string) => superposition || unlockedResults.includes(resultName);
     const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
     const resultUnlocked = isUnlocked(combo.result.name);
     const isCurrent = scene.playerMaterial.name === combo.result.name;
@@ -195,7 +208,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     let descPx = notePx(scene, 11, 1.2);
     const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.2));
     const descText = scene.add
-      .text(columns.rightColCenterX, rightY, 'about' in combo ? combo.about : HYBRID_FUSION_LORE[combo.result.name], {
+      .text(columns.rightColCenterX, rightY, aboutOf(combo), {
         fontSize: `${descPx}px`,
         color: '#cfd8ff',
         align: 'left',
@@ -225,11 +238,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
       container: detailBlock,
       columns,
       y: rightY,
-      status: isCurrent
-        ? 'This is your current form.'
-        : resultUnlocked
-        ? 'Already unlocked, free to fuse.'
-        : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: MAJORANA_FUSE_COST }),
+      status: statusOf(combo.result.name),
       confirm: isCurrent
         ? undefined
         : {

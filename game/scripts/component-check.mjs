@@ -114,29 +114,43 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     }, SEED);
-    // What is wrong with the Farewell of the open panel: it stands in the bottom right
-    // corner of the frame, clear of every other word and plate. Nothing for a panel without one.
+    // What is wrong with the way out of the open panel, a guardian's Farewell or the Close of a
+    // station: it stands in the bottom right corner of the frame, clear of every other word and
+    // plate. Nothing for a panel without one.
     await page.evaluateOnNewDocument(() => {
-      window.__farewellFaults = () => {
+      // The boxes of the words: a plate is one, and a text has one for each of its lines, since
+      // the last lines of a long one may end before the way out.
+      window.__boxesOf = (o) => {
+        const b = o.getBounds();
+        if (o.input?.enabled || typeof o.getWrappedText !== 'function') return [b];
+        const lines = o.getWrappedText();
+        const h = b.height / lines.length;
+        return lines.map((line, i) => {
+          const w = (o.context.measureText(line).width * b.width) / o.width;
+          const left = o.style.align === 'left' ? b.left : o.style.align === 'right' ? b.right - w : b.centerX - w / 2;
+          return { left, right: left + w, top: b.top + i * h, bottom: b.top + (i + 1) * h };
+        });
+      };
+      window.__wayOutFaults = () => {
         const flat = (list) => list.filter((o) => o.visible && o.alpha > 0).flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
         const out = [];
         for (const scene of window.__game.scene.getScenes(true)) {
           const drawn = flat(scene.dialogueContainer?.list ?? []);
-          const way = drawn.find((o) => o.text === 'Farewell' && o.input?.enabled);
+          const way = drawn.find((o) => /^(Farewell|Close|Stay in the Lab)$/.test(o.text) && o.input?.enabled);
           const frame = drawn.find((o) => o.constructor.name === 'PanelFrame');
           if (!way || !frame) continue;
           const b = way.getBounds();
           const corner = { right: frame.x + frame.width / 2 - 18, bottom: frame.y + frame.height / 2 - 14 };
           if (Math.abs(b.right - corner.right) > 1.5 || Math.abs(b.bottom - corner.bottom) > 1.5) {
-            out.push(`Farewell ends at ${[b.right, b.bottom].map(Math.round)} and the corner is at ${[corner.right, corner.bottom].map(Math.round)}`);
+            out.push(`${way.text} ends at ${[b.right, b.bottom].map(Math.round)} and the corner is at ${[corner.right, corner.bottom].map(Math.round)}`);
           }
           for (const o of drawn) {
             if (o === way || typeof o.text !== 'string' || !o.text.trim()) continue;
-            const a = o.getBounds();
             // A finger needs room between two plates, and a word only has to be clear.
             const room = o.input?.enabled ? 12 : 0;
-            if (Math.min(a.right + room, b.right) - Math.max(a.left - room, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) {
-              out.push(`Farewell and "${o.text.slice(0, 26)}" stand in one place`);
+            const meets = (a) => Math.min(a.right + room, b.right) - Math.max(a.left - room, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+            if (window.__boxesOf(o).some(meets)) {
+              out.push(`${way.text} and "${o.text.slice(0, 26)}" stand in one place`);
             }
           }
         }
@@ -1214,7 +1228,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     for (let i = 0; i < 6; i++) {
       stillActive = await readOverworldDialogueActive();
       if (!stillActive) break;
-      const misplaced = await page.evaluate(() => window.__farewellFaults());
+      const misplaced = await page.evaluate(() => window.__wayOutFaults());
       if (misplaced.length) return { pass: false, detail: `world ${world}: ${misplaced.join(', ')}` };
       const r = await clickText(['Got it', 'Farewell', 'Close'], { wait: 3000 });
       if (!r.clicked) {
@@ -4374,7 +4388,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const row = await tapKey('ArrowDown');
         expect('from the filter to the list', row && row !== next, { next, row });
       }
-      const out = (await lightUp(/Title Screen/.test(name) ? 'Stay' : 'Close', 'ArrowDown', 24)) || (await lightUp('Close', 'ArrowLeft', 3));
+      const out = (await lightUp(/Title Screen/.test(name) ? 'Stay' : 'Close', 'ArrowDown', 24)) || (await lightUp('Close', 'ArrowRight', 3));
       expect(`the way out of ${name}`, out, await keyLit());
       await tapKey('Enter');
       const back = await read();
@@ -4921,8 +4935,22 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // redraws the panel at once, so the whole walk is done inside the page.
   // Only the left column and the page turns are pressed: a row there selects,
   // and what spends or changes something sits in the pane on the right.
-  async function testEveryRow(fontScale) {
+  // With each list on one page (`young`) a panel is as tall as its tallest row, and not as the
+  // screen. Its way out stands still there too while one goes through the rows.
+  async function testEveryRow(fontScale, young = false) {
     if (!(await openRichLab(fontScale))) return { pass: false, detail: 'the Lab never opened' };
+    if (young) {
+      await page.evaluate(async () => {
+        const { WORLD_CRYSTALS } = await import('/src/data/materials.ts');
+        const r = window.__game.registry;
+        const met = WORLD_CRYSTALS[1].slice(0, 4).map((m) => ({ name: m.name, type: m.type }));
+        r.set('defeatedMaterials', met);
+        r.set('discoveredMaterials', met);
+        r.set('unlockedMoves', ['phononBeam', 'tunnelStrike', 'skyfallBeam', 'spinScreening']);
+        r.set('moveLevels', { tunnelStrike: 2 });
+        r.set('passivesUnlocked', r.get('passivesUnlocked').slice(0, 2));
+      });
+    }
     await game.installDrawnBounds(page);
     const r = await page.evaluate(async ({ W, H }) => {
       const hub = window.__game.scene.getScene('Hub');
@@ -4966,7 +4994,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
             return;
           }
         }
-        for (const fault of window.__farewellFaults()) problems.push(`${where}: ${fault}`);
+        for (const fault of window.__wayOutFaults()) problems.push(`${where}: ${fault}`);
+        const frame = drawn().find((o) => o.constructor.name === 'PanelFrame');
+        return frame ? Math.round(frame.y + frame.height / 2) : 0;
       };
       const counts = {};
       for (const [name, open] of panels) {
@@ -4979,7 +5009,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const key = labels.join('|');
           if (pages.has(key)) break;
           pages.add(key);
-          measure(`${name}, page ${turn + 1}`);
+          // Where the panel ends, by the rows it shows: a heading opens another list.
+          const ends = {};
+          const note = (end) => (ends[rows().map((o) => o.text.replace(/^[▶▼▾] /, '')).join('|')] ??= new Set()).add(end);
+          note(measure(`${name}, page ${turn + 1}`));
           // Read again after every press, which may have changed the list.
           const done = new Set();
           for (;;) {
@@ -4992,8 +5025,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
               problems.push(`${name}: the row "${label}" closed the panel`);
               open();
             }
-            measure(`${name}, "${label}"`);
+            note(measure(`${name}, "${label}"`));
           }
+          for (const at of Object.values(ends)) if (at.size > 1) problems.push(`${name}, page ${turn + 1}: its lower edge moves between ${[...at]}`);
           const next = drawn().find((o) => o.input && o.input.enabled && /^(▶|Next ▶)$/.test(o.text ?? ''));
           if (!next) break;
           if (next.getBounds().centerX < W * 0.36) arrows.add(Math.round(next.y));
@@ -5013,6 +5047,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return { problems, seen, counts };
     }, { W: CANVAS_W, H: CANVAS_H });
     if (r.problems.length) return { pass: false, detail: `${r.problems.length} of ${r.seen}: ${r.problems.slice(0, 8).join(' | ')}` };
+    if (young) return { pass: true, detail: `${r.seen} rows of short lists, with the way out in one place, at text size ${fontScale}: ${JSON.stringify(r.counts)}` };
     // Well under what each list holds today, far over what one page shows.
     const FLOORS = { Qumatex: 65, Story: 40, Tutorial: 16, dresselhaus: 55, anderson: 55, majorana: 10, feynman: 10, bloch: 9, noether: 8, landau: 8, sklodowskaCurie: 8, kondo: 4, franklin: 5 };
     const short = Object.entries(FLOORS).filter(([name, least]) => !(r.counts[name] >= least));
@@ -6396,12 +6431,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
           for (const plate of texts.filter((o) => o.input?.enabled)) {
             const p = plate.getBounds();
             for (const prose of texts.filter((o) => !o.input && o.text.length > 40)) {
-              const b = prose.getBounds();
-              if (Math.min(p.right, b.right) - Math.max(p.left, b.left) > 3 && Math.min(p.bottom, b.bottom) - Math.max(p.top, b.top) > 3) say(plate, `lies over "${prose.text.slice(0, 26)}"`);
+              const meets = (b) => Math.min(p.right, b.right) - Math.max(p.left, b.left) > 3 && Math.min(p.bottom, b.bottom) - Math.max(p.top, b.top) > 3;
+              if (window.__boxesOf(prose).some(meets)) say(plate, `lies over "${prose.text.slice(0, 26)}"`);
             }
           }
         }
-        return [...out, ...window.__farewellFaults().map((fault) => `${where}: ${fault}`)];
+        return [...out, ...window.__wayOutFaults().map((fault) => `${where}: ${fault}`)];
       },
       { where, target: LEAST_TARGET, text: LEAST_TEXT, H: CANVAS_H }
     );
@@ -13335,6 +13370,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('anderson: when an impurity is free', testFreeImpurity);
   for (const scale of [1, 1.5, 2]) add(`lab panels at text size ${scale}`, () => testLabPanels(scale));
   for (const scale of [1, 1.5, 2]) add(`every row at text size ${scale}`, () => testEveryRow(scale));
+  for (const scale of [1, 1.5, 2]) add(`every row of a young save at text size ${scale}`, () => testEveryRow(scale, true));
 
   for (const i of Object.keys(ROUND_TRIPS)) add(`battle round-trip: ${i}`, () => testBattleRoundTrip(i));
   add('layout: move names at the largest text', testMoveRowsAtLarge);

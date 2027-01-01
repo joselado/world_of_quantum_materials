@@ -28,6 +28,7 @@ import {
   renderListColumn,
   insertColumnDivider,
   renderWayOut,
+  standStill,
   renderStatusAndConfirm,
   footHeight,
   PANE_FLOOR,
@@ -239,7 +240,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: listTop,
     width: columns.leftColW,
-    wayOut: columns.wayOut,
+    columns,
     items,
     idFor: (w) => String(w),
     labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
@@ -288,6 +289,14 @@ export function showBlochHub(scene: GuardianPanelHost) {
   mapBuild.container.setPosition(columns.rightColCenterX, mapTop + mapBuild.height / 2);
   container.add(mapBuild.container);
   const detailTop = mapTop + mapBuild.height + 4;
+  standStill(
+    scene,
+    container,
+    columns,
+    detailTop,
+    () => items.filter((world) => discoveredWorlds.has(world)).map((world) => ({ lines: [{ text: blurbOf(world), px: blurbPx, gap: 4, leading: 3 }], status: costs, label: travel(world) })),
+    { gapAfterStatus: GAP_AFTER_STATUS }
+  );
 
   // Each marker previews its own world on click (same effect as its table
   // row), with a generous invisible hit circle since the marker itself is
