@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { getBiome } from '../art/biomes';
 import { blend } from '../art/colors';
 import type { RimLight } from '../art/crystals';
+import type { LandColors } from '../art/labMotifs';
 import type { SkyPaint } from '../art/skyPainting';
 import type { WorldLight } from '../data/edition';
 import { LandLayer, addLandLayer } from '../scenes/overworld/terrain/landMesh';
@@ -151,15 +153,19 @@ const NIGHT_AND_SNOW: Record<number, Tint> = {
   },
 };
 
+// The colour of a ramp at the brightness `t`.
+function along(stops: Stops, t: number): number {
+  const after = Math.max(1, stops.findIndex(([at], n) => n > 0 && (at >= t || n === stops.length - 1)));
+  const [[t0, c0], [t1, c1]] = [stops[after - 1], stops[after]];
+  return blend(c0, c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))));
+}
+
 // The colour of the land of a world at each of 256 brightnesses, for the map of the
 // country (mapLook.ts).
 export function landRamp(world: number): { key: number[]; ramp: [number, number, number][] } {
   const { key, land } = { key: keyOf(NIGHT_AND_SNOW[world]), land: NIGHT_AND_SNOW[world].land };
   const ramp = Array.from({ length: 256 }, (_, i) => {
-    const t = i / 255;
-    const after = Math.max(1, land.findIndex(([at], n) => n > 0 && (at >= t || n === land.length - 1)));
-    const [[t0, c0], [t1, c1]] = [land[after - 1], land[after]];
-    const c = blend(c0, c1, Math.min(1, Math.max(0, (t - t0) / (t1 - t0))));
+    const c = along(land, i / 255);
     return [(c >> 16) & 255, (c >> 8) & 255, c & 255] as [number, number, number];
   });
   return { key, ramp };
@@ -177,6 +183,18 @@ const SKIES: Record<number, SkyTones> = {
   9: { ramp: [[0, 0x526dc4], [0.35, 0x8293d7], [0.68, 0xb3b5e2], [0.9, 0xd2c9e9], [1, 0xe1daed]], veils: [veil(0.62, 0.68, 0xffffff, 0.99, 5.6), veil(0.8, 0.5, 0x9a6cff, 0.84, 1.4), veil(0.45, 0.42, 0x4fd8e0, 0.76, 2.7)], glowing: false, ring: 0xffffff, ringLight: 0.74, sun: 1.3, stars: 0, sunX: 0.56 },
   10: { ramp: [[0, 0x6a85d8], [0.35, 0x9fafe6], [0.7, 0xe4e3fc], [0.92, 0xdbd0f6], [1, 0xccc6f1]], veils: [veil(0.62, 0.7, 0xffffff, 1, 0.4), veil(0.8, 0.5, 0x9a6cff, 0.95, 2.1), veil(0.45, 0.42, 0x4fd8e0, 0.8, 3.9)], glowing: false, ring: 0xffffff, ringLight: 0.8, sun: 1.35, stars: 0, sunX: 0.7 },
 };
+
+// The ground, the road and the far hills of an ultraquantum world, for the sign on the
+// Lab's way out (art/labMotifs.ts).
+export function landColors(world: number, light: WorldLight): LandColors {
+  if (light === 'lab') return LAB_BIOME;
+  const biome = getBiome(world);
+  if (light === 'morning') return biome;
+  const tint = NIGHT_AND_SNOW[world];
+  const key = keyOf(tint);
+  const at = (c: number) => key[3] + rgb(c).reduce((sum, part, i) => sum + key[i] * part, 0);
+  return { ground: along(tint.land, at(biome.ground)), path: along(tint.road, at(biome.path)), hillColor: along(tint.land, at(biome.hillColor)) };
+}
 
 // The morning after the ending. The land has its own colours again, brighter, and the
 // same light stands in a clear sky. For each world the sky's top and foot, and the

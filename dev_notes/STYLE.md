@@ -446,18 +446,17 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   compact button; Qumatex's own icon (`makeQumatexMotif`, a small 2x2 grid of tiny faceted
   gems reading as "an indexed catalog") is distinct from the panel's own detail pane, which
   renders one full-size real crystal for whichever compound is currently selected. The door's
-  (`makeDoorMotif`) is a small freestanding frame -- lightly rounded so it still reads as a
-  doorway rather than one more gem, with a dark inset and a lit opening inside it, slowly
-  pulsing, the one Lab motif that animates -- its additive halo spilling past the frame on
-  every side: an opening out in the worlds is a notch in terrain leading to one fixed
-  neighbour, and an opening standing in nothing is the Lab's, which leads anywhere
-  (WORLDS.md §4's "the same aperture grammar, unbound"). What the opening shows is wherever
-  the player is currently going: `setDoorMotifDestination` tints both opening and halo with
-  that world's own walkable ground lifted toward its low sky (`blend(path, skyBottom, 0.3)`,
-  the same pair the pass aperture out in the worlds reads), and `HubScene.refreshDoorPreview`
-  re-points it live as Bloch's travel panel moves its selection, so changing your mind
-  re-colours the door in the same gesture. The opening shows a palette, never scenery -- a
-  visible far end would imply an exterior the Lab must not have. The labels take the text-size
+  (`makeRoadMotif`) is a road that is wide at the foot, winds once and goes over a low hill, with
+  a second hill behind it: out into the world, on the road. It is three flat shapes in the ink of the
+  label beside it (`ON_PRIMARY`), with no frame around them and no sky, and it stands still like
+  every other station's. It is no arch, ring or lit opening, since those are the ultraportals'. It
+  wears the colours of wherever the player is currently going, that world's `ground`, `path` and
+  `hillColor` (`art/biomes.ts`), and on the ultraquantum road the same three in the light of that
+  world (`ultraquantum/look.ts`'s `landColors`). The road is lifted toward white until it is the
+  brightest thing in the sign (`ROAD_LIGHT`), because in World 9 it is no lighter than
+  the ground beside it, and at this size and in greyscale the road is what is read.
+  `HubScene.refreshDoorPreview` paints it again as Bloch's travel panel moves its selection, so
+  changing your mind re-colours the sign in the same gesture. The labels take the text-size
   preset, and step down together in whole pixels until the console stays below
   `CONSOLE_TOP_MIN`, the height the guardian clusters leave free. Every
   station is a no-op while another panel is already open (one panel at a time).
@@ -1335,15 +1334,10 @@ is reachable from every world and returns the player exactly where they left —
 so it is a functional hub, not a diorama, and it carries **two signals for the
 eye and no more**. The third one in `WORLDS.md` is for the ear and is not built yet:
 
-- **Its door is the aperture grammar unbound.** Out in the worlds an opening
-  can only ever show the one fixed neighbour; the Lab's shows wherever the
-  player is currently going, and re-tints live as the travel panel's selection
-  moves. Its opening carries the destination world's own walkable ground lifted
-  toward that world's low sky — the same pair the pass aperture reads — so the
-  two are recognisably one grammar. A door that changes its view when the
-  player changes their mind reads as a teleporter with no word of explanation,
-  and it teaches itself, because the player has already learned to read
-  apertures out in the worlds.
+- **The sign on its door is the road of the world it leads to.** Out in the worlds a
+  pass can only ever show the one fixed neighbour; the Lab's way out leads wherever
+  the player is currently going, and its sign takes that world's own ground, road and
+  far hills, and changes live as the travel panel's selection moves.
 - **Its accent lighting is the player's current crystal.** Everything in the
   room that reads as *light* — the lamps, the bore of the magnet and the stage
   under the player's own crystal, the instrument screens, the cold end of the
@@ -1354,8 +1348,9 @@ eye and no more**. The third one in `WORLDS.md` is for the ear and is not built 
 Everything else the room says by **absence**: no window, no sky, nothing implying an outside. Every
 world has a horizon; the Lab has none, and that only reads as deliberate if nothing in the room
 accidentally supplies an exterior. This is *interior-without-outside*, and not a void: there is a
-floor and there are walls. The door's opening therefore shows a palette, never scenery, and the
-station motifs are deliberately not tunnels with a visible far end.
+floor and there are walls. The door's road is therefore a flat sign on its button, without a sky and
+without a frame that would make a window of it, and the station motifs are deliberately not tunnels
+with a visible far end.
 
 ## Qumatessence pickups (`art/tokens.ts`, `data/tokens.ts`)
 
