@@ -604,7 +604,7 @@ export function renderDetailCrystalHeader(
   centerX: number,
   y: number,
   rightColW: number,
-  opts?: { drawAs?: Material; dopant?: DopantLook; stageH?: number }
+  opts?: { drawAs?: Material; dopant?: DopantLook; stageH?: number; dress?: (crystal: Phaser.GameObjects.Container, size: number) => void }
 ): number {
   const drawn = opts?.drawAs ?? material;
   const crystal = makeCrystal(scene, DETAIL_CRYSTAL_SIZE, drawn.color, drawn.variant, {
@@ -612,6 +612,7 @@ export function renderDetailCrystalHeader(
     hybrid: drawn.hybridParents,
     dopant: opts?.dopant,
   });
+  opts?.dress?.(crystal, DETAIL_CRYSTAL_SIZE);
   const crystalBlockH = opts?.stageH ?? DETAIL_STAGE_H;
   crystal.setPosition(centerX, y + crystalBlockH / 2).setScale(Math.min(1, crystalBlockH / (2 * DETAIL_CRYSTAL_SIZE)));
   container.add(crystal);

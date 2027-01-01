@@ -943,6 +943,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The aura that the Ultraquantum edition gives at its end (ultraquantum/aura.ts).
   private dressPlayerCrystal() {
+    edition()?.addFormRings(this, this.playerCrystalGfx, this.game.registry, LAB_CRYSTAL_SIZE);
     if (edition()?.wearsAura(this.game.registry)) edition()!.addAura(this, this.playerCrystalGfx, this.playerMaterial.color, LAB_CRYSTAL_SIZE, LAB_AURA_ROOM);
   }
 

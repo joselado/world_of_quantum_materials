@@ -565,6 +565,8 @@ function hybridDopantAnchor(size: number, hybrid: HybridParents, dopant: DopantL
 // draws a touch larger, since an edge-on sheet carries far less visual mass
 // than a solid at the same size) -- and takes no seed jitter: its identity
 // is the doped compound's color and habit, nothing more.
+// The name of its picture in the container of its host.
+export const GUEST = 'guest';
 const DOPANT_SCALE = 0.3;
 const PLATE_DOPANT_SCALE = 0.34;
 
@@ -582,6 +584,7 @@ function addDopant(
     variant: dopant.variant === 'spire' ? 'shard' : dopant.variant,
     rotation: Phaser.Math.DegToRad(plateGuest ? -30 : -10),
   });
+  image.setName(GUEST);
   image.x += anchor.x;
   image.y += anchor.y;
 }

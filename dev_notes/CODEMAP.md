@@ -4793,6 +4793,10 @@ guardian panels above.
   `makeBossCrystal`, `makeBossIcon` and `paintBossAhead` hands on as `light` for a golem of the edition (`golemLight` in both scenes), since the pictures of a golem are
   kept by it too. The many enemies of a map get theirs from `addCrowdWhirl` in `whirl.ts`
   (`addCrystalSprite`, `LabLand.figure`), which turns the ones in sight with one listener for each scene and no tweens.
+- `crystalRing.ts` has the ring of an ultraquantum crystal, painted once per colour and shown as two images. `addFormRings`
+  puts what the player's own crystal shows around it, `dressPlayerCrystal` and the Stats call it through `edition()`, and
+  `battle.ts` hides it while the whirl is there. The offers in `upgradePanel.ts` use `addCrystalRing` and
+  `addGuestRing`. The guest of a doped crystal is found by its name `GUEST` (`art/crystals.ts`).
 - `lab.ts` has the ways through the last part: `openLastLab` into the land of the last Lab, `enterCore` through
   its great ring (to the ending if it was not seen after a won fight, else over `ringPanel.ts` for whoever owns the
   aura, and the chapters not yet told, into the fight), and `startLastFight`. `OverworldScene.enterCore`

@@ -7696,6 +7696,73 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // An ultraquantum crystal has one quiet ring, an ultraquantum impurity a small one, and an
+  // ordinary crystal none: in the Lab, in the Stats, on the road, in an offer and in a fight, where it
+  // gives way to the whirl of the state. With the aura that stays there is none.
+  async function testCrystalRing() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      const rings = (key) =>
+        page.evaluate((key) => {
+          const walk = (list) => list.flatMap((o) => (o.visible === false ? [] : o.list ? walk(o.list) : [o]));
+          return walk(window.__game.scene.getScene(key).children.list).filter((o) => o.texture?.key.startsWith('crystal-ring')).length / 2;
+        }, key);
+      const expect = async (what, key, want) => {
+        const got = await rings(key);
+        if (got !== want) problems.push(`${what}: ${got} rings, not ${want}`);
+      };
+      const own = { forms: ['Niobium'], form: 'Niobium', crystals: ['Niobium'] };
+      const cases = [
+        ['an ordinary crystal', {}, {}, 0, 0],
+        ['an ultraquantum crystal', {}, own, 1, 1],
+        ['one with an ultraquantum impurity', { andersonDopant: 'Iron' }, { ...own, impurities: ['Iron'], impurity: 'Iron' }, 2, 1],
+        ['one with the aura', {}, { ...own, finished: true, permanent: true }, 0, 0],
+      ];
+      for (const [what, registry, progress, want, inStats] of cases) {
+        if (!(await editionFight({ registry, progress }))) return { pass: false, detail: 'the fight never offered a turn' };
+        await expect(`${what} in a fight`, 'Battle', want);
+        if (want) {
+          await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].toggle());
+          await settle(3);
+          await expect(`${what} in the state`, 'Battle', 0);
+          await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].toggle());
+          await settle(3);
+          await expect(`${what} after the state`, 'Battle', want);
+        }
+        await jumpToScene('Battle', { wild: { name: 'Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
+        if (!(await waitScene('Battle'))) return { pass: false, detail: 'the usual fight never opened' };
+        await settle(3);
+        await expect(`${what} in a fight of the usual road`, 'Battle', want);
+        await jumpToScene('Overworld', { world: 3, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the road never opened' };
+        await expect(`${what} on the road`, 'Overworld', want);
+        await jumpToScene('Hub', {});
+        if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+        await expect(`${what} in the Lab`, 'Hub', want);
+        await page.evaluate(async () => (await import('/src/scenes/panels/hubStations.ts')).showStatsPanel(window.__game.scene.getScene('Hub')));
+        await settle(2);
+        await expect(`${what} in the Stats`, 'Hub', want + inStats);
+      }
+      await editionFight({ progress: { crystals: ['Niobium', 'Iron'] } });
+      for (const guardian of ['dresselhaus', 'majorana', 'anderson']) {
+        await jumpToScene('Hub', {});
+        if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+        await page.evaluate(async (guardian) => (await import('/src/ultraquantum/upgradePanel.ts')).showUpgrades(window.__game.scene.getScene('Hub'), guardian), guardian);
+        await settle(3);
+        await expect(`the offer of ${guardian}`, 'Hub', 1);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'one ring around the crystal and one around the impurity, wherever they are shown' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The rules of the ultraquantum state, played from the title: a right answer
   // fills a third and keeps the turn, a wrong one costs the swing, the state
   // makes the life four times larger and an attack takes its price.
@@ -12173,6 +12240,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the trial fight', testTrialFight);
   add('edition: the life of the state is told', testLifeInTheState);
   add('edition: the Power in the menu is the damage', testPowerIsDamage);
+  add('edition: the ring of an ultraquantum crystal', testCrystalRing);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the road into the fight with a mirage', testMirageDive);

@@ -4372,6 +4372,12 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 - **The Ultraquantum Aura** is the whirl of the state around the player's own crystal, in the Lab and in the overworld. It grows with the crystal and has no burst. Its film is painted one drawing per frame, so the crystal is there
   first and the aura follows. At the Abilities station the crystal is small and low on its stage, so that the whole flame and its streams
   stand on it.
+- **An ultraquantum crystal has one quiet ring of light** (`ultraquantum/crystalRing.ts`): a thin ellipse around its middle,
+  behind it and in front of it, in the colour of its flame with a white core, so that it shows on snow and on the
+  dark road alike. It leans a little and does not touch the ground, so it is not taken for the halo of a passive, and it
+  only breathes, so it is not taken for the whirl. While the whirl is there, in the state or with the Ultraquantum Aura, the ring is not.
+  An ultraquantum impurity has a small ring of its own. Both are in the Lab, on the road, in a fight and in the
+  offers of Dresselhaus, Majorana and Anderson, and the one of the crystal at "Current form" in the Stats.
 - **A golem of an Ultraworld or behind an ultraportal stands in the whirl of the state on the road too**, in the same proportion
   as in its fight (`GOLEM_WHIRL`). It has the whole film, without the glow and the light
   inside it, which cost more than the film and wash out the golem before a pale sky. It fades in over 0.9 s once its film is painted. The golem in the panel before the fight has none,

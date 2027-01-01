@@ -301,7 +301,9 @@ top, **Usual offers** and **UQ offers**. They stand there in the Lab too.
   Ultraworlds.
 - **Dresselhaus** turns you into any ultraquantum crystal that you have beaten,
   but not into a hybrid. Your own ultraquantum attacks and clouds then take half
-  as much from the meter.
+  as much from the meter. A thin ring of light around your crystal shows that it
+  is an ultraquantum one, and an ultraquantum impurity has a small ring of its
+  own.
 - **Landau** gives your Analytic attacks their ultraquantum form, one for each
   quasiparticle that they carry. Among his usual offers he has a third attack,
   Maelstrom.

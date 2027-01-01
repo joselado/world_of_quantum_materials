@@ -44,6 +44,7 @@ import { addFormSwitch, quantumStage } from './moveForms';
 import { nextQuestion, showOrderingQuestion } from './orderingPanel';
 import type { PageTab } from './pageTabs';
 import { makePortal } from './portals';
+import { addCrystalRing, addGuestRing } from './crystalRing';
 import { quantumLevel } from './progress';
 import { tellTip } from './tips';
 import { canAfford, pay, shelfOf, statusOf, type Offer } from './upgrades';
@@ -252,8 +253,8 @@ function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Con
   if ('cloud' in picture) return renderCloudDetailHeader(scene, container, scene.playerMaterial, title, KONDO_CLOUD_BY_MOVE[picture.cloud], x, y, width);
   if ('halo' in picture) return renderPassiveDetailHeader(scene, container, scene.playerMaterial, title, picture.halo ? [picture.halo] : [], 1, x, y, width);
   const { crystal, dopedIn } = picture;
-  if (!dopedIn) return renderDetailCrystalHeader(scene, container, crystal, x, y, width);
-  return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { drawAs: scene.playerMaterial, dopant: { color: crystal.color, variant: crystal.variant } });
+  if (!dopedIn) return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { dress: (drawn, size) => addCrystalRing(scene, drawn, crystal.color, size) });
+  return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { drawAs: scene.playerMaterial, dopant: { color: crystal.color, variant: crystal.variant }, dress: (drawn, size) => addGuestRing(scene, drawn, crystal.color, size) });
 }
 
 function take(scene: GuardianPanelHost, offer: Offer, again: (outcome?: string) => void) {

@@ -30,6 +30,7 @@ import { isShow, openShow } from './show';
 import { meetTip, type TipId } from './tips';
 import { WideArena } from './wideArena';
 import { armPressGrace } from '../ui/pressGrace';
+import { addFormRings, type CrystalRing } from './crystalRing';
 import { addWhirl, dropWhirl, paintWhirl, quantumImpact, removeWhirl, stopWhirl, type Whirl } from './whirl';
 
 // What the ultraquantum state adds to a fight: the meter with its questions,
@@ -163,6 +164,8 @@ export class UltraquantumBattle {
   private level: number;
   private readonly size: number;
   private whirl: Whirl | null = null;
+  // The rings of an ultraquantum crystal and impurity, which give way to the whirl.
+  private rings: CrystalRing[] = [];
   // The one of an enemy that is in the state.
   private enemyWhirl: Whirl | null = null;
   private auraTold = false;
@@ -208,6 +211,7 @@ export class UltraquantumBattle {
     this.host = host;
     const { scene } = host;
     if (this.enemyInState) this.enemyWhirl = this.raiseEnemyWhirl();
+    this.rings = addFormRings(scene, host.player.crystal, this.registry, PLAYER_CRYSTAL_SIZE);
     this.restsAt(1);
     this.wide = this.last ? null : new WideArena(scene, host.backdrop, host.arena, host.skyTop);
     this.mist = this.last ? null : new AttackMist(scene, host.backdrop, host.arena, host.air);
@@ -378,6 +382,7 @@ export class UltraquantumBattle {
   private raise(quiet = false) {
     const { scene, player } = this.host;
     this.whirl = addWhirl(scene, player.crystal, player.color, PLAYER_CRYSTAL_SIZE, true);
+    this.rings.forEach((ring) => ring.setVisible(false));
     if (!quiet) {
       playStateSfx();
       this.host.liftField(260, 0xffffff, 0.45);
@@ -424,6 +429,7 @@ export class UltraquantumBattle {
     if (!this.whirl) return;
     removeWhirl(this.host.scene, this.whirl);
     this.whirl = null;
+    this.rings.forEach((ring) => ring.setVisible(true));
     this.host.stretchLife(1 / lifeFactor(this.epoch));
   }
 

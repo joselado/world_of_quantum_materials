@@ -901,6 +901,8 @@ export class BattleScene extends Phaser.Scene {
       })
     );
     this.playerCrystal.setPosition(PLAYER_POS.x, PLAYER_POS.y);
+    // In a fight of the edition its state takes the rings away (ultraquantum/battle.ts).
+    if (!this.uq) edition()?.addFormRings(this, this.playerCrystal, this.game.registry, PLAYER_CRYSTAL_SIZE);
     this.bobCrystal(this.playerCrystal, PLAYER_POS.y);
 
     if (this.attackMultiplier !== 1) {

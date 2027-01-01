@@ -6,6 +6,7 @@ registerShapes();
 registerWeave();
 
 export { AURA, addAura, addGolemAura, golemLight, ownsAura, wearsAura } from './aura';
+export { addFormRings } from './crystalRing';
 export { UltraquantumBattle, stateIsPermanent } from './battle';
 export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';

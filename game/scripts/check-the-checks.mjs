@@ -78,6 +78,22 @@ const FAULTS = [
     seenBy: '^edition: the Power in the menu',
   },
   {
+    name: 'the ring of an ultraquantum crystal stays in the whirl of the state',
+    because: /in the state: \d rings, not 0/,
+    file: 'src/ultraquantum/battle.ts',
+    find: '    this.rings.forEach((ring) => ring.setVisible(false));\n',
+    put: '',
+    seenBy: '^edition: the ring of',
+  },
+  {
+    name: 'an ordinary crystal has the ring of an ultraquantum one',
+    because: /an ordinary crystal .*rings, not 0/,
+    file: 'src/ultraquantum/crystalRing.ts',
+    find: 'isQuantumCrystal(registry) ? addCrystalRing',
+    put: '!wearsAura(registry) ? addCrystalRing',
+    seenBy: '^edition: the ring of',
+  },
+  {
     name: 'a stone is another stone in the next size of the land',
     because: /world 3: \d+ pixels change at once/,
     file: 'src/scenes/overworld/terrain/landRows.ts',
