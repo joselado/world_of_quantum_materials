@@ -378,7 +378,7 @@ const PLATE_ROOM = 30;
 
 // The slab under the country, and the bevel over it, on a canvas whose unit is a pixel of
 // the game. `res` is how many texels that is, for the reach of the glow.
-interface PlateInk {
+export interface PlateInk {
   glow: string;
   side: string[];
   edge: string;

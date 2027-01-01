@@ -33,7 +33,10 @@ export function edition(): typeof Edition | null {
 }
 
 export async function switchEdition(to: boolean): Promise<void> {
-  if (to) code ??= await import('../ultraquantum');
+  if (to && !code) {
+    code = await import('../ultraquantum');
+    await code.loadTitleFaces();
+  }
   on = to;
   code?.offerNewAttacks(to);
   code?.offerFibonacci(to);

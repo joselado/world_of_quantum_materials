@@ -259,7 +259,7 @@ export class TitleScene extends Phaser.Scene {
   update(time: number) {
     if (!this.starsG) return;
     this.starsG.clear();
-    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0.35 });
+    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: edition()?.titleLook()?.ramp[0][1] ?? TITLE_SKY, now: time, drown: 0.35 });
   }
 
   // The sky and the map never change while this screen is up, and the map
@@ -318,7 +318,8 @@ export class TitleScene extends Phaser.Scene {
     const half = edition()?.paintTitleHalf(this, place);
     if (half) {
       veil.setAlpha(TITLE_MAP_VEIL_ALPHA / 2);
-      shade.setTint(TITLE_SHADE_EDITION).setAlpha(0.62);
+      const [tint, alpha] = edition()?.titleLook()?.shade ?? [TITLE_SHADE_EDITION, 0.62];
+      shade.setTint(tint).setAlpha(alpha);
     }
     if (uqSky) {
       this.children.sendToBack(uqSky);
@@ -459,7 +460,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: LOGO_FONT_FAMILY,
         fontSize: `${TITLE_LOGO_PX}px`,
         color: '#ffffff',
-        stroke: '#0a0d26',
+        stroke: edition()?.titleLook()?.name.edge ?? '#0a0d26',
         strokeThickness: 9,
       })
       .setOrigin(0.5, 0);
@@ -468,13 +469,16 @@ export class TitleScene extends Phaser.Scene {
     // Lit from above like every plate, with the horizon of the light through
     // the middle of the letters.
     const shine = title.context.createLinearGradient(0, title.height * 0.2, 0, title.height * 0.84);
-    [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']].forEach(([at, c]) =>
+    const look = edition()?.titleLook();
+    (look?.name.ink ?? [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']]).forEach(([at, c]) =>
       shine.addColorStop(at as number, c as string)
     );
     title.setFill(shine);
     root.add(title);
     y = title.y + title.height + 8;
-    if (edition()) {
+    if (look) {
+      y = this.addEditionLine(root, y, look);
+    } else if (edition()) {
       const name = this.add
         .text(CANVAS_W / 2, y - 10, 'Ultraquantum edition', { fontFamily: DISPLAY_FONT_FAMILY, fontSize: `${TITLE_EDITION_PX}px`, color: '#e6dcff', stroke: '#1b1450', strokeThickness: 6 })
         .setOrigin(0.5, 0);
@@ -535,6 +539,32 @@ export class TitleScene extends Phaser.Scene {
     // off neither end rather than being centered off the bottom of the screen.
     const centered = TITLE_STARS.topReserve + Math.round((CANVAS_H - TITLE_STARS.topReserve - y) / 2);
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
+  }
+
+  // The line that names the edition, in the look of a candidate (ultraquantum/titleLooks.ts).
+  // Its glow needs room around the letters, which is no part of the layout.
+  private addEditionLine(root: Phaser.GameObjects.Container, y: number, { line }: NonNullable<ReturnType<NonNullable<ReturnType<typeof edition>>['titleLook']>>): number {
+    const room = 14;
+    const text = line.capitals ? capitals('Ultraquantum edition') : 'Ultraquantum edition';
+    const name = this.add
+      .text(CANVAS_W / 2 + line.spacing / 2, y - 4 - line.up - room, text, {
+        fontFamily: edition()!.LINE_FONTS[line.font],
+        fontSize: `${line.px}px`,
+        color: '#ffffff',
+        stroke: line.edge,
+        strokeThickness: 6,
+        letterSpacing: line.spacing,
+        padding: { x: room, y: room },
+        shadow: { offsetX: 0, offsetY: 0, color: line.glow, blur: 9, stroke: true, fill: false },
+      })
+      .setOrigin(0.5, 0);
+    const ink = line.along
+      ? name.context.createLinearGradient(room, 0, name.width - room, 0)
+      : name.context.createLinearGradient(0, room + line.px * 0.1, 0, room + line.px * 0.95);
+    line.ink.forEach(([at, c]) => ink.addColorStop(at, c));
+    name.setFill(ink);
+    root.add(name);
+    return name.y + name.height - room + 6;
   }
 
   // "New Game (erase save)" is destructive and irreversible (localStorage,

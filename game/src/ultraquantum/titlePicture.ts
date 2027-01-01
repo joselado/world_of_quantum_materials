@@ -5,6 +5,7 @@ import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { addPainting } from '../scenes/overworld/farLand';
 import { quantumMap } from './mapLook';
 import { paintAurora, paintQuantumSky, veil, type SkyTones } from './quantumSky';
+import { titleLook, type Curtain } from './titleLooks';
 
 // The title picture of the edition, in the light of the ultraquantum state at dusk: an
 // aurora over the sky, and the country in two parts. Above it is the one of the ultraquantum
@@ -73,14 +74,131 @@ function interfaceLine({ x: cx, y: cy, scale }: Place, rand: () => number): { x:
   return line;
 }
 
+// A curtain of rays along its foot, laid in folds, so that it is brighter where it turns
+// back. Every ray is soft to both sides and they lean apart toward the edges, as the ones
+// of a real aurora do under the place where they meet.
+const SHARES = 32;
+const RAY_W = 9;
+const RAY_H = 128;
+const css = (c: number, a: number) => `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`;
+const canvasOf = (width: number, height: number) => {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  return [canvas, canvas.getContext('2d')!] as const;
+};
+function raysOf(curtain: Curtain): HTMLCanvasElement[] {
+  return Array.from({ length: SHARES + 1 }, (_, i) => {
+    const [canvas, ctx] = canvasOf(RAY_W, RAY_H);
+    const light = ctx.createLinearGradient(0, RAY_H, 0, 0);
+    for (const [at, color, a] of curtain.ray(i / SHARES)) light.addColorStop(at, css(color, a));
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, RAY_W, RAY_H);
+    ctx.globalCompositeOperation = 'destination-in';
+    const soft = ctx.createLinearGradient(0, 0, RAY_W, 0);
+    for (const [at, a] of [[0, 0], [0.25, 0.5], [0.5, 1], [0.75, 0.5], [1, 0]]) soft.addColorStop(at, css(0, a));
+    ctx.fillStyle = soft;
+    ctx.fillRect(0, 0, RAY_W, RAY_H);
+    return canvas;
+  });
+}
+function footAt(points: Curtain['foot'], x: number): number {
+  const i = Math.min(points.length - 2, Math.max(1, points.findIndex(([at]) => at > x) - 1));
+  const [a, b, c, d] = [points[i - 1], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+  const t = Math.min(1, Math.max(0, (x - b[0]) / (c[0] - b[0])));
+  return b[1] + 0.5 * t * (c[1] - a[1] + t * (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1] + t * (3 * (b[1] - c[1]) + d[1] - a[1])));
+}
+// The place of the ray `s` at its foot, and how fast the band runs on there: slowly where
+// it turns toward the eye, which is where it is bright. One with a core is calmer.
+const FOLDS = [[24, 15, 0.026, 1], [7, 41, 0.009, 2.1]];
+function placeOf({ foot, seed, core }: Curtain, s: number): [x: number, y: number, run: number] {
+  const u = s / CANVAS_W;
+  const calm = core ? 0.5 : 1;
+  let [x, down, run] = [s, 0, 1];
+  for (const [aside, often, deep, k] of FOLDS) {
+    x += calm * aside * Math.sin(often * u + k * seed);
+    down += calm * deep * Math.sin(often * u + k * seed + 1.4);
+    run += calm * aside * (often / CANVAS_W) * Math.cos(often * u + k * seed);
+  }
+  return [x, CANVAS_H * (footAt(foot, x / CANVAS_W) + down), run];
+}
+function paintCurtain(ctx: CanvasRenderingContext2D, curtain: Curtain) {
+  const { tall, light, seed } = curtain;
+  const rays = raysOf(curtain);
+  const rand = seededRandom(hashSeed(`curtain-${seed}`));
+  let [long, bright] = [0.5, 0.5];
+  for (let s = -80; s < CANVAS_W + 80; s++) {
+    long += 0.05 * (rand() - long) + 0.07 * (rand() - 0.5);
+    bright += 0.07 * (rand() - bright) + 0.06 * (rand() - 0.5);
+    const u = s / CANVAS_W;
+    const [x, y, run] = placeOf(curtain, s);
+    const up = CANVAS_H * tall * Math.max(0.4, 0.75 + 0.18 * Math.sin(9 * u + 1.7 * seed) + 0.9 * (long - 0.5));
+    const fold = 0.72 + 0.28 * Math.sin(7 * u + 3 * Math.sin(4 * u + seed) + seed);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, 0.3 * light * fold * (0.25 + 1.5 * bright) * run ** 0.55));
+    ctx.transform(1, 0, -0.34 * (x / CANVAS_W - 0.5), 1, x, y);
+    ctx.drawImage(rays[Math.round(SHARES * Math.min(1, Math.max(0, x / CANVAS_W)))], -RAY_W / 2, -up, RAY_W, up);
+    ctx.restore();
+  }
+}
+// A white line of light along the foot, in the colour of the place, as the ribbons of the
+// ultraquantum state have one. It swells and thins like them.
+function paintCore(ctx: CanvasRenderingContext2D, curtain: Curtain) {
+  const { seed, core, ray } = curtain;
+  const points = Array.from({ length: (CANVAS_W + 120) / 3 }, (_, i) => placeOf(curtain, 3 * i - 60));
+  const wide = (i: number) => 0.15 + 0.85 * Math.sin((21 * i) / CANVAS_W + seed) ** 2;
+  for (const [width, a] of [[15, 0.16], [8, 0.26], [4, 0.5], [1.9, 1]]) {
+    const ink = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
+    for (let i = 0; i <= 16; i++) ink.addColorStop(i / 16, css(width < 2 ? 0xffffff : ray(i / 16)[3][1], a * core!));
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    points.forEach(([x, y], i) => ctx.lineTo(x, y - (width / 2) * wide(i)));
+    for (let i = points.length - 1; i >= 0; i--) ctx.lineTo(points[i][0], points[i][1] + (width / 2) * wide(i));
+    ctx.fill();
+  }
+}
+// The curtains with the light that they spread: the same picture once more, small and
+// drawn out large, which makes it soft.
+const SPREAD = 24;
+function paintCurtains(ctx: CanvasRenderingContext2D, curtains: Curtain[], bloom: number) {
+  // Light as soft as this needs no finer canvas than the one of the game.
+  const [sharp, on] = canvasOf(CANVAS_W, CANVAS_H);
+  on.globalCompositeOperation = 'screen';
+  curtains.forEach((curtain) => paintCurtain(on, curtain));
+  let soft = sharp;
+  for (let by = 2; by <= SPREAD; by *= 2) {
+    const [half, small] = canvasOf(Math.ceil(soft.width / 2), Math.ceil(soft.height / 2));
+    small.imageSmoothingQuality = 'high';
+    small.drawImage(soft, 0, 0, half.width, half.height);
+    soft = half;
+  }
+  // Up again in steps too, since one step would show the grid of the small one.
+  while (soft.width < CANVAS_W) {
+    const [twice, large] = canvasOf(2 * soft.width, 2 * soft.height);
+    large.imageSmoothingQuality = 'high';
+    large.drawImage(soft, 0, 0, twice.width, twice.height);
+    soft = twice;
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.globalAlpha = bloom;
+  ctx.drawImage(soft, 0, 0, CANVAS_W, CANVAS_H);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(sharp, 0, 0, CANVAS_W, CANVAS_H);
+  for (const curtain of curtains) if (curtain.core) paintCore(ctx, curtain);
+  ctx.restore();
+}
+
 export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-sky', CANVAS_W, CANVAS_H, (ctx) => {
-    paintQuantumSky(ctx, SKY, { x0: 0, x1: CANVAS_W, top: 0, horizonY: CANVAS_H, sunless: true });
-    paintAurora(ctx, AURORA, { x0: 0, x1: CANVAS_W, h: CANVAS_H, glowing: true });
+    const look = titleLook();
+    paintQuantumSky(ctx, look ? { ...SKY, ramp: look.ramp } : SKY, { x0: 0, x1: CANVAS_W, top: 0, horizonY: CANVAS_H, sunless: true });
+    if (look) paintCurtains(ctx, look.curtains, look.bloom);
+    else paintAurora(ctx, AURORA, { x0: 0, x1: CANVAS_W, h: CANVAS_H, glowing: true });
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const heart = ctx.createRadialGradient(x, y, 40, x, y, 470);
-    for (const [at, a] of [[0, 0.17], [0.5, 0.08], [1, 0]]) heart.addColorStop(at, `rgba(206,222,255,${a})`);
+    const [glow, strength] = look?.heart ?? ['206,222,255', 0.17];
+    for (const [at, a] of [[0, 1], [0.5, 0.47], [1, 0]]) heart.addColorStop(at, `rgba(${glow},${a * strength})`);
     ctx.fillStyle = heart;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.restore();
@@ -89,6 +207,7 @@ export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.Game
 export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-half', CANVAS_W, CANVAS_H, (ctx) => {
     const { x, y, scale } = place;
+    const look = titleLook();
     const res = ctx.getTransform().a;
     const rand = seededRandom(hashSeed('title-interface'));
     const line = interfaceLine(place, rand);
@@ -119,10 +238,10 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
     ctx.save();
     ctx.clip(above, 'evenodd');
     ctx.translate(x, y);
-    paintQumatuomiSlab(ctx, scale, res, quantumMap(), { glow: '#d8ccff', side: ['#7a6cd8', '#352a8c'], edge: 'rgba(226,230,255,0.85)' });
+    paintQumatuomiSlab(ctx, scale, res, quantumMap(), look?.slab ?? { glow: '#d8ccff', side: ['#7a6cd8', '#352a8c'], edge: 'rgba(226,230,255,0.85)' });
     // Dusk on this half, so that the name and the line are the brightest there.
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = 'rgba(22,16,92,0.34)';
+    ctx.fillStyle = look?.dusk ?? 'rgba(22,16,92,0.34)';
     ctx.fillRect(-CANVAS_W, -CANVAS_H, 2 * CANVAS_W, 2 * CANVAS_H);
     ctx.restore();
 
@@ -134,8 +253,9 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
     ctx.strokeStyle = 'rgba(226,238,255,0.55)';
     ctx.lineWidth = 0.5;
     ctx.stroke(grains);
-    for (const [width, ink] of [[20, 'rgba(150,170,255,0.10)'], [10, 'rgba(180,205,255,0.17)'], [4, 'rgba(210,230,255,0.34)'], [1.5, '#ffffff']] as const) {
-      ctx.lineWidth = width;
+    const seam = look?.seam ?? ['rgba(150,170,255,0.10)', 'rgba(180,205,255,0.17)', 'rgba(210,230,255,0.34)', '#ffffff'];
+    for (const [i, ink] of seam.entries()) {
+      ctx.lineWidth = [20, 10, 4, 1.5][i];
       ctx.strokeStyle = ink;
       ctx.stroke(teeth);
     }

@@ -14,6 +14,7 @@ export { mirageStand } from './guardianFight';
 export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen } from './road';
 export { quantumMap } from './mapLook';
 export { paintTitleHalf, paintTitleSky } from './titlePicture';
+export { LINE_FONTS, loadTitleFaces, titleLook } from './titleLooks';
 export { layAside, takeUp } from './oneRun';
 export { EPOCH_END, LAST_LAB, entryChapters, golemLine, golemTold, guardianChapter, markTold, wasTold } from './story';
 export type { Chapter } from './story';
