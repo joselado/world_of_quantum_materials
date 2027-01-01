@@ -798,7 +798,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private doorLabel(): string {
     if (this.inLastLab()) return 'Back to the Ultralab';
     const { world, resume } = this.doorTarget();
-    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: nameOnRoad(world, onQuantumRoad(this.game.registry)) });
+    return say(resume ? 'Back to {world}' : 'Enter {world}', { world: nameOnRoad(world, this.opensSecondRoad() || onQuantumRoad(this.game.registry)) });
   }
 
   // Where the door station leads, and whether that trip resumes a map in
@@ -813,8 +813,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // which has no frontier since every world unlocks at once. Bloch's
   // destination rows stay the way to jump somewhere other than where the
   // player stands, the door itself being a way back rather than a way
-  // onward.
+  // onward. The one exception is the first step onto the second road of the
+  // Ultraquantum edition (opensSecondRoad).
   private doorTarget(): { world: number; resume: boolean } {
+    if (this.opensSecondRoad()) return { world: 1, resume: false };
     const resumed = this.resumeWorld();
     if (resumed !== undefined) return { world: resumed, resume: mapFitsForm(this.game.registry.get('mapState'), this.game.registry) };
     return { world: this.isSuperpositionMode() ? 1 : this.highestUnlockedWorld(), resume: false };
@@ -823,7 +825,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private enterWorld() {
     if (this.inLastLab()) return edition()!.openLastLab(this);
     const { world, resume } = this.doorTarget();
+    if (this.opensSecondRoad()) edition()!.changeRoad(this.game.registry);
     changeScene(this, 'Overworld', { world, regenerate: !resume });
+  }
+
+  // Once the third epoch is over, and until the player has chosen a road, the door leads
+  // onto the second one. After that it follows the road that Bloch was asked for.
+  private opensSecondRoad(): boolean {
+    return !!edition()?.doorOpensRoad(this.game.registry);
   }
 
   // Whether the player came here out of the land of the last Lab of the Ultraquantum
@@ -838,7 +847,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   private doorLand(): LandColors {
     const { registry } = this.game;
     const world = this.blochPreviewWorld ?? this.doorTarget().world;
-    const quantum = this.blochPreviewWorld != null && this.blochRoad != null ? this.blochRoad : onQuantumRoad(registry);
+    const quantum = (this.blochPreviewWorld != null ? this.blochRoad : this.opensSecondRoad() || null) ?? onQuantumRoad(registry);
     const extended = edition();
     if (this.blochPreviewWorld == null && this.inLastLab()) return extended!.landColors(world, 'lab');
     if (!extended || !quantum) return getBiome(world);

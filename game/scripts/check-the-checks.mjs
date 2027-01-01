@@ -2767,6 +2767,22 @@ const FAULTS = [
     seenBy: '^input: Space presses',
   },
   {
+    name: 'the door of the Lab stays on the first road after the third epoch',
+    because: /the door after the third epoch: /,
+    file: 'src/ultraquantum/road.ts',
+    find: '  return !walking && !isUltraposition()',
+    put: '  return walking && !isUltraposition()',
+    seenBy: '^edition: the door of the Lab',
+  },
+  {
+    name: 'the door of the Lab forgets a trip on the first road',
+    because: /the door after that choice: /,
+    file: 'src/scenes/panels/bloch.ts',
+    find: '  else if (!quantum) edition()?.staysOnFirstRoad(registry);\n',
+    put: '',
+    seenBy: '^edition: the door of the Lab',
+  },
+  {
     name: 'a world offers the way back on arrival',
     because: /on arrival World 1 (offers|shows)/,
     file: 'src/scenes/OverworldScene.ts',

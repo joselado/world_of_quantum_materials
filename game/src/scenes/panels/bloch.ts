@@ -422,6 +422,7 @@ function travelTo(scene: GuardianPanelHost, world: number, epoch: Epoch, quantum
     registry.set('blochUnlockedWorlds', [...unlockedWorlds, world]);
   }
   if (quantum !== onQuantumRoad(registry)) edition()?.changeRoad(registry);
+  else if (!quantum) edition()?.staysOnFirstRoad(registry);
   if (quantum) edition()?.chooseQuantumEpoch(registry, epoch);
   else if (epoch !== getEpoch(registry)) switchEpoch(registry, epoch);
   persistFromRegistry(registry);

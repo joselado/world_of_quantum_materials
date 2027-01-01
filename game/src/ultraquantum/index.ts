@@ -10,7 +10,7 @@ export { UltraquantumBattle, stateIsPermanent } from './battle';
 export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';
 export { mirageStand } from './guardianFight';
-export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen } from './road';
+export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, doorOpensRoad, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen, staysOnFirstRoad } from './road';
 export { quantumMap } from './mapLook';
 export { paintTitleHalf, paintTitleSky } from './titlePicture';
 export { layAside, takeUp } from './oneRun';

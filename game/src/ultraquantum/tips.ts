@@ -32,8 +32,8 @@ export const TIPS = {
   roads: {
     title: 'Two Roads',
     listLabel: 'Two roads',
-    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. His panel has two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
-    brief: 'Bloch leads to a second road through the ten worlds. Open his panel, press Ultraworlds and travel to World 1. The first road waits as you left it.',
+    body: 'Bloch has found a second road through the ten worlds, where everything is in its ultraquantum state. When the third epoch is over, the door of the Lab leads there by itself the first time. In the panel of Bloch you choose a road at any time, with two buttons above the map, Worlds for the first road and Ultraworlds for the second. Looking at a table changes nothing. When you travel to a world you walk on that road, and the other one waits as you left it. Your qumatessence, your moves and your stats go with you on both.',
+    brief: 'Bloch has found a second road through the ten worlds. When the third epoch is over, the door of the Lab leads there the first time. The buttons Worlds and Ultraworlds in his panel choose the road at any time, and the other one waits as you left it.',
   },
   road: {
     title: 'The Ultraquantum Worlds',

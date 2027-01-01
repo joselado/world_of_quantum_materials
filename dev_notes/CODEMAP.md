@@ -3617,7 +3617,9 @@ its post-game pass, and `scripts/component-check.mjs`'s `testBeginEpoch` drives 
 yet beaten, capped at `BUILT_WORLDS`'s own max (10) so beating World 10's rival and returning to
 the Hub before the finale panel fires re-enters World 10 rather than a nonexistent World 11. It
 is the Lab door's Story-Mode fallback only, for a save with no `mapState` to resume; the door's
-first choice is wherever the player actually left from (`doorTarget()`).
+first choice is wherever the player actually left from (`doorTarget()`). Before both comes the first step onto
+the second road of the edition: `opensSecondRoad()` asks `ultraquantum/road.ts`'s `doorOpensRoad`, and
+`enterWorld()` then changes the road on the way out.
 `OverworldScene.crossPass()`/`advanceToWorld(this.world + 1)` likewise
 compute the next world rather than hardcoding it. `advanceToWorld`'s second param, `enterFrom:
 'start' | 'goal' | 'lab'` (default `'start'`), is what the world-door feature (above) uses to land the
@@ -4754,7 +4756,9 @@ guardian panels above.
 
 - `rules.ts` has every number of the edition, without Phaser. Tune here, and look at the result with
   `node scripts/quantum-sim.mjs` (the last part of `npm run balance-sim`), which plays the wild fights.
-- `road.ts` holds the two roads: `roadIsOpen`, `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
+- `road.ts` holds the two roads: `roadIsOpen`, `doorOpensRoad` (whether the Lab's door leads onto the second one, until
+  `GIFT` has been told or `staysOnFirstRoad` has kept a trip of Bloch on the first one as `road-chosen` in `told`),
+  `changeRoad`, `guardianStands`, `beginNextQuantumEpoch`,
   `chooseQuantumEpoch`, `lastLabIsOpen`. A quantum epoch that is not walked waits in
   `UltraquantumProgress.epochs`, and `quantumRoadOf` reads any of them.
   `blochTabs.ts` has the pages of Bloch (`blochPages`), whose buttons `addPageButtons` of `pageTabs.ts` draws

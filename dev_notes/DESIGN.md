@@ -276,6 +276,8 @@ nothing to resume -- a save that has never left the Lab, or a page reload, the m
 being in-memory only -- does it fall back to a first trip out, reading "Enter `<world name>`"
 for the player's furthest-reached world and generating a fresh map. Bloch's destination rows
 are the way to *jump* somewhere other than where the player stands; the door is a way back.
+In the Ultraquantum edition the door is the way forward once: when Epoch 3 is over it leads onto the second
+road (§11).
 
 Each world's "Gate to next world" fight is a distinct **rival crystal** -- worlds 1-8 and
 10 have a fixed entry in `game/src/data/materials.ts`'s `WORLD_RIVALS`, world 9's is built
@@ -2660,7 +2662,11 @@ all ten are beaten the Ultraquantum Core opens, behind the great ring at the end
 for each road over the map, "Worlds" and "Ultraworlds" (names and place are rulings of the owner), with the same table of worlds, epochs and prices in both. A look at
 the other table changes nothing, and the travel does. What has fallen and what was visited on one road waits
 while the other is walked. The quantum epochs that have begun are chosen in Bloch like the original ones, and
-each keeps its own progress too. On the UQ road his map shows the country in the light of the ultraquantum
+each keeps its own progress too. **The first step onto the second road is the large button of the Lab.** When
+Epoch 3 is over it reads "Enter The Broken Fields" and leads to ultraquantum World 1, in place of the land the
+player came from. This ends when the player has chosen a road, by entering it or by a trip with Bloch on the first one,
+and from then on the button follows that choice. In Superposition and Ultraposition Mode it stays on the
+first road, since nobody has come to its end there. On the UQ road his map shows the country in the light of the ultraquantum
 worlds. The switch, the epochs and the other map are rulings of the owner. While the edition is hidden, both
 buttons stand in every run, also before the end of Epoch 3, so that the road can be tried from any save.
 

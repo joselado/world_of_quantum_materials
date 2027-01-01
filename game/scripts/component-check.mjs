@@ -8579,6 +8579,111 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // The ultraquantum road: it opens after the last epoch, both roads keep their
   // own progress, the mirage holds the row it stands on until it is beaten,
   // the golem opens the pass, and after the third quantum epoch the last Lab opens.
+  // Once the third epoch is over, the large button of the Lab leads onto the second road, and
+  // after the player has chosen a road it follows that one. Superposition Mode and a run whose
+  // third epoch still has a rival keep the button that they had.
+  async function testDoorToTheRoad() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(() => localStorage.clear());
+      await begin('run');
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      const problems = [];
+      const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
+      // The Lab of a run, with its door and the line under its title.
+      const lab = async (fields = {}, told = []) => {
+        await page.evaluate(
+          async ({ fields, told }) => {
+            const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+            const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+            const r = window.__game.registry;
+            for (const [key, value] of Object.entries({ ...finishedOriginal(), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), ...fields })) r.set(key, value);
+            r.set('ultraquantum', { ...r.get('ultraquantum'), told });
+            r.remove('mapState');
+          },
+          { fields, told }
+        );
+        await jumpToScene('Hub', {});
+        await waitScene('Hub');
+        await settle(4);
+        return door();
+      };
+      const door = () =>
+        page.evaluate(() => {
+          const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' && o.visible ? [o.text.replace(/\s+/g, ' ')] : []), ...(o.list ? walk(o.list) : [])]);
+          const texts = walk(window.__game.scene.getScene('Hub').children.list);
+          return { button: texts.find((t) => /^(Enter|Back to) The /.test(t)), line: texts.find((t) => /^Bloch has found/.test(t)) };
+        });
+      const where = () =>
+        page.evaluate(() => {
+          const s = window.__game.scene.getScene('Overworld');
+          const u = window.__game.registry.get('ultraquantum');
+          return { world: s.world, quantum: !!s.quantum, walking: u.walking, kept: Object.keys(u.away.rivalDefeated).length };
+        });
+
+      let now = await lab();
+      expect('the door after the third epoch', now.button === 'Enter The Broken Fields' && /door leads there/.test(now.line ?? ''), now);
+      // The key of the door and the button do the same. Each is tried once.
+      for (const key of [true, false]) {
+        if (!key) await lab();
+        if (key) {
+          await sleep(500);
+          await page.keyboard.press('Enter');
+        } else {
+          const pressed = await clickText(['Enter The Broken Fields']);
+          if (!pressed.clicked) return { pass: false, detail: [...problems, why(pressed)].join(' | ') };
+        }
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: `the door never led out by its ${key ? 'key' : 'button'}` };
+        const out = await where();
+        expect(`behind the door by its ${key ? 'key' : 'button'}`, out.world === 1 && out.quantum && out.walking && out.kept === 10, out);
+      }
+      const entry = await resolveOverworldDialogue(15);
+      await sleep(700);
+      await page.keyboard.press('Enter');
+      if (!(await waitScene('Hub'))) return { pass: false, detail: `no way back to the Lab: ${JSON.stringify(entry)}` };
+      await settle(4);
+      now = await door();
+      expect('the door on the second road', now.button === 'Back to The Broken Fields', now);
+
+      // A trip with Bloch on the first road is a choice too.
+      await lab();
+      await page.evaluate(async () => {
+        const { showBlochHub } = await import('/src/scenes/panels/bloch.ts');
+        showBlochHub(window.__game.scene.getScene('Hub'));
+      });
+      await settle(3);
+      const trip = await clickText(['Travel to The Mean Fields']);
+      if (!trip.clicked) return { pass: false, detail: why(trip) };
+      if (!(await waitOverworldActive(1))) return { pass: false, detail: 'Bloch never led to World 1' };
+      await resolveOverworldDialogue(15);
+      let out = await where();
+      expect('with Bloch on the first road', !out.quantum && !out.walking, out);
+      await jumpToScene('Hub', {});
+      await waitScene('Hub');
+      await settle(4);
+      now = await door();
+      expect('the door after that choice', now.button === 'Enter The Devouring Mirror' && /Ask him/.test(now.line ?? ''), now);
+
+      const nine = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => [w, true]));
+      for (const [what, fields, told, button] of [
+        ['a run whose third epoch is not over', { rivalDefeated: nine }, [], 'Enter The Devouring Mirror'],
+        ['Superposition Mode', { superpositionMode: true }, [], 'Enter The Mean Fields'],
+        ['a run that has already been on the second road', {}, ['gift'], 'Enter The Devouring Mirror'],
+      ]) {
+        now = await lab(fields, told);
+        expect(`the door of ${what}`, now.button === button, now);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the door leads onto the second road once, and then follows the choice' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   async function testQuantumRoad() {
     const desk = page;
     await wirePage();
@@ -12024,6 +12129,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the trial fight', testTrialFight);
   add('edition: the ultraquantum road', testQuantumRoad);
+  add('edition: the door of the Lab leads to the second road', testDoorToTheRoad);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the road into the fight with a mirage', testMirageDive);
   add('edition: what a golem throws', testGolemThrows);
