@@ -3,6 +3,8 @@ import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { playEncounterSfx } from '../audio/sfx';
 import { dropOldPictures } from '../art/keptPictures';
 import { addFrame, takeFrame } from './framePicture';
+import { closeMotif, motifOf, openMotif } from './motifs/motif';
+import './motifs/normal';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
@@ -59,8 +61,9 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     leaving.delete(scene);
     if (scene.input.keyboard) scene.input.keyboard.enabled = true;
   });
+  const motif = cover === 'dive' ? motifOf(scene) : null;
   const start = () => {
-    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
+    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (motif ? openMotif(next, motif, COVER_DEPTH) : cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
     dropOldPictures(scene.textures);
     scene.scene.start(key, data);
   };
@@ -74,10 +77,11 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
       onUpdate: (tween) => move.to(tween.getValue() ?? 1),
       onComplete: () => {
         move.to(1);
-        if (cover === 'dive') takeFrame(scene, start);
+        if (cover === 'dive' && !motif) takeFrame(scene, start);
       },
     });
   }
+  if (motif) closeMotif(scene, motif, move?.ms ?? 0, COVER_DEPTH, start);
   // A cover closes over the last of the way.
   if (cover !== 'dive') play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
 }

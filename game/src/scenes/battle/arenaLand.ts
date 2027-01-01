@@ -29,6 +29,7 @@ import type { Neighbours, Relief } from '../overworld/terrain/relief';
 import { forgetRowColors } from '../overworld/terrain/rowColor';
 import type { WorldLook } from '../../ultraquantum';
 import type { TerrainPlan, TerrainView } from '../overworld/terrain/types';
+import { motifSteps } from '../../ui/motifs/motif';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
 
 // The land of the arena: the place on the map the fight started in, drawn by the
@@ -495,6 +496,7 @@ export function readyArena(scene: Phaser.Scene, ofWorld: number, place: ArenaPla
   const mine: NonNullable<typeof ready> = { place, ofWorld, ground: null };
   ready = mine;
   const work = (function* (): Steps<void> {
+    yield* motifSteps(scene);
     const ground = yield* groundSteps(scene, ofWorld, place);
     mine.ground = ground;
     if (ground.relief) yield* rowsOf(scene, ground, playerColor, look);

@@ -1,9 +1,11 @@
 // The Ultraquantum edition, as the rest of the game sees it (data/edition.ts).
+import { registerMotifs } from './motifs';
 import { registerShapes } from './normalForms';
 import { registerWeave } from './weave';
 
 registerShapes();
 registerWeave();
+registerMotifs();
 
 export { AURA, addAura, addGolemAura, golemLight, ownsAura, wearsAura } from './aura';
 export { addFormRings } from './crystalRing';

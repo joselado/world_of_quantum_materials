@@ -337,6 +337,12 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
   `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
   the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
   the end of the way, since that arena begins in the dark.
+- **Candidates of a motif over the way into a fight** (`ui/motifs/`), seen with `?motif=` and a name, until one of
+  each three is chosen. Each closes over the last part of the dive and opens over the fight. Normal worlds, in the blues of the
+  plates: `n1` a front of cut rhombic facets, `n2` grains that grow from seeds until they meet and melt from their
+  boundaries, `n3` a wall that passes through a magnet and turns over one spin after the other. Ultraworlds, in blue, violet and
+  rose: `u1` two sheets of graphene that turn against each other, `u2` two waves that go out from the places of the two fighters
+  and interfere, `u3` a braid of strands. None is white, none flickers, and with `prefers-reduced-motion` the fade stays.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
   beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never
