@@ -56,6 +56,8 @@ export interface BattleHost {
   // Makes the life of the player this many times larger, the bar and what is
   // left of it.
   stretchLife: (factor: number) => void;
+  // Lets a word on the player's life rise from the crystal, like the number of a hit.
+  tellLife: (text: string) => void;
   // Takes the move menu off the field.
   hideMenu: () => void;
   // What a hit does to a crystal to the eye, the shake with it.
@@ -110,6 +112,8 @@ export const stateIsPermanent = (registry: Phaser.Data.DataManager) => progressO
 // The size of the whirl, by that of the body it stands around.
 const RIVAL_WHIRL = BOSS_CRYSTAL_SIZE * GOLEM_WHIRL;
 const FOE_WHIRL = 78;
+// When the larger life is told: as the white light of the beginning is gone.
+const TELL_LIFE_MS = 260;
 
 export class UltraquantumBattle {
   // An enemy on the ultraquantum road is always in the state, so its life is the
@@ -377,6 +381,8 @@ export class UltraquantumBattle {
     if (!quiet) {
       playStateSfx();
       this.host.liftField(260, 0xffffff, 0.45);
+      // The bar is as full as before, so the number says what has changed.
+      this.host.wait(TELL_LIFE_MS, () => this.inState && this.host.tellLife(say('{n}x life', { n: lifeFactor(this.epoch) })));
     }
     this.host.stretchLife(lifeFactor(this.epoch));
   }

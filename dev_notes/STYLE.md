@@ -4116,6 +4116,10 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   or the question of the round is used, and a press then says why in the message box. It is not there while
   the ten guardians hold the state.
 - The meter comes and goes with the move menu, so it is hidden while a question is read.
+- As the state begins, a green number rises once from the player's crystal and says how much larger the life is now, `4x life`,
+  `8x life` or `12x life` by the quantum epoch. The bar shows the part that is left and is as full as before. It has
+  no parts, since parts are the sign of a mirage, whose every part holds a hit back. A fight that opens in the
+  state has no such moment, and nothing rises.
 
 ### The offers of the guardians
 

@@ -961,6 +961,7 @@ export class BattleScene extends Phaser.Scene {
         this.playerHp *= factor;
         this.updateBars();
       },
+      tellLife: (text) => this.popNumber(true, text, 'mend', { hold: NUMBER_HOLD_IN_LIGHT_MS }),
       hideMenu: () => this.moveMenu?.setVisible(false),
       strike: (onPlayer) => this.impactPunch(onPlayer ? this.playerCrystal : this.opponentCrystal),
       loseTurn: () => this.loseTurn(),

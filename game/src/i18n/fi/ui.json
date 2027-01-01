@@ -78,6 +78,7 @@
   "other": "{n} kierrosta"
  },
  "Pwr {power}": "Teho {power}",
+ "{n}x life": "{n}x elämä",
  "Now in your Qumatex, {n} of {of}": "Nyt Qumatexissasi, {n}/{of}",
  "{move}, question {n} of {of}": "{move}, kysymys {n}/{of}",
  "Attack boosted!": "Isku vahvistui!",

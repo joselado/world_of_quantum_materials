@@ -54,6 +54,14 @@ const FAULTS = [
     seenBy: '^story: who the surveyor is',
   },
   {
+    name: 'the life of the state is told as in the first quantum epoch',
+    because: /quantum epoch 2/,
+    file: 'src/ultraquantum/battle.ts',
+    find: "say('{n}x life', { n: lifeFactor(this.epoch) })",
+    put: "say('{n}x life', { n: lifeFactor(1) })",
+    seenBy: '^edition: the life of the state',
+  },
+  {
     name: 'the Power of an ultraquantum attack is the one without the state',
     because: /is not the same damage/,
     file: 'src/ultraquantum/battle.ts',

@@ -7595,6 +7595,45 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'she went before the player, at both lengths' };
   }
 
+  // A number from the player's crystal says how much larger the life is as the state begins,
+  // in every quantum epoch and with life missing, and the life does become that much larger.
+  async function testLifeInTheState() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      const problems = [];
+      for (const [epoch, part] of [[1, 1], [2, 0.5], [3, 1]]) {
+        if (!(await editionFight({ epoch }))) return { pass: false, detail: 'the fight never offered a turn' };
+        const before = await page.evaluate((part) => {
+          const s = window.__game.scene.getScene('Battle');
+          const max = s['playerMaxHp'];
+          s['playerHp'] = part * max;
+          s['uq'].enter();
+          return max;
+        }, part);
+        const risen = () => {
+          const s = window.__game.scene.getScene('Battle');
+          const number = s.children.list.find((o) => /^\d+x life$/.test(o.text ?? '') && o.alpha > 0.5);
+          return number ? { text: number.text, max: s['playerMaxHp'], hp: s['playerHp'] } : null;
+        };
+        let seen = null;
+        for (let i = 0; i < 100 && !seen; i++) {
+          seen = await page.evaluate(risen);
+          if (!seen) await sleep(60);
+        }
+        if (!seen) problems.push(`quantum epoch ${epoch}: no number`);
+        else if (seen.text !== `${4 * epoch}x life` || Math.abs(seen.max / before - 4 * epoch) > 1e-6 || Math.abs(seen.hp / seen.max - part) > 1e-6) problems.push(`quantum epoch ${epoch}: ${JSON.stringify({ before, part, seen })}`);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: '4, 8 and 12 times, and the same part is left' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The Power in the menu is what an attack does, in both forms: a point of Power does the same
   // damage in each, and the number at `!!` is how many times more it does. The Lab says the same
   // Power as the menu.
@@ -12132,6 +12171,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the shops in every mode', testShopsInEveryMode);
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the trial fight', testTrialFight);
+  add('edition: the life of the state is told', testLifeInTheState);
   add('edition: the Power in the menu is the damage', testPowerIsDamage);
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the mirages and the golems', testRoadFights);

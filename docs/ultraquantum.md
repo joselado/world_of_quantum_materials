@@ -156,7 +156,9 @@ ends, also for free, and you keep the rest. It ends by itself when the meter is
 empty.
 
 - **Your life** is several times larger in the state, and what is left of it
-  grows in the same way. When the state ends the same fraction is left.
+  grows in the same way. A number rises from your crystal and says how many
+  times, and the bar is as full as before. When the state ends the same
+  fraction is left.
 - **Your moves** get a first page called ULTRAQUANTUM, with each attack and cloud
   that has its ultraquantum form. Their names begin with UQ. Each one shows its
   Power, as a normal attack does, and under it what it takes from the meter. The
