@@ -406,6 +406,9 @@ wild a run one tile wide, and on a World 9 with no vacancy in its plain.
 In every world and in the plain corridor it holds the guardian to the middle of the way (between 0.43 and 0.57 of
 it) and fails on a road that ends in nothing more than three tiles behind its mouth.
 
+It lays the shore of World 1 and the open place of World 10 to some of their maps (`world/shore.ts`), and holds both
+places to be wide open ground on dry land, with the sea to the left and the right of the one and right behind the other.
+
 In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
 reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
 lengths are, how deep a pocket is, how much of the way one held key covers, and each road offered its share of the
@@ -782,6 +785,12 @@ None may go up the frame, but for what is higher than the eye and while the play
 also reads the skyline of the far country from the picture and holds it against `relief.ts`, because the
 graphics card has the projection a second time. `a fight while the far country is built` draws another
 land after each step of a stretch, with a clock that it moves by hand, and holds every stretch to be whole.
+
+**The sea at both ends has four tests.** `overworld: the shore at the beginning` wakes up on it, walks to its south end
+and back, and loads a stored save. `overworld: the open sea of the original game` looks for water behind the map in
+each epoch and for nothing in it. `edition: the mountain with the portal` reads what stands there in each epoch and
+walks through the portal, and `edition: the light of the worlds` does the same for the Ultralab. They read the scene's
+own objects, and not pictures.
 
 **The menu test measures every move at the largest text.** `move names at the largest text` lays
 each move out alone, with and without the `!!2x` tag, and requires its name to end before its

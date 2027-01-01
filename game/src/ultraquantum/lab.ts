@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { onQuantumRoad } from '../data/edition';
 import { getPlayerMaterial } from '../data/materials';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
-import { changeScene } from '../ui/sceneChange';
+import { changeScene, type Move } from '../ui/sceneChange';
 import { ownsAura } from './aura';
 import { tellChapters } from './chapterPanel';
 import { Ending } from './ending';
@@ -24,14 +24,23 @@ function join(scene: Phaser.Scene) {
   scene.scene.add('LastEnding', Ending);
 }
 
+// Through the portal in the mountain behind World 10, which is the first way onto the
+// ultraquantum road: out on the shore of its World 1, where one wakes up in the original one
+// too. `move` is the last of the way to it, for whoever walks there.
+export function enterUltraworlds(scene: Phaser.Scene, move?: Move) {
+  const { registry } = scene.game;
+  if (!onQuantumRoad(registry)) changeRoad(registry);
+  changeScene(scene, 'Overworld', { world: 1, regenerate: true }, 'fade', move);
+}
+
 // The last Lab lies behind World 10 of the ultraquantum road in its third epoch, from
 // wherever it is entered, so that is the road the player finds outside.
-export function openLastLab(scene: Phaser.Scene) {
+export function openLastLab(scene: Phaser.Scene, move?: Move) {
   const { registry } = scene.game;
   join(scene);
   if (!onQuantumRoad(registry)) changeRoad(registry);
   chooseQuantumEpoch(registry, LAST_QUANTUM_EPOCH);
-  changeScene(scene, 'Overworld', { lab: true });
+  changeScene(scene, 'Overworld', { lab: true }, 'fade', move);
 }
 
 // Through the ring. Whoever owns the Ultraquantum Aura chooses first (ringPanel.ts). For

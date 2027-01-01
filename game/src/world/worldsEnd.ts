@@ -6,8 +6,9 @@ import type { GridPoint, WorldMap } from './mapgen';
 // Those rows are laid on every map of World 10 and stay shut until the golem in the pass has
 // fallen (openEnd), and shut again when it stands up. No wild and no cloud comes there.
 //
-// Both roads have the same place. On the original one the land breaks off behind it, and on
-// the ultraquantum one a road leads out of it to the north in the last quantum epoch.
+// Both roads have the same place, and behind it lies the sea (shore.ts). In the Ultraquantum
+// edition a path leads out of it to the north, over the water, in the last epoch of each road
+// (src/ultraquantum/risen.ts).
 
 export const END_WORLD = 10;
 export const END_ROWS = 25;
@@ -39,8 +40,9 @@ export function endOf(gridW: number, goal: GridPoint): End {
   return { x, y: goal.y - FROM_PASS, half };
 }
 
-// The row behind which the land breaks off on the original road, a little past the clearing.
-export const edgeOf = (end: End): number => end.y - end.half.y - 3;
+// The first row of which the land is drawn. North of it there is only the sea: the coast itself
+// goes through the rows after it (shore.ts).
+export const edgeOf = (end: End): number => end.y - end.half.y - 7;
 
 const within = (dx: number, dy: number, { x, y, square }: Reach) => Math.abs(dx / (x + 0.5)) ** square + Math.abs(dy / (y + 0.5)) ** square <= 1;
 
