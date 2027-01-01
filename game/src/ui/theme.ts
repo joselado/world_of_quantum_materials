@@ -25,6 +25,9 @@ export const MENU_GLINT = 0xffdca6;
 export const GOLD_ACCENT = 0xffe066;
 export const GOLD_ACCENT_HEX = '#ffe066';
 
+// The light that the keys move over what can be pressed (ui/keyLight.ts).
+export const KEY_LIGHT = 0xffffff;
+
 // Reference-station blue-grey (Lab's Moves/Stats/Abilities/Settings panels and
 // their icons), also used broadly as muted/secondary text color. Deliberately
 // distinct from the wild-encounter panel's own blue-grey (0x444466).

@@ -123,6 +123,7 @@ import type { CorridorRow, WorldScale } from '../world/generators/shared';
 import { keepsWayOpen } from '../world/wilds';
 import { fontPx, fontScale, fitProseToBudget, layThenDraw, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W } from '../ui/text';
 import { fingerHeight, forFinger, NOTE_PX } from '../ui/touch';
+import { KeyLight } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -978,6 +979,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private mirrorRotation = 0;
   playerMaterial!: Material;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  // The arrow keys that were down while a panel was open, each with the moment it went
+  // down. There the arrows move the light over the panel (ui/keyLight.ts), so a key
+  // walks again only once it has been let go and pressed anew.
+  private readonly restingKeys = new Map<Phaser.Input.Keyboard.Key, number>();
   // The on-screen walking arrows (scenes/overworld/touchControls.ts), built
   // only when the Settings station's Touch Controls row resolves to on --
   // null on a keyboard machine, where nothing should sit over the world.
@@ -1295,8 +1300,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.hubOnArrival = false;
     // Phaser reuses the same Scene instance across scene.start()/restart()
     // calls -- only init()/create() rerun, class field initializers don't --
-    // so a dialogue left open when the player switches away (Enter to
-    // return to the Lab, a debug warp, Bloch's teleport -- all skip straight
+    // so a dialogue left open when the player switches away (a debug warp,
+    // Bloch's teleport -- all skip straight
     // to scene.start without closing whatever's open first) would otherwise
     // leave dialogueActive stuck true forever on this instance, freezing
     // movement (update()'s dialogueActive guard) on every future visit. Any
@@ -1497,9 +1502,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The labels that stand on screen whenever no panel is open; the prompts
     // and the far-edge line below come and go with where the player is
     // standing, and already stand down for a panel in update(). The Lab hint
-    // is one of them at a keyboard, where Enter leaves for the Lab from
-    // inside any panel. On a touchscreen the hint is that Enter key, so there
-    // it stays tappable above a panel wherever the panel leaves it room.
+    // is one of them at a keyboard, where Enter leaves for the Lab only while
+    // no panel is open. On a touchscreen the hint is the way out of a panel
+    // too, so there it stays tappable above one wherever that leaves it room.
     if (!touchOn) hudLabels.push(labHint);
     // With the golem of a portal beaten, a way straight back out of its land.
     if (this.place && !this.place.golem) {
@@ -1586,8 +1591,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // has just come up in the place of the last one, and would cross the pass
     // or leave for the Lab unasked.
     armPressGrace(SCENE_GRACE_MS);
+    new KeyLight(this);
     onKeyPress(this, 'ENTER', () => {
-      if (!inPressGrace()) this.returnToHub();
+      if (!this.dialogueActive && !inPressGrace()) this.returnToHub();
     });
     onKeyPress(this, 'SPACE', () => {
       if (!inPressGrace()) this.confirmAction();
@@ -1951,7 +1957,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // fresh map instead (HubScene.canResumeWorld() checks this same `mapState`
   // key to decide whether its door/Enter-key promise a resume at all).
   // Leaves through closeDialogue() first, the same way advanceToWorld/
-  // returnToPreviousWorld do: Enter fires with a guardian panel open, and a
+  // returnToPreviousWorld do: a touchscreen's Lab line works over an open panel, and a
   // panel's move-effect preview chain (art/moveEffectPreview.ts) is keyed on
   // this scene instance, which Phaser reuses across scene.start -- so a chain
   // left registered here would be seen as already running the next time the
@@ -2084,6 +2090,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.
+    if (this.dialogueActive) this.restArrows();
     if (!this.moving && !this.dialogueActive && !this.leaving) {
       const held = this.heldDirection();
       if (this.portalRests > 0) this.portalRests = held ? PORTAL_RESTS_MS : this.portalRests - Math.min(50, this.game.loop.delta);
@@ -2154,11 +2161,18 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // both against a wall slides along it.
   private heldDirection(): { dx: number; dy: number } | null {
     const touch = this.touchPad?.held() ?? { dx: 0, dy: 0 };
-    const sideways = this.cursors.left.isDown || touch.dx < 0 ? -1 : this.cursors.right.isDown || touch.dx > 0 ? 1 : 0;
+    const { left, right, up, down } = this.cursors;
+    const walks = (key: Phaser.Input.Keyboard.Key) => key.isDown && this.restingKeys.get(key) !== key.timeDown;
+    const sideways = walks(left) || touch.dx < 0 ? -1 : walks(right) || touch.dx > 0 ? 1 : 0;
     if (sideways !== 0 && this.canStep(sideways, 0)) return { dx: sideways, dy: 0 };
-    if (this.cursors.up.isDown || touch.dy < 0) return { dx: 0, dy: -1 };
-    if (this.cursors.down.isDown || touch.dy > 0) return { dx: 0, dy: 1 };
+    if (walks(up) || touch.dy < 0) return { dx: 0, dy: -1 };
+    if (walks(down) || touch.dy > 0) return { dx: 0, dy: 1 };
     return null;
+  }
+
+  private restArrows() {
+    const { left, right, up, down } = this.cursors;
+    for (const key of [left, right, up, down]) if (key.isDown) this.restingKeys.set(key, key.timeDown);
   }
 
   // Whether the mirage of an ultraquantum world still holds the road.

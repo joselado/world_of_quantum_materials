@@ -19,6 +19,7 @@ import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { isHandheldDevice } from '../../data/settings';
 import { inPressGrace } from '../../ui/pressGrace';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
+import { keepsKeyLight, passedByKeys } from '../../ui/keyLight';
 import { makePrimary } from '../../ui/plates';
 import { addPanelFrame } from '../../ui/waveFrame';
 
@@ -358,6 +359,7 @@ export function renderListColumn<T>(params: RenderListColumnParams<T>): RenderLi
     signFor,
   } = params;
 
+  keepsKeyLight(container);
   // `slack` is what the row is higher than its label asks for, half of it on each side.
   const { rowH, slack } = listRowHeight(scene);
   // What the escape button beneath the rows actually occupies: one button row
@@ -521,6 +523,7 @@ export function renderTreeHeading(
       if (open || inPressGrace()) return;
       onOpen();
     });
+  if (open) passedByKeys(row);
   container.add(row);
   return y + row.height + (isHandheldDevice() ? 0 : 2);
 }

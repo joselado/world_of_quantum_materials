@@ -515,6 +515,11 @@ export class UltraquantumBattle {
     return moveIds.filter((id) => throwsQuantum(registry, id));
   }
 
+  // What of the meter the light of the keys reaches, after the attacks.
+  wheel(): Phaser.GameObjects.Arc[] {
+    return this.held ? [] : (this.chip?.plates() ?? []);
+  }
+
   canPay(moveId: string): boolean {
     return this.held || this.level + HAIR >= meterCost(this.registry, moveId);
   }

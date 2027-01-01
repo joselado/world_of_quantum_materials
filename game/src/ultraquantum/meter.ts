@@ -123,6 +123,11 @@ export class MeterChip {
       .setScale(height / (bottom - top));
   }
 
+  // The two that are pressed, while they are there.
+  plates(): Phaser.GameObjects.Arc[] {
+    return [this.ask, this.hub].filter((plate) => plate.visible);
+  }
+
   // Goes to another place, all of it together.
   moveTo(to: { x: number; y: number }) {
     const parts = this.parts as Phaser.GameObjects.Image[];

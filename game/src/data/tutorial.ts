@@ -101,7 +101,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
     title: 'Walking the Path',
     unlock: { kind: 'tip' },
     body:
-      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Press Enter any time, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays.",
+      "Use the arrow keys to move. Up/Down step forward and back, Left/Right step sideways. The road stands a step above the land beside it, and you cannot leave it. Watch where it goes, since it winds and divides, and holding one direction will not take you across. Press Enter on the road, or click the Lab line in the bottom right corner, to return to the Lab, where Qumatex, your moves and stats, the story so far, the tutorial and the settings all live as stations (abilities join them once you have one), and every guardian you have met stands in the room to be clicked. The Settings station is also where the music is set to Classic, Modern or Mute, and how loud everything plays. In a question, in a fight and with a guardian, the arrows move a light over what you can choose, and Space or Enter takes it.",
   },
   encounter: {
     title: 'Wild Encounters',
@@ -201,7 +201,7 @@ export const TUTORIAL_TIPS: Record<TutorialTipId, TutorialPage> = {
 export const TUTORIAL_TIP_BRIEF: Partial<Record<TutorialTipId, string>> = {
   lab: 'It began with small and cold things. Now a Decoherence is spreading through the quantum worlds. Stabilize them, starting through the door. Your progress autosaves.',
   controls:
-    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab.',
+    'Arrow keys walk, Up/Down forward and back, Left/Right sideways. Only the road can be walked, and it stands a step above the land beside it. Press Enter, or click the Lab line, to return to the Lab. With a question, an attack or a guardian, the arrows move a light and Space takes what is lit.',
   encounter: 'A wild material\'s quiz boosts you if right, weakens you if wrong. "Let me pass" skips the fight.',
   battle:
     'Higher Momentum swings first, sometimes more than once. Pick a move per swing. A defender that cannot host its quasiparticle takes double damage.',

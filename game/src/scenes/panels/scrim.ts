@@ -58,8 +58,8 @@ export function keepWorldLit(panel: Phaser.GameObjects.Container) {
 }
 
 // Marks `panel` as a question that is already paid for. Nothing leads away from it but
-// an answer: the key to the Lab does nothing there, and a touchscreen's label for it is
-// off, so one press beside the answers does not lose the price.
+// an answer: a touchscreen's line that leads to the Lab is off, so one press beside the
+// answers does not lose the price.
 export function keepUntilAnswered(panel: Phaser.GameObjects.Container) {
   panel.setData(WAITS_FOR_ANSWER, true);
 }

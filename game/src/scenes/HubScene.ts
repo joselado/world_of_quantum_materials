@@ -22,6 +22,7 @@ import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
 import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
+import { KeyLight } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
@@ -183,6 +184,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // (scenes/panels/scrim.ts's PanelChrome), so a panel cannot open or close
   // without them.
   private openPanel?: Phaser.GameObjects.Container;
+  // Whether what was opened last is one of the room's stations, which are worked with the
+  // pointer alone, and not a guardian.
+  private atStation = false;
   private panelChrome?: PanelChrome;
   get dialogueContainer(): Phaser.GameObjects.Container | undefined {
     return this.openPanel;
@@ -403,6 +407,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // The same way out as the door: back to exactly the world and the tile the
     // player left, or a first trip where there is nothing to resume. So
     // opening and closing the Lab with Enter leaves the player where they were.
+    new KeyLight(this, { skips: () => this.atStation });
     onKeyPress(this, 'ENTER', () => {
       if (!this.dialogueContainer && !inPressGrace()) this.enterWorld();
     });
@@ -410,6 +415,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
 
     // The stations stand where a world's own way into the Lab was pressed.
     armPressGrace(SCENE_GRACE_MS);
+    this.atStation = !!data?.settings;
     if (data?.settings) showSettingsPanel(this);
     else this.maybeShowLabTip();
   }
@@ -539,6 +545,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     btn.setX(Math.round(x - btn.width / 2));
     btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
       if (this.dialogueContainer || inPressGrace()) return;
+      this.atStation = true;
       station.onClick();
       // The panel's own way out can stand where this button does.
       armPressGrace();
@@ -662,6 +669,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         // Same guard every station click uses.
         if (this.dialogueContainer || inPressGrace()) return;
         this.hideGuardianTooltip();
+        this.atStation = false;
         const open = () => {
           playGuardianChime();
           guardian.open?.(this);

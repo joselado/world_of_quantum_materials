@@ -17,6 +17,7 @@ import { addPainting, paintLandmarkAhead } from '../scenes/overworld/farLand';
 import { sliceOf } from '../art/steps';
 import { paintSky } from '../art/skyPainting';
 import { changeScene } from '../ui/sceneChange';
+import { KeyLight } from '../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { fontScale } from '../ui/text';
 import { MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN } from '../ui/theme';
@@ -86,6 +87,7 @@ export class Ending extends Phaser.Scene {
     music.play(ENDING_SCORE);
     ensureFxTextures(this);
     addLastArena(this);
+    new KeyLight(this);
     installFullscreenKey(this);
     const { registry } = this.game;
     this.together = this.add.image(CENTRE.x, CENTRE.y, FX_TEX.glow).setDisplaySize(620, 330).setTint(LAST_COLOR).setBlendMode(ADD).setAlpha(0.7);

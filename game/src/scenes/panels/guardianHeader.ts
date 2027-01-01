@@ -5,6 +5,7 @@ import { fontScale } from '../../ui/text';
 import { fingerHeight } from '../../ui/touch';
 import { guardianFigure } from '../../art/guardians/figure';
 import { edition } from '../../data/edition';
+import { keepsKeyLight } from '../../ui/keyLight';
 import { showBalanceOver } from './scrim';
 
 // The block every guardian panel opens with: that guardian's own avatar,
@@ -88,6 +89,7 @@ export function renderGuardianHeader(
   if (opts.trades !== false) {
     showBalanceOver(container);
   }
+  keepsKeyLight(container);
   // With the edition a guardian can have more than one page. Their buttons stand
   // at the foot of the band, and the quote is fitted into the room above them.
   const pages = (opts.trades !== false && edition()?.guardianPages(scene, container, opts.avatar)) || [];

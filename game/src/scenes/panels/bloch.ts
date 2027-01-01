@@ -9,6 +9,7 @@ import { makeBlochAvatar } from '../../art/bloch';
 import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
 import { CANVAS_W, CANVAS_H } from '../../art/perspective';
+import { besideTheRows } from '../../ui/keyLight';
 import { fontScale, fontPx, measureOnly } from '../../ui/text';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
@@ -210,7 +211,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
           destroyPanel(scene);
           showBlochHub(scene);
         });
-      container.add(forFinger(tab));
+      container.add(besideTheRows(forFinger(tab)));
       tabX += tab.width + 4;
       tabBottom = Math.max(tabBottom, columnsTop + tab.height);
     }

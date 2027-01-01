@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CANVAS_W } from '../art/perspective';
 import type { StoryVersion } from '../data/storyLog';
 import { LIST_DETAIL_PANEL_W, listDetailColumns } from '../scenes/panels/listDetail';
+import { besideTheRows } from '../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { forFinger, notePx } from '../ui/touch';
 import { ON_BUTTON, ON_CHOSEN, PLATE_BUTTON, PLATE_CHOSEN } from '../ui/theme';
@@ -49,7 +50,7 @@ export function addEdgeTabs(scene: Phaser.Scene, container: Phaser.GameObjects.C
   for (const tab of made) {
     forFinger(tab.setY(y));
     tab.setFixedSize(TAB_W, tab.height);
-    container.add(tab);
+    container.add(besideTheRows(tab));
     y += tab.height + GAP;
   }
 }
@@ -85,7 +86,7 @@ export function addPageButtons(scene: Phaser.Scene, container: Phaser.GameObject
     while (button.width > width && px > LEAST_PX) button.setFontSize(--px);
     forFinger(button);
     button.setFixedSize(width, button.height);
-    container.add(button.setY(bottom - button.height));
+    container.add(besideTheRows(button).setY(bottom - button.height));
     return button;
   });
 }

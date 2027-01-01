@@ -28,6 +28,7 @@ import type { UltimateStage } from '../art/attackUltimates';
 import { addPassiveHalos } from '../art/passiveHalos';
 import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
+import { KeyLight, mayGiveNothing } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
 import { armPressGrace, inPressGrace, SCENE_GRACE_MS } from '../ui/pressGrace';
 import { installFullscreenKey } from '../ui/fullscreen';
@@ -390,6 +391,8 @@ const MENU_ARROW_HIT_PAD = 12;
 // The buttons and arrows while turnLock is held and a press on them does
 // nothing (update).
 const MENU_LOCKED_ALPHA = 0.45;
+// On a row of the menu, the id of its attack. The light of the keys goes over these.
+const ATTACK_ROW = 'attackRow';
 // How fast the menu and the readouts make room for an attack and come back.
 const CLEAR_VIEW_MS = 180;
 // The one tag the move buttons carry that needs explaining, kept deliberately
@@ -931,6 +934,13 @@ export class BattleScene extends Phaser.Scene {
     // Left/Right cycle which page is showing (drawMoveMenu's own comment) --
     // mirrors the on-screen ◀/▶ arrows for a keyboard-only player, same
     // "no-op if there's nothing to switch to" guard as those.
+    new KeyLight(this, {
+      menu: () => {
+        if (this.turnLock || !this.moveMenu?.visible) return null;
+        return [...(this.moveMenu.list as Phaser.GameObjects.Text[]).filter((o) => o.getData(ATTACK_ROW)), ...(this.uq?.wheel() ?? [])];
+      },
+      rowOf: (target) => target.getData(ATTACK_ROW) as string | undefined,
+    });
     onKeyPress(this, 'LEFT', () => this.switchMovePage(-1));
     onKeyPress(this, 'RIGHT', () => this.switchMovePage(1));
     installFullscreenKey(this);
@@ -1485,7 +1495,8 @@ export class BattleScene extends Phaser.Scene {
           this.playerAttack(moveId, 1, ultraquantum);
         }
       });
-    btn.setFixedSize(MOVE_ROW_W, btn.height);
+    btn.setFixedSize(MOVE_ROW_W, btn.height).setData(ATTACK_ROW, rowId);
+    if (ultraquantum) mayGiveNothing(btn, () => !this.uq?.canPay(moveId));
     // Part of the button to the eye, so they dim with it (update).
     [icon, power].forEach((part) => part.setData('dims', true));
     container.add([btn, icon, power]);
