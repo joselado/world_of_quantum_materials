@@ -91,11 +91,11 @@ export const LAST_AGAIN: Meeting = {
 export const MEETING_TOLD = 'meeting';
 // The same talk in the notebook, on pages as long as the others. A page ends where she has
 // answered, after that many of her lines, and the last reply is left out, since it only
-// begins the fight.
+// begins the fight. `label` is its name in the narrow list.
 export const TALK_PAGES = [
-  { title: 'The Voice from Near', to: 2 },
-  { title: 'The Ten and the Lab', to: 4 },
-  { title: 'With Eyes Closed', to: 6 },
+  { title: 'The Voice from Near', label: 'The Voice', to: 2 },
+  { title: 'The Ten and the Lab', label: 'The Lab', to: 4 },
+  { title: 'With Eyes Closed', label: 'Closed Eyes', to: 6 },
 ];
 export const SECOND_STAGE: Chapter = {
   id: 'stage2',

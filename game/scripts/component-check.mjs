@@ -5209,7 +5209,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
     await settle(4);
     const problems = [];
-    for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [1, 2]) {
+    // The smallest text of a phone is the middle one, since a smaller one is not for its screen.
+    const smallest = (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? 1.5 : 1;
+    for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [smallest, 2]) {
       const where = `${superposition ? 'Superposition' : 'Story'} Mode, ${lang} ${length} at ${scale}`;
       await page.evaluate(async ({ lang, superposition, length, scale }) => {
         await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
@@ -5229,10 +5231,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
       for (let n = 1; ; n++) {
         await settle(2);
         problems.push(...(await game.panelOverflow(page)).map((o) => `${where}, page ${n}: ${o}`), ...(await phoneFaultsIf(`${where}, page ${n}`)));
-        const now = await page.evaluate(() => {
+        const now = await page.evaluate(async () => {
+          const { tr } = await import('/src/i18n/index.ts');
           const texts = window.__game.scene.getScene('Hub').dialogueContainer.list.filter((o) => typeof o.text === 'string');
           const [title, button, body] = [texts[0], texts.find((o) => o.input), texts.find((o) => !o.input && o !== texts[0])];
-          return { text: body.text, px: parseFloat(body.style.fontSize), title: parseFloat(title.style.fontSize), last: button.text };
+          return { text: tr(body.text), px: parseFloat(body.style.fontSize), title: parseFloat(title.style.fontSize), last: button.text };
         });
         read += `${now.text} `;
         if (now.px < (now.title * 12) / 16 - 1) problems.push(`${where}, page ${n}: the text is set down to ${now.px} px`);
