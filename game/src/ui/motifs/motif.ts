@@ -3,22 +3,31 @@ import { CANVAS_H, CANVAS_W } from '../../config/screen';
 import { addCanvasTexture } from '../../art/paintedTexture';
 import { allOf } from '../../art/steps';
 import type { Steps } from '../../art/steps';
+import { PLAYER_POS } from '../../scenes/battle/hud';
 import { LATTICES } from './tiling';
 import type { Lattice } from './tiling';
 
-// What lies between the road and a fight: a pattern that closes over the frame while the camera
-// goes down (scenes/battle/dive.ts), is there while the arena is built, and opens over it.
+// What lies between the road and a fight: a pattern that closes over the screen that the player has just
+// answered, is there while the arena is built, and opens over the fight.
 //
 // A motif is one quad over the whole canvas and a small program of the graphics card, which
 // gets only how far it is. What is dear in its picture is painted once, while the panel before
 // the fight is read. So a frame of it costs the processor nothing, and nothing is made in it.
 
-// The fight as far as a motif shows it: the colour of the opponent, that of the crystal of the player, and
-// the world.
+export interface Point {
+  x: number;
+  y: number;
+}
+// The fight as far as a motif shows it: the colour of the opponent, that of the crystal of the player, the
+// world, and where the two are, the opponent on the screen that is left (`foeFrom`) and in the fight (`foeTo`),
+// and the crystal of the player on that screen (`ownFrom`).
 export interface Fight {
   color: number;
   own: number;
   world: number;
+  foeFrom: Point;
+  foeTo: Point;
+  ownFrom: Point;
 }
 export interface Motif {
   closeMs: number;
@@ -35,30 +44,29 @@ export interface Motif {
   net?: (lattice: Lattice) => number[];
   // The light of a crystal (`uOwn`, `uFoe`), where it is not its colour.
   light?: (color: number) => number;
-  // Only for the fight with a golem. `wayMs` is how long the camera goes down, and `holdMs` how long
-  // the pattern stays closed over the fight while it builds up (`uHold`, 0 to 1).
-  wayMs?: number;
+  // How long the pattern stays closed over the fight (`uHold`, 0 to 1). In this time the middle of it goes from where
+  // the opponent was on the screen that is left to where it stands in the fight (`uFoeAt`), and that
+  // of the crystal of the player too (`uOwnAt`).
   holdMs?: number;
   // What lays the pattern in each frame, where that is not one quad over the whole frame.
-  plates?: (lattice: Lattice) => (at: MotifPipeline) => void;
+  // `middle` is where the opponent is.
+  plates?: (lattice: Lattice, middle: Point) => (at: MotifPipeline) => void;
+  // More numbers for the program that follow from the lattice, by their names.
+  more?: (lattice: Lattice) => Record<string, number[]>;
 }
 
 const motifs = new Map<string, Motif>();
 export const registerMotif = (name: string, motif: Motif) => motifs.set(name, motif);
 
-// The candidates for a golem are seen with `?boss=b2`, and `?boss=c2` in the edition.
-const second = (new URLSearchParams(window.location.search).get('boss') ?? '').endsWith('2');
 // The name of the motif of a fight. Null under the Canvas renderer, which has no such program.
 export interface MotifKind {
   quantum: boolean;
   golem: boolean;
 }
 export function motifOf({ game }: Phaser.Scene, { quantum, golem }: MotifKind): string | null {
-  const name = `${quantum ? 'ultra-' : ''}${golem ? (second ? 'golem2' : 'golem1') : 'usual'}`;
+  const name = `${quantum ? 'ultra-' : ''}${golem ? 'golem' : 'usual'}`;
   return game.renderer.type === Phaser.WEBGL && motifs.has(name) ? name : null;
 }
-export const wayOf = (name: string, usual: number): number => motifs.get(name)!.wayMs ?? usual;
-
 const keyOf = (name: string) => `motif-${name}`;
 // What the picture of a motif was last painted for.
 const paintedFor = new Map<string, Lattice>();
@@ -110,6 +118,8 @@ uniform vec3 uLight;
 uniform vec3 uOwn;
 uniform vec3 uFoe;
 uniform vec4 uNet;
+uniform vec2 uFoeAt;
+uniform vec2 uOwnAt;
 varying vec2 outAt;
 varying vec2 outTexCoord;
 varying float outKind;
@@ -124,6 +134,8 @@ export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipelin
   hold = 0;
   colors: Record<string, number[]> = {};
   net = [0, 0, 0, 0];
+  foe: [Point, Point] = [PLAYER_POS, PLAYER_POS];
+  own: Point = PLAYER_POS;
   plates?: () => void;
   private texture!: Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
   onBind() {
@@ -131,6 +143,10 @@ export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipelin
     this.set1f('uOpen', this.opens);
     this.set1f('uHold', this.hold);
     for (const name in this.colors) this.set3f(name, this.colors[name][0], this.colors[name][1], this.colors[name][2]);
+    const go = this.opens ? this.hold * this.hold * (3 - 2 * this.hold) : 0;
+    const [from, to] = this.foe;
+    this.set2f('uFoeAt', from.x + (to.x - from.x) * go, from.y + (to.y - from.y) * go);
+    this.set2f('uOwnAt', this.own.x + (PLAYER_POS.x - this.own.x) * go, this.own.y + (PLAYER_POS.y - this.own.y) * go);
     this.set4f('uNet', this.net[0], this.net[1], this.net[2], this.net[3]);
   }
   batchSprite(quad: Phaser.GameObjects.Image) {
@@ -202,24 +218,26 @@ const LONGEST_MS = 50;
 function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, fight: Fight) {
   allOf(motifSteps(scene, name));
   const pipeline = pipelineOf(scene, name);
-  const { plates, net, tones, light = (color: number) => color } = motifs.get(name)!;
+  const { plates, net, more, tones, light = (color: number) => color } = motifs.get(name)!;
   const [a, b, lit] = tones(fight.world).map(partsOf);
-  pipeline.colors = { uA: a, uB: b, uLight: lit, uOwn: partsOf(light(fight.own)), uFoe: partsOf(light(fight.color)) };
+  pipeline.colors = { uA: a, uB: b, uLight: lit, uOwn: partsOf(light(fight.own)), uFoe: partsOf(light(fight.color)), ...more?.(coming) };
+  pipeline.foe = [fight.foeFrom, fight.foeTo];
+  pipeline.own = fight.ownFrom;
   pipeline.opens = opens ? 1 : 0;
   pipeline.run = pipeline.hold = 0;
-  const layPieces = plates?.(coming);
+  const layPieces = plates?.(coming, opens ? fight.foeTo : fight.foeFrom);
   pipeline.plates = layPieces && (() => layPieces(pipeline));
   if (net) pipeline.net = net(coming);
   const quad = scene.add.image(0, 0, keyOf(name)).setOrigin(0).setScrollFactor(0).setDepth(depth).setPipeline(pipeline);
   return { pipeline, quad };
 }
 
-// Closes it over the last part of a way of `wayMs`, and calls `then` at its end.
-export function closeMotif(scene: Phaser.Scene, name: string, wayMs: number, depth: number, fight: Fight, then: () => void) {
+// Closes it, and calls `then` once it covers the frame.
+export function closeMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight, then: () => void) {
   const { pipeline } = lay(scene, name, false, depth, fight);
   const { closeMs } = motifs.get(name)!;
   const at = { run: 0 };
-  scene.tweens.add({ targets: at, run: 1, duration: closeMs, delay: Math.max(0, wayMs - closeMs), onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
+  scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
 }
 
 export function openMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight) {

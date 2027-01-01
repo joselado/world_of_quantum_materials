@@ -3,17 +3,18 @@ import { seededRandom } from '../../art/colors';
 import type { Steps } from '../../art/steps';
 import { BOSS_OPPONENT_POS } from '../../scenes/battle/hud';
 import { registerMotif } from './motif';
-import type { MotifPipeline } from './motif';
+import type { MotifPipeline, Point } from './motif';
 import { dye, stoneAt, STONES, worldTones } from './normal';
 import { cellsOf, tilingOf } from './tiling';
 import type { Lattice } from './tiling';
 
-// The candidates for the golem at the end of a normal world. As the crystals of a golem come together, so does
-// one lattice here, out of pieces that fly in from around the frame in its dark aura and fit together
+// The motif for the golem at the end of a normal world. As the crystals of a golem come together, so does
+// one lattice here, out of large facets that fly in from around the frame in its dark aura and fit together
 // without a seam. Its light comes up between them while the fight is built, and then they break open from where it stands.
+// They are cut along the rows of the lattice, so each crack is straight and all of them have three directions.
 
-// The middle of the golem in the fight.
-const AT = { x: BOSS_OPPONENT_POS.x, y: BOSS_OPPONENT_POS.y };
+// The middle of the lattice, where a golem stands in the fight.
+const AT = BOSS_OPPONENT_POS;
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // --- The picture: one cell of the lattice, cut as in the motif of the normal worlds --------
@@ -45,13 +46,12 @@ function* paintCell(lattice: Lattice): Steps<HTMLCanvasElement> {
   return canvas;
 }
 
-// --- The pieces ----------------------------------------------------------------------------
+// --- The facets ----------------------------------------------------------------------------
 
-// A triangle around the middle (`x`, `y`) of its piece, `far` from the golem in the direction
-// (`dx`, `dy`), which turns about the axis (`ax`, `ay`) as it flies.
-interface Piece {
+// A triangle around the middle (`x`, `y`) of its facet, which turns about the axis (`ax`, `ay`) as it flies, and
+// how far it is from the middle of the motif and in which direction.
+interface Facet {
   at: number[];
-  share: Float32Array;
   x: number;
   y: number;
   far: number;
@@ -63,141 +63,128 @@ interface Piece {
   late: number;
   kind: number;
 }
-// What the program reads in `outKind`: how far in pixels a share of one is from its side, and the mix of
-// the two colours of the world, 0 to 1.
-const kindOf = (high: number, mix: number) => Math.round(high) + 0.1 + 0.8 * mix;
-// How a piece at a place flies.
-function flightAt(x: number, y: number, random: () => number) {
-  const far = Math.hypot(x - AT.x, y - AT.y);
-  const axis = 2 * Math.PI * random();
-  return { x, y, far, dx: (x - AT.x) / (far + 1), dy: (y - AT.y) / (far + 1), ax: Math.cos(axis), ay: Math.sin(axis), spin: 1.4 + 1.5 * random(), late: random() };
-}
-
-// B1: large facets around the golem, each with its part of the lattice. The rings of their corners, from the golem out to behind the edge of the frame.
-const RINGS = [
-  { count: 1, far: 0 },
-  { count: 6, far: 118 },
-  { count: 8, far: 262 },
-  { count: 10, far: 450 },
-  { count: 12, far: 700 },
-  { count: 12, far: 1080 },
-];
-const FACET = new Float32Array([1, 0, 0, 1, 0, 0]);
-function facets(): Piece[] {
-  const random = seededRandom(11);
-  const rings = RINGS.map(({ count, far }, k) =>
-    Array.from({ length: count }, (_, i) => {
-      const turn = (2 * Math.PI * (i + 0.5 * (k % 2) + 0.42 * (random() - 0.5))) / count;
-      const r = far * (0.86 + 0.28 * random());
-      return { turn, x: AT.x + r * Math.cos(turn), y: AT.y + r * Math.sin(turn) };
-    })
-  );
-  type Corner = (typeof rings)[0][0];
-  const out: Piece[] = [];
-  const add = (a: Corner, b: Corner, c: Corner) => {
-    const [x, y] = [(a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3];
-    const side = Math.max(Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(b.x - c.x, b.y - c.y), Math.hypot(c.x - a.x, c.y - a.y));
-    const high = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / side;
-    out.push({ at: [a.x - x, a.y - y, b.x - x, b.y - y, c.x - x, c.y - y], share: FACET, ...flightAt(x, y, random), kind: kindOf(high, 0.12 * random()) });
+// How long the sides of a facet are, about, and how near the middle of the motif they are half as long.
+const SIDE = 250;
+const FINE = 300;
+// The size of the lattice against the one of the usual motif.
+const SIZE = 0.8;
+const SHARE = new Float32Array([1, 0, 0, 1, 0, 0]);
+type Side = [number, number];
+// The three directions of the cuts: two sides of the cell, so many cells long that a facet has its size, and the shorter
+// diagonal between them.
+function cutsOf(lattice: Lattice): { a: Side; b: Side; c: Side } {
+  const net = tilingOf(lattice, SIZE);
+  const long = ([x, y]: Side): Side => {
+    // Even, so that half of it ends on a row of the lattice too.
+    const n = 2 * Math.max(1, Math.round(SIDE / 2 / Math.hypot(x, y)));
+    return [n * x, n * y];
   };
-  for (let k = 1; k < rings.length; k++) {
-    const [inner, outer] = [rings[k - 1], rings[k]];
-    if (inner.length === 1) {
-      outer.forEach((b, i) => add(inner[0], b, outer[(i + 1) % outer.length]));
-      continue;
+  const a = long(net.a);
+  let b = long(net.b);
+  // With an angle under 90 degrees between the two, the diagonal from end to end is the shorter one.
+  if (a[0] * b[0] + a[1] * b[1] < 0) b = [-b[0], -b[1]];
+  return { a, b, c: [b[0] - a[0], b[1] - a[1]] };
+}
+// What the program reads in `outKind`: its whole part has 1 for half a facet and 2 for one that stands the other way round, and
+// the rest is the mix of the two colours of the world.
+const kindOf = (half: boolean, turned: boolean, mix: number) => 1 + (half ? 1 : 0) + (turned ? 2 : 0) + 0.1 + 0.8 * mix;
+// Around the middle `to`, where the golem is.
+function facetsOf(lattice: Lattice, to: Point): Facet[] {
+  const random = seededRandom(11);
+  const { a, b, c } = cutsOf(lattice);
+  const sides = [a, b, c].map(([x, y]) => [x / Math.hypot(x, y), y / Math.hypot(x, y)]);
+  const out: Facet[] = [];
+  const reach = SIDE;
+  // From the corner (`x`, `y`) along `k` times the two sides, `k` below 0 for one that stands the other way round.
+  const add = (x: number, y: number, k: number) => {
+    const [px, py, qx, qy] = [x + k * a[0], y + k * a[1], x + k * b[0], y + k * b[1]];
+    const [mx, my] = [(x + px + qx) / 3, (y + py + qy) / 3];
+    if (mx < -reach || mx > CANVAS_W + reach || my < -reach || my > CANVAS_H + reach) return;
+    const far = Math.hypot(mx - to.x, my - to.y);
+    if (Math.abs(k) === 1 && (Math.hypot(mx - AT.x, my - AT.y) < FINE || random() < 0.3)) {
+      const h = k / 2;
+      add(x, y, h);
+      add(x + h * a[0], y + h * a[1], h);
+      add(x + h * b[0], y + h * b[1], h);
+      add(x + h * (a[0] + b[0]), y + h * (a[1] + b[1]), -h);
+      return;
     }
-    // Around both rings at once, always on from the one that is behind.
-    const turnOf = (ring: Corner[], i: number) => ring[i % ring.length].turn + 2 * Math.PI * Math.floor(i / ring.length);
-    for (let i = 0, o = 0; i < inner.length || o < outer.length; ) {
-      const [a, b] = [inner[i % inner.length], outer[o % outer.length]];
-      if (o >= outer.length || (i < inner.length && turnOf(inner, i + 1) < turnOf(outer, o + 1))) add(a, b, inner[++i % inner.length]);
-      else add(a, b, outer[++o % outer.length]);
+    const [ax, ay] = sides[Math.floor(3 * random())];
+    out.push({ at: [x - mx, y - my, px - mx, py - my, qx - mx, qy - my], x: mx, y: my, far, dx: (mx - to.x) / (far + 1), dy: (my - to.y) / (far + 1), ax, ay, spin: (random() < 0.5 ? -1 : 1) * (1.3 + random()), late: random(), kind: kindOf(Math.abs(k) < 1, k < 0, 0.12 * random()) });
+  };
+  for (let n = -12; n <= 12; n++)
+    for (let m = -12; m <= 12; m++) {
+      const [x, y] = [AT.x + n * a[0] + m * b[0], AT.y + n * a[1] + m * b[1]];
+      add(x, y, 1);
+      add(x + a[0] + b[0], y + a[1] + b[1], -1);
     }
-  }
   // The ones by the golem come last, so they are always the nearest.
   return out.sort((p, q) => q.far - p.far);
 }
-
-// B2: the stones of the lattice themselves, much larger than in the usual motif.
-const LARGE = 1.55;
-const INSIDE = new Float32Array([1 / 3, 1 / 3, 0, 0.5, 0, 0.5]);
-const REACH = 150;
-function stones(lattice: Lattice): Piece[] {
-  const random = seededRandom(31);
-  const { a, b, tiles } = tilingOf(lattice, LARGE);
-  const out: Piece[] = [];
-  const many = 14;
-  for (let n = -many; n <= many; n++)
-    for (let m = -many; m <= many; m++)
-      for (const corners of tiles) {
-        const points = corners.map(([x, y]) => [AT.x + x + n * a[0] + m * b[0], AT.y + y + n * a[1] + m * b[1]]);
-        const [x, y] = [0, 1].map((c) => points.reduce((sum, p) => sum + p[c], 0) / points.length);
-        if (x < -REACH || x > CANVAS_W + REACH || y < -REACH || y > CANVAS_H + REACH) continue;
-        const flight = flightAt(x, y, random);
-        // Near one of the two colours, since half of each is grey.
-        const mix = random() < 0.5 ? 0.16 * random() : 1 - 0.16 * random();
-        points.forEach(([px, py], i) => {
-          const [qx, qy] = points[(i + 1) % points.length];
-          const at = [0, 0, px - x, py - y, qx - x, qy - y];
-          const high = Math.abs(at[2] * at[5] - at[3] * at[4]) / Math.hypot(qx - px, qy - py);
-          out.push({ ...flight, at, share: INSIDE, kind: kindOf(3 * high, mix) });
-        });
-      }
-  return out.sort((p, q) => q.far - p.far);
+// For the program: how high a facet is over each of its sides, and how much each side faces the light.
+// The corners are in the order of `SHARE`, and the side across from the first one is the diagonal.
+function facesOf(lattice: Lattice) {
+  const { a, b, c } = cutsOf(lattice);
+  const area = Math.abs(a[0] * b[1] - a[1] * b[0]);
+  const wide = [c, b, a].map(([x, y]) => Math.hypot(x, y));
+  // From the corner across to the side, along its normal.
+  const face = ([x, y]: Side, [tx, ty]: Side) => {
+    const [nx, ny] = [-y / Math.hypot(x, y), x / Math.hypot(x, y)];
+    return -(nx * 0.6 + ny * 0.8) * Math.sign(nx * tx + ny * ty);
+  };
+  return { uHigh: wide.map((w) => area / w), uFace: [face(c, a), face(b, [-a[0], -a[1]]), face(a, [-b[0], -b[1]])] };
 }
 
 // --- Their way -----------------------------------------------------------------------------
 
 const DEEP = 700;
-// Where the light comes from, and how light a piece is that lies flat.
+// Where the light comes from, and how light a facet is that lies flat.
 const SUN = { x: -0.5, y: -0.58 };
 const FLAT = 0.74;
 const corners = new Float32Array(6);
-// Where a piece is: its way out from the golem and toward the eye, its turn, and how much lighter it is.
+// Where a facet is: its way out from the golem and toward the eye, its turn, and how much lighter it is.
 const pose = { out: 0, z: 0, turn: 0, seen: 1, flare: 0 };
 
-function layPieces(piecesOf: (lattice: Lattice) => Piece[], size: number) {
-  return (lattice: Lattice) => {
-    const pieces = piecesOf(lattice);
-    // Where each corner is in the cells of the lattice, which goes on from piece to piece.
-    const net = cellsOf(tilingOf(lattice, size));
-    const from = pieces.map(({ at, x, y }) => {
-      const out = new Float32Array(6);
+// `to` is where the golem is, on the screen that is left while they come, and in the fight while they go.
+function layFacets(lattice: Lattice, to: Point) {
+  const facets = facetsOf(lattice, to);
+  // Where each corner is in the cells of the lattice, which goes on from facet to facet.
+  const net = cellsOf(tilingOf(lattice, SIZE));
+  const from = facets.map(({ at, x, y }) => {
+    const out = new Float32Array(6);
+    for (let k = 0; k < 6; k += 2) {
+      const [px, py] = [x + at[k] - AT.x, y + at[k + 1] - AT.y];
+      out[k] = px * net[0] + py * net[1];
+      out[k + 1] = px * net[2] + py * net[3];
+    }
+    return out;
+  });
+  return (pipeline: MotifPipeline) => {
+    const { run, opens, hold } = pipeline;
+    pipeline.ground();
+    for (let i = 0; i < facets.length; i++) {
+      const t = facets[i];
+      if (opens ? !breakOpen(t, run, hold) : !flyIn(t, run)) continue;
+      const { out, z, turn, seen, flare } = pose;
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      const { ax, ay } = t;
+      const [ox, oy] = [t.x + t.dx * out - to.x, t.y + t.dy * out - to.y];
+      // The three corners turned about the axis, and seen from the eye over the golem.
       for (let k = 0; k < 6; k += 2) {
-        const [px, py] = [x + at[k] - AT.x, y + at[k + 1] - AT.y];
-        out[k] = px * net[0] + py * net[1];
-        out[k + 1] = px * net[2] + py * net[3];
+        const [x, y] = [t.at[k], t.at[k + 1]];
+        const along = (ax * x + ay * y) * (1 - c);
+        const near = DEEP / Math.max(120, DEEP - z - (ax * y - ay * x) * s);
+        corners[k] = to.x + (ox + x * c + ax * along) * near;
+        corners[k + 1] = to.y + (oy + y * c + ay * along) * near;
       }
-      return out;
-    });
-    return (pipeline: MotifPipeline) => {
-      const { run, opens, hold } = pipeline;
-      pipeline.ground();
-      for (let i = 0; i < pieces.length; i++) {
-        const t = pieces[i];
-        pose.seen = 1;
-        if (opens ? !breakOpen(t, run, hold) : !flyIn(t, run)) continue;
-        const { out, z, turn, seen, flare } = pose;
-        const [c, s] = [Math.cos(turn), Math.sin(turn)];
-        const { ax, ay } = t;
-        const [ox, oy] = [t.x + t.dx * out - AT.x, t.y + t.dy * out - AT.y];
-        // The three corners turned about the axis, and seen from the eye over the golem.
-        for (let k = 0; k < 6; k += 2) {
-          const [x, y] = [t.at[k], t.at[k + 1]];
-          const along = (ax * x + ay * y) * (1 - c);
-          const near = DEEP / Math.max(120, DEEP - z - (ax * y - ay * x) * s);
-          corners[k] = AT.x + (ox + x * c + ax * along) * near;
-          corners[k + 1] = AT.y + (oy + y * c + ay * along) * near;
-        }
-        const light = clamp01(FLAT * Math.abs(c) + 0.9 * Math.abs(ay * s * SUN.x - ax * s * SUN.y) + flare);
-        pipeline.piece(corners, from[i], t.share, t.kind, 0.85 * light, seen);
-      }
-    };
+      const light = clamp01(FLAT * Math.abs(c) + 0.9 * Math.abs(ay * s * SUN.x - ax * s * SUN.y) + flare);
+      pipeline.piece(corners, from[i], SHARE, t.kind, 0.85 * light, seen);
+    }
   };
 }
 
 // From behind the edge of the frame, turning, into its place, where it flares.
-function flyIn(t: Piece, run: number): boolean {
+function flyIn(t: Facet, run: number): boolean {
   const way = Math.min(1, t.far / 700);
   const go = clamp01((run - 0.5 * (1 - way) - 0.06 * t.late) / 0.44);
   if (!go) return false;
@@ -210,7 +197,7 @@ function flyIn(t: Piece, run: number): boolean {
   return true;
 }
 // What is by the golem lifts first, in its light, and goes first.
-function breakOpen(t: Piece, run: number, hold: number): boolean {
+function breakOpen(t: Facet, run: number, hold: number): boolean {
   const way = Math.min(1, t.far / 700);
   const lit = clamp01((1.5 * hold - 1.2 * way) / 0.3);
   const go = clamp01((run - 0.3 * way - 0.06 * t.late) / 0.64);
@@ -218,7 +205,7 @@ function breakOpen(t: Piece, run: number, hold: number): boolean {
   const gone = go * go * (1.5 - 0.5 * go);
   pose.z = 40 * lit * (1 - 0.7 * way) + 560 * gone;
   pose.out = 15 * lit * (1 - 0.6 * way) + 640 * gone;
-  pose.turn = (0.07 * lit * (1 - way) + 1.3 * gone) * t.spin * (t.late > 0.5 ? 1 : -1);
+  pose.turn = (0.07 * lit * (1 - way) + 1.3 * gone) * t.spin;
   pose.seen = clamp01((1 - go) * 4);
   pose.flare = 0.14 * lit * (1 - 0.7 * way);
   return true;
@@ -226,10 +213,12 @@ function breakOpen(t: Piece, run: number, hold: number): boolean {
 
 // --- The program ---------------------------------------------------------------------------
 
-// `aura` is the dark field behind the pieces, which closes from the edge of the frame and is opaque when it
-// has, with the light of the golem in it. The pieces fit without a mark, and the light of the golem is in the cracks.
+// `aura` is the dark field behind the facets, which closes from the edge of the frame and is opaque when it
+// has, with the light of the golem in it. At rest the lattice goes on from facet to facet, and each facet is cut: along its
+// sides runs a bevel, light where it faces the light and dark on the other side.
 const look = `${STONES}
-const vec2 GOLEM = vec2(${AT.x}.0, ${AT.y}.0);
+uniform vec3 uHigh;
+uniform vec3 uFace;
 const vec3 VIOLET = vec3(0.64, 0.36, 1.0);
 float lightAt(float r) { return exp(-r / mix(90.0, 330.0, uHold)) * uHold * (1.0 - 0.6 * uRun * uOpen); }
 vec3 cell(vec2 p) { vec2 f = (fract(p) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0; return picture(f.x, f.y); }
@@ -241,32 +230,46 @@ vec4 aura(vec2 at, float r, vec3 glow) {
   float cover = mix(shut, stays, uOpen);
   float ring = exp(-abs(r - edge - 110.0) / 46.0) * uOpen * smoothstep(0.0, 0.12, uRun) * (1.0 - uRun);
   // Deeper in the dark lies one more layer of the same lattice, half as large.
-  vec2 p = 2.0 * (at - GOLEM);
+  vec2 p = 2.0 * (at - vec2(${AT.x}.0, ${AT.y}.0));
   vec3 deep = cell(vec2(dot(uNet.xy, p), dot(uNet.zw, p)));
   vec3 color = vec3(0.075, 0.03, 0.135) + uA * 0.34 * deep.r + uLight * 0.16 * deep.g + glow * (0.95 * lightAt(r) + 0.1 * exp(-r / 420.0));
   return vec4(min(color, 0.92) * cover + glow * 0.6 * ring, max(cover, 0.5 * ring));
 }
 vec4 look(vec2 at) {
-  float r = length(at - GOLEM);
+  float r = length(at - uFoeAt);
   vec3 glow = mix(VIOLET, uFoe * 0.6 + 0.4, 0.45);
   if (outKind < 0.0) return aura(at, r, glow);
-  float rim = min(outLight.r, min(outLight.g, 1.0 - outLight.r - outLight.g)) * floor(outKind);
+  float sort = floor(outKind) - 1.0;
+  float turned = step(1.5, sort);
+  float size = 1.0 - 0.5 * (sort - 2.0 * turned);
+  vec3 far = vec3(outLight.r, outLight.g, 1.0 - outLight.r - outLight.g) * uHigh * size;
+  float rim = min(far.x, min(far.y, far.z));
+  float face = (far.x <= rim ? uFace.x : far.y <= rim ? uFace.y : uFace.z) * (1.0 - 2.0 * turned);
   vec3 p = cell(outTexCoord);
   p.b = fract(outKind) * 1.25 - 0.125;
   float light = outLight.b / 0.85;
-  vec3 color = stones(p) * (0.28 + 0.95 * light);
-  // The light comes from the golem, and far from it the pieces are in the dark.
-  color *= 0.72 + 0.48 * exp(-r / 340.0);
   float l = lightAt(r);
-  // A piece shows its edge while it flies and where the light of the golem is behind it.
-  float loose = clamp(4.0 * abs(light - ${FLAT}), 0.0, 1.0);
-  float line = 1.0 - smoothstep(0.8, 3.4, rim);
-  color += uLight * (0.4 * loose * line) + glow * (l * (0.3 * p.g + 0.2) + line * l * 1.5);
+  // A facet shows its cut most while it flies and where the light of the golem is behind it.
+  float loose = clamp(4.0 * abs(light - ${FLAT}) + 1.6 * l, 0.0, 1.0);
+  float bevel = 1.0 - smoothstep(6.0, 7.5, rim);
+  float crest = 1.0 - smoothstep(0.0, 1.3, abs(rim - 7.2));
+  // Its table is a little lighter toward one corner, as a polished face is.
+  float polish = 0.14 * (outLight.r - 0.33) * (1.0 - 2.0 * turned);
+  vec3 color = stones(p) * (0.28 + 0.95 * light) * (1.0 + polish + bevel * face * mix(0.28, 0.6, loose));
+  // The light comes from the golem, and far from it the facets are in the dark.
+  color *= 0.72 + 0.48 * exp(-r / 340.0);
+  color += uLight * (crest * mix(0.06, 0.3, loose)) + glow * l * (0.28 * p.g + 0.16 + 0.75 * bevel);
   return vec4(min(color, 0.96), 1.0) * outLight.a;
 }`;
 
-const FACETS = 0.8;
-const motif = { wayMs: 760, closeMs: 660, holdMs: 380, openMs: 720, tones: worldTones, look, paint: paintCell };
-const cells = (size: number) => (lattice: Lattice) => cellsOf(tilingOf(lattice, size));
-registerMotif('golem1', { ...motif, net: cells(FACETS), plates: layPieces(facets, FACETS) });
-registerMotif('golem2', { ...motif, net: cells(LARGE), plates: layPieces(stones, LARGE) });
+registerMotif('golem', {
+  closeMs: 660,
+  holdMs: 380,
+  openMs: 720,
+  tones: worldTones,
+  look,
+  paint: paintCell,
+  net: (lattice) => cellsOf(tilingOf(lattice, SIZE)),
+  plates: layFacets,
+  more: facesOf,
+});

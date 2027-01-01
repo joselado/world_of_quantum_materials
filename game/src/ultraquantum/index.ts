@@ -12,7 +12,7 @@ export { addFormRings } from './crystalRing';
 export { UltraquantumBattle, stateIsPermanent } from './battle';
 export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';
-export { mirageStand } from './guardianFight';
+export { MIRAGE_AT } from './guardianFight';
 export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, doorOpensRoad, endingRead, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen, staysOnFirstRoad } from './road';
 export { quantumMap } from './mapLook';
 export { paintTitleHalf, paintTitleSky } from './titlePicture';

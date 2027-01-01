@@ -1115,8 +1115,8 @@ world's land near a pass. The road is widened into a clearing that holds the two
 so both always stand on walkable ground. A fight that did not start on a map gets a place in
 the middle of one of the world's own. The map one walks on is a small model of the land,
 and a fight shows the spot at its real scale: the near land is larger than on the road, most
-on Nano and least on Macro (`scenes/battle/arenaZoom.ts`), and a fight begins with the camera
-of the road going down into that spot. The arena is still a backdrop: it is drawn once and
+on Nano and least on Macro (`scenes/battle/arenaZoom.ts`). A fight breaks in with a lattice that closes over
+the panel that was answered and opens over the arena (STYLE.md, "Changing the screen"). The arena is still a backdrop: it is drawn once and
 baked, and the air keeps the contrast with the crystals. STYLE.md's "Battle backdrop" section
 has the visual rules.
 

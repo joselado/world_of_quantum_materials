@@ -2067,76 +2067,12 @@ const FAULTS = [
     seenBy: '^battle: the land at its real scale',
   },
   {
-    name: 'the camera goes down beside the place of the fight',
-    because: /the camera ends at/,
-    file: 'src/scenes/battle/dive.ts',
-    find: '    camX: now.camX + (end',
-    put: '    camX: now.camX + t + (end',
-    seenBy: '^battle: from the road',
-  },
-  {
-    name: 'the opponent stays where it was met',
-    because: /the wild ends at/,
-    file: 'src/scenes/battle/dive.ts',
-    find: '  const lane = mix(from.x, to.camX + at.lane, t) - pose.camX;',
-    put: '  const lane = from.x - pose.camX;',
-    seenBy: '^battle: from the road',
-  },
-  {
     name: 'the wild that was met hides behind the crystal',
     because: /the wild hides behind/,
     file: 'src/scenes/OverworldScene.ts',
     find: '      this.standAside(this.met);\n',
     put: '',
-    seenBy: '^battle: from the road',
-  },
-  {
-    name: 'the sky grows with the camera',
-    because: /the sky grows with the camera: overworld-sky/,
-    file: 'src/scenes/OverworldScene.ts',
-    find: '        for (const { o, own } of far) holdBack(',
-    put: '        for (const { o, own } of []) holdBack(',
-    seenBy: '^battle: from the road',
-  },
-  {
-    name: 'the clouds grow with the camera',
-    because: /the clouds are not a part of the sky/,
-    file: 'src/scenes/overworld/sky.ts',
-    find: 'look?.cloudLight))).setName(SKY);',
-    put: 'look?.cloudLight)));',
-    seenBy: '^edition: from the road into the fight with a mirage',
-  },
-  {
-    name: 'what stands on the map is there until the cut',
-    because: /another wild is still there/,
-    file: 'src/scenes/OverworldScene.ts',
-    find: '        container.setAlpha(container.alpha * Math.max(0, 1 - GONE_BY * share));\n',
-    put: '',
-    seenBy: '^battle: from the road',
-  },
-  {
-    name: 'a mirage appears only at the cut',
-    because: /on the road: the mirage ends at/,
-    file: 'src/scenes/OverworldScene.ts',
-    find: '    if (index === -1) return null;',
-    put: "    if (index === -1 || kind === 'mirage') return null;",
-    seenBy: '^edition: from the road into the fight with a mirage',
-  },
-  {
-    name: 'a golem behind the camera comes from the corner',
-    because: /a golem: the golem comes from/,
-    file: 'src/scenes/OverworldScene.ts',
-    find: '    if (!container.visible) return { clear: 0,',
-    put: '    if (foot < 0) return { clear: 0,',
-    seenBy: '^battle: from the road',
-  },
-  {
-    name: 'the picture of the road is never taken away',
-    because: /is kept/,
-    file: 'src/ui/framePicture.ts',
-    find: '() => scene.textures.exists(KEY) && scene.textures.remove(KEY)',
-    put: '() => {}',
-    seenBy: '^battle: from the road',
+    seenBy: '^battle: from the panel into',
   },
   {
     name: 'a scene that was left stays deaf to the keyboard',
@@ -3271,7 +3207,7 @@ const FAULTS = [
     file: 'src/ui/motifs/motif.ts',
     find: 'onComplete: () => ((pipeline.run = 1), then())',
     put: 'onComplete: () => ((pipeline.run = 0.7), then())',
-    seenBy: '^battle: the motif between',
+    seenBy: '^battle: from the panel into',
   },
   {
     name: 'the motif of the Ultraworlds has a gap in the fight',
@@ -3279,15 +3215,47 @@ const FAULTS = [
     file: 'src/ultraquantum/motifs.ts',
     find: '  float front = 860.0 * out1 *',
     put: '  float front = 560.0 * out1 *',
-    seenBy: '^edition: the motif between',
+    seenBy: '^edition: from the panel into',
   },
   {
     name: 'the motif comes where little motion is asked for',
     because: /although little motion is asked for/,
-    file: 'src/scenes/OverworldScene.ts',
-    find: '    if (stillness()) return changeScene(this, scene, data);',
+    file: 'src/ui/sceneChange.ts',
+    find: "  if (stillness()) cover = 'fade';",
     put: '',
-    seenBy: '^battle: the motif between',
+    seenBy: '^battle: from the panel into',
+  },
+  {
+    name: 'the panel closes before the motif covers it',
+    because: /the panel goes before it is covered/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: "    changeScene(this, 'Battle', data, 'facets', {",
+    put: "    this.closeDialogue();\n    changeScene(this, 'Battle', data, 'facets', {",
+    seenBy: '^battle: from the panel into',
+  },
+  {
+    name: 'the motif of a mirage opens where a wild stands',
+    because: /a mirage: it opens around/,
+    file: 'src/ui/motifs/ahead.ts',
+    find: "guardian === 'road' || guardian === 'lab' ? edition()?.MIRAGE_AT : null",
+    put: 'null',
+    seenBy: '^edition: from the panel into',
+  },
+  {
+    name: 'the motif does not know where the picture of the golem is',
+    because: /a golem: (no panel with a picture|it closes around)/,
+    file: 'src/ui/motifs/ahead.ts',
+    find: '      return { x, y };',
+    put: '      return { x: x + 60, y };',
+    seenBy: '^battle: from the panel into',
+  },
+  {
+    name: 'the camera stays down after a fight',
+    because: /the camera does not come back over the player/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'onComplete: () => !this.leaving && set(0) });',
+    put: 'onComplete: () => !this.leaving && set(0.2) });',
+    seenBy: '^battle: from the panel into',
   },
   {
     name: 'the same lattice comes twice in a row',
@@ -3295,7 +3263,7 @@ const FAULTS = [
     file: 'src/ui/motifs/motif.ts',
     find: 'LATTICES.filter((lattice) => lattice !== last)',
     put: 'LATTICES.filter(() => true)',
-    seenBy: '^battle: the motif between',
+    seenBy: '^battle: from the panel into',
   },
   {
     name: 'the lattice of a motif takes a number from the dice of the game',
@@ -3303,7 +3271,7 @@ const FAULTS = [
     file: 'src/ui/motifs/motif.ts',
     find: 'others[crypto.getRandomValues(new Uint32Array(1))[0] % others.length]',
     put: 'others[Math.floor(Math.random() * others.length)]',
-    seenBy: '^battle: the motif between',
+    seenBy: '^battle: from the panel into',
   },
   {
     name: 'lint: the original game loads the motif of the edition',
@@ -3608,6 +3576,11 @@ const FAULTS = [
     put: 'width: () => 1',
   },
 ];
+
+if (process.argv.includes('--help')) {
+  console.log('npm run check-the-checks -- [--only PATTERN] [--at-once N]\n  --only save   faults whose name matches\n  --at-once 2   how many run at a time, each with a browser of its own (4)');
+  process.exit(0);
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const i = process.argv.indexOf('--only');
