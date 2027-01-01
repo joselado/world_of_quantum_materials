@@ -741,7 +741,7 @@ export class TitleScene extends Phaser.Scene {
     const modes = [
       { label: 'Story Mode', caption: 'Trace the Decoherence.', chosen: !superposition, load: () => this.loadIntoRegistry(false) },
       { label: 'Superposition Mode', caption: 'Every world is open.', chosen: superposition && !ultraposition, load: () => this.loadIntoRegistry(true) },
-      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'Every Ultraworld is open too.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
+      ...(edition() ? [{ label: 'Ultraposition Mode', caption: 'The Ultraworlds too.', chosen: ultraposition, load: () => this.loadIntoRegistry(true, true) }] : []),
     ];
 
     const buttons = modes.map(({ label, chosen, load }) => {
