@@ -12,7 +12,7 @@ import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../art/qumatuomiMap';
 import { hashSeed, seededRandom } from '../art/colors';
 import { makeHalo } from '../art/tokens';
-import { DISPLAY_FONT_FAMILY, LOGO_FONT_FAMILY } from '../ui/gameFont';
+import { LOGO_FONT_FAMILY } from '../ui/gameFont';
 import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
 import { makeStripPipeline } from '../art/strip';
@@ -25,7 +25,6 @@ import { fullscreenCorner, installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
 import { paintLabGuardiansAhead } from './HubScene';
-import type { Border, TitleLook } from '../ultraquantum/titleLooks';
 
 type ShowcaseEntry = { name: string; size: number; dx: number; dy: number; duration: number; delay: number };
 
@@ -55,19 +54,15 @@ const TITLE_SKY_MID = 0x20255a;
 const TITLE_SKY_LOW = 0x4b3a86;
 const TITLE_GLOW = 0x8fe6ff;
 const TITLE_SHADE = 0x080c28;
-// The same under the sky of the edition.
-const TITLE_SHADE_EDITION = 0x1a1468;
 const TITLE_WORDS = '#dfe7ff';
 // They stand on the map, whatever its colour is there.
 const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
 // On the picture of the edition they have a dark edge as well.
-const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()?.titleLook()?.wordsEdge ?? edition()?.titleLook()?.name?.edge ?? '#1a1260', strokeThickness: 4 } : {}) });
+const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()!.TITLE_LOOK.wordsEdge, strokeThickness: 4 } : {}) });
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
 const TITLE_LOGO_MAX_W = CANVAS_W - 40;
-// The line under it that names the edition.
-const TITLE_EDITION_PX = 23;
 
 // A "character-select roster" branding image: fourteen compounds of the game as
 // they are met in it, chosen so that no two look alike: all ten habits a
@@ -264,7 +259,7 @@ export class TitleScene extends Phaser.Scene {
   update(time: number) {
     if (!this.starsG) return;
     this.starsG.clear();
-    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: edition()?.titleLook()?.ramp[0][1] ?? TITLE_SKY, now: time, drown: 0.35 });
+    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: edition()?.TITLE_LOOK.night ?? TITLE_SKY, now: time, drown: 0.35 });
   }
 
   // The sky and the map never change while this screen is up, and the map
@@ -280,7 +275,7 @@ export class TitleScene extends Phaser.Scene {
     this.backdropExtended = !!edition();
     const { layers, places } = this.paintBackdrop();
     const image = bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
-    const sparks = this.addWorldSparks(places);
+    const sparks = this.addWorldSparks(places.filter((place) => !edition()?.besideTitleLine(place)));
     // The hidden layers go with it: it is painted from them after a lost context.
     this.backdrop = [image, ...sparks, ...layers];
     // Behind the content that stands there already.
@@ -323,7 +318,7 @@ export class TitleScene extends Phaser.Scene {
     const half = edition()?.paintTitleHalf(this, place);
     if (half) {
       veil.setAlpha(TITLE_MAP_VEIL_ALPHA / 2);
-      const [tint, alpha] = edition()?.titleLook()?.shade ?? [TITLE_SHADE_EDITION, 0.62];
+      const [tint, alpha] = edition()!.TITLE_LOOK.shade;
       shade.setTint(tint).setAlpha(alpha);
     }
     if (uqSky) {
@@ -459,7 +454,7 @@ export class TitleScene extends Phaser.Scene {
     this.root = root;
 
     // In the picture of the edition they hang higher, over the country and not before it.
-    const top = edition()?.titleLook()?.crystalsTop;
+    const top = edition()?.TITLE_LOOK.crystalsTop;
     const showcase = top === undefined ? root : this.add.container(0, 0);
     if (showcase !== root) root.add(showcase);
     let y = this.drawShowcaseCrystals(showcase, 8, top === undefined ? 1 : SHOWCASE_BESIDE_BUTTON());
@@ -469,7 +464,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: LOGO_FONT_FAMILY,
         fontSize: `${TITLE_LOGO_PX}px`,
         color: '#ffffff',
-        stroke: edition()?.titleLook()?.name?.edge ?? '#0a0d26',
+        stroke: '#0a0d26',
         strokeThickness: 9,
       })
       .setOrigin(0.5, 0);
@@ -478,21 +473,16 @@ export class TitleScene extends Phaser.Scene {
     // Lit from above like every plate, with the horizon of the light through
     // the middle of the letters.
     const shine = title.context.createLinearGradient(0, title.height * 0.2, 0, title.height * 0.84);
-    const look = edition()?.titleLook();
-    (look?.name?.ink ?? [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']]).forEach(([at, c]) =>
+    [[0, '#ffffff'], [0.3, '#ffffff'], [0.49, '#bdf1ff'], [0.5, '#5fc6e8'], [0.8, '#a9ecff'], [1, '#e8fbff']].forEach(([at, c]) =>
       shine.addColorStop(at as number, c as string)
     );
     title.setFill(shine);
     root.add(title);
     y = title.y + title.height + 8;
-    if (look) {
-      y = this.addEditionLine(root, y, look);
-    } else if (edition()) {
-      const name = this.add
-        .text(CANVAS_W / 2, y - 10, 'Ultraquantum edition', { fontFamily: DISPLAY_FONT_FAMILY, fontSize: `${TITLE_EDITION_PX}px`, color: '#e6dcff', stroke: '#1b1450', strokeThickness: 6 })
-        .setOrigin(0.5, 0);
-      root.add(name);
-      y = name.y + name.height + 6;
+    const named = edition()?.paintTitleLine(this, y - 8);
+    if (named) {
+      root.addAt(named.line, root.getIndex(title));
+      y += named.height - 2;
     }
 
     const superposition = !!registry.get('superpositionMode');
@@ -542,6 +532,11 @@ export class TitleScene extends Phaser.Scene {
     // buttons leave no room for the line it is left out.
     if (!isHandheldDevice() || !existingSave) y = this.addBeginHint(root, y + 12, label);
 
+    // The words that stand on no plate lie on the map itself.
+    const words = root.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text && o !== title && !o.style.backgroundColor);
+    const shade = edition()?.paintWordsShade(this, words.map((o) => o.getBounds()));
+    if (shade) root.addAt(shade, 0);
+
     // Centered in the space left between what the constellation claims at the
     // top and the bottom of the canvas; the map it is allowed to overlap. Clamped so a tall
     // stack -- an existing save's erase line at the Large text preset -- runs
@@ -550,65 +545,6 @@ export class TitleScene extends Phaser.Scene {
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
     // At one height, wherever the texts below leave the stack.
     if (top !== undefined) showcase.y = top - 8 - root.y;
-  }
-
-  // The line that names the edition, in the look of a candidate (ultraquantum/titleLooks.ts).
-  // Its glow needs room around the letters, which is no part of the layout.
-  private addEditionLine(root: Phaser.GameObjects.Container, y: number, { line }: TitleLook): number {
-    const room = line.borders ? 32 : 18;
-    const text = line.capitals ? capitals('Ultraquantum edition') : 'Ultraquantum edition';
-    if (line.borders) {
-      // Each border is the same text once more with a wider stroke, and the letters
-      // themselves come last, so that no stroke runs over its neighbour.
-      let bottom = 0;
-      for (const { width, ink, alpha = 1, blur = 0 } of [...line.borders, { width: 0, ink: line.ink }] as Border[]) {
-        const layer = this.add
-          .text(CANVAS_W / 2, y - 4 - line.up - room - width / 2, text, {
-            fontFamily: edition()!.LINE_FONTS[line.font],
-            fontSize: `${line.px}px`,
-            color: '#ffffff',
-            strokeThickness: width,
-            letterSpacing: line.spacing,
-            padding: { x: room, y: room },
-          })
-          .setOrigin(0.5, 0)
-          .setAlpha(alpha);
-        let paint: string | CanvasGradient = ink as string;
-        if (typeof ink !== 'string') {
-          paint = layer.context.createLinearGradient(width / 2, 0, layer.width - 2 * room - width / 2, 0);
-          for (const [at, c] of ink) paint.addColorStop(at, c);
-        }
-        if (blur) layer.setShadow(0, 0, typeof ink === 'string' ? ink : ink[ink.length >> 1][1], blur * layer.style.resolution, true, false);
-        if (width) layer.setStroke(paint as string, width);
-        layer.setFill(paint);
-        // The ground lies under the name, which is the last thing there so far.
-        if (ink === line.borders[0].ink) root.addAt(layer, root.list.length - 1);
-        else root.add(layer);
-        bottom = layer.y + layer.height - room;
-      }
-      return bottom + 6;
-    }
-    const name = this.add
-      .text(CANVAS_W / 2, y - 4 - line.up - room, text, {
-        fontFamily: edition()!.LINE_FONTS[line.font],
-        fontSize: `${line.px}px`,
-        color: '#ffffff',
-        stroke: line.edge,
-        strokeThickness: 6,
-        letterSpacing: line.spacing,
-        padding: { x: room, y: room },
-      })
-      .setOrigin(0.5, 0);
-    // A blur is counted in drawn pixels and not in the ones of the game.
-    name.setShadow(0, 0, line.glow, 9 * name.style.resolution, true, false);
-    // The letters are drawn from inside the room around them.
-    const ink = line.along
-      ? name.context.createLinearGradient(0, 0, name.width - 2 * room, 0)
-      : name.context.createLinearGradient(0, line.px * 0.25, 0, line.px);
-    line.ink.forEach(([at, c]) => ink.addColorStop(at, c));
-    name.setFill(ink);
-    root.add(name);
-    return name.y + name.height - room + 6;
   }
 
   // "New Game (erase save)" is destructive and irreversible (localStorage,

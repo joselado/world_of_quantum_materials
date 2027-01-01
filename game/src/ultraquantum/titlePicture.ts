@@ -1,14 +1,16 @@
-import type Phaser from 'phaser';
-import { hashSeed, seededRandom } from '../art/colors';
+import Phaser from 'phaser';
+import { blend, hashSeed, seededRandom } from '../art/colors';
 import { QUMATUOMI_NATIVE_H, QUMATUOMI_NATIVE_W, paintQumatuomiSlab, qumatuomiOutline } from '../art/qumatuomiMap';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
+import { displayScale } from '../art/displayScale';
+import { tr } from '../i18n';
 import { addPainting } from '../scenes/overworld/farLand';
 import { quantumMap } from './mapLook';
-import { paintAurora, paintQuantumSky, veil, type SkyTones } from './quantumSky';
-import { titleLook, type Curtain } from './titleLooks';
+import { DISPLAY_FONT_FAMILY } from '../ui/gameFont';
+import { paintQuantumSky, type SkyTones } from './quantumSky';
 
-// The title picture of the edition, in the light of the ultraquantum state at dusk: an
-// aurora over the sky, and the country in two parts. Above it is the one of the ultraquantum
+// The title picture of the edition, a clear night under an aurora in the colours of the
+// five large crystals, and the country in two parts. Above it is the one of the ultraquantum
 // road, and below the same country in the original game. The interface between them
 // is rough on every scale, as a noisy one is, with small grains of each world in the other
 // and a thin line of light along it. It bends along the middle of the country, so that
@@ -22,7 +24,7 @@ interface Place {
 }
 
 const SKY: SkyTones = {
-  ramp: [[0, 0x0b0e3c], [0.3, 0x191f6c], [0.6, 0x302f94], [0.82, 0x473ea4], [1, 0x5f4fae]],
+  ramp: [[0, 0x06031a], [0.35, 0x0e0830], [0.62, 0x170d44], [0.85, 0x1e1152], [1, 0x28175e]],
   veils: [],
   glowing: true,
   ring: 0xcfd8ff,
@@ -30,8 +32,37 @@ const SKY: SkyTones = {
   sun: 1,
   stars: 200,
 };
-// Heights in parts of the canvas. The largest hangs behind the crystals and the name.
-const AURORA = [veil(0.4, 0.42, 0xb878f0, 0.3, 4.4), veil(0.5, 0.52, 0x5fa8f0, 0.32, 2.6), veil(0.58, 0.6, 0x55e0c0, 0.44, 0.7)];
+// What the title screen takes from this picture for what it draws itself: the colour behind
+// the star network, the shade under the buttons, the dark edge of the small words, and where
+// the crystals hang, over the country and not before it.
+export const TITLE_LOOK = { night: SKY.ramp[0][1], shade: [0x0c0628, 0.6], wordsEdge: '#0a0524', crystalsTop: 34 } as const;
+
+// One curtain of the aurora. Its foot runs through `foot`, points in parts of the canvas,
+// and it is `tall` heights of the canvas.
+interface Curtain {
+  foot: Pt[];
+  tall: number;
+  light: number;
+  seed: number;
+  // The place whose colours it has at a place across the canvas, if it is another one.
+  colors?: (x: number) => number;
+}
+// One great curtain that comes over the sky from the left and goes down on the right beside
+// the country, and two weaker ones behind it. The low one is so weak that its orange would be
+// a brown, so it begins in rose.
+const CURTAINS: Curtain[] = [
+  { foot: [[-0.1, 0.26], [0.1, 0.3], [0.3, 0.2], [0.5, 0.17], [0.7, 0.2], [0.9, 0.16], [1.1, 0.24]], tall: 0.26, light: 0.34, seed: 2.6 },
+  { foot: [[-0.1, 0.62], [0.06, 0.53], [0.2, 0.39], [0.36, 0.35], [0.5, 0.385], [0.64, 0.33], [0.78, 0.35], [0.9, 0.5], [1.1, 0.68]], tall: 0.5, light: 1.1, seed: 4.4 },
+  { foot: [[-0.1, 0.84], [0.05, 0.77], [0.16, 0.64], [0.28, 0.5], [0.5, 0.44], [0.76, 0.5], [0.88, 0.68], [1.1, 0.84]], tall: 0.3, light: 0.34, seed: 0.7, colors: (x) => Math.max(0.235, x) },
+];
+// The light that the aurora spreads over the sky around it.
+const BLOOM = 0.5;
+// The flames of the five large crystals (whirl.ts), one after the other across the sky.
+// Between two of them the light goes over other pure colours and never over a grey.
+const FLAMES: [at: number, color: number][] = [
+  [0, 0xff6414], [0.17, 0xff7c14], [0.235, 0xff3c84], [0.285, 0xa85cff], [0.34, 0x12c8f0], [0.42, 0x4a78ff], [0.5, 0x9a56ff],
+  [0.56, 0x4a8cff], [0.605, 0x1cdcb4], [0.66, 0x6cf52a], [0.71, 0x1cdcb4], [0.75, 0x5a7cff], [0.79, 0xb852ff], [0.83, 0xff48be], [1, 0xff3ca8],
+];
 // How far the line looks to both sides for the middle, in pixels of the native map.
 const SMOOTH = 7;
 // How far the grains go from the line, and how many there are along the canvas.
@@ -74,6 +105,25 @@ function interfaceLine({ x: cx, y: cy, scale }: Place, rand: () => number): { x:
   return line;
 }
 
+// The colour of the aurora at a place across the sky.
+function flameAt(x: number): number {
+  const i = Math.max(1, FLAMES.findIndex(([at]) => at >= x));
+  const [[a, from], [b, to]] = [FLAMES[i - 1], FLAMES[i]];
+  const t = (x - a) / (b - a);
+  return blend(from, to, t * t * (3 - 2 * t));
+}
+// The colours along a ray from its foot to its top. High up every one goes over into violet,
+// over the orange into a magenta and over the lime into a blue green, so that none turns
+// brown or grey on the way.
+function rayAt(x: number): [at: number, color: number, light: number][] {
+  const color = flameAt(x);
+  const high = blend(blend(0xe0289c, 0x8a3cf0, Math.min(1, Math.max(0, (x - 0.16) / 0.12))), 0x00c8c8, Math.max(0, 1 - Math.abs(x - 0.66) / 0.1));
+  return [
+    [0, color, 0], [0.04, blend(color, 0xffffff, 0.3), 0.9], [0.1, blend(color, 0xffffff, 0.08), 1], [0.24, color, 0.76], [0.42, blend(color, high, 0.35), 0.48],
+    [0.62, blend(color, high, 0.75), 0.36], [0.82, high, 0.2], [1, high, 0],
+  ];
+}
+
 // A curtain of rays along its foot, laid in folds, so that it is brighter where it turns
 // back. Every ray is soft to both sides and they lean apart toward the edges, as the ones
 // of a real aurora do under the place where they meet.
@@ -85,11 +135,11 @@ const canvasOf = (width: number, height: number) => {
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   return [canvas, canvas.getContext('2d')!] as const;
 };
-function raysOf(curtain: Curtain): HTMLCanvasElement[] {
+function raysOf({ colors = (x) => x }: Curtain): HTMLCanvasElement[] {
   return Array.from({ length: SHARES + 1 }, (_, i) => {
     const [canvas, ctx] = canvasOf(RAY_W, RAY_H);
     const light = ctx.createLinearGradient(0, RAY_H, 0, 0);
-    for (const [at, color, a] of curtain.ray(i / SHARES)) light.addColorStop(at, css(color, a));
+    for (const [at, color, a] of rayAt(colors(i / SHARES))) light.addColorStop(at, css(color, a));
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, RAY_W, RAY_H);
     ctx.globalCompositeOperation = 'destination-in';
@@ -109,14 +159,13 @@ function footAt(points: Curtain['foot'], x: number): number {
 // The place of the ray `s` at its foot, and how fast the band runs on there: slowly where
 // it turns toward the eye, which is where it is bright.
 const FOLDS = [[24, 15, 0.026, 1], [7, 41, 0.009, 2.1]];
-function placeOf({ foot, seed, calm: still }: Curtain, s: number): [x: number, y: number, run: number] {
+function placeOf({ foot, seed }: Curtain, s: number): [x: number, y: number, run: number] {
   const u = s / CANVAS_W;
-  const calm = still ? 0.5 : 1;
   let [x, down, run] = [s, 0, 1];
   for (const [aside, often, deep, k] of FOLDS) {
-    x += calm * aside * Math.sin(often * u + k * seed);
-    down += calm * deep * Math.sin(often * u + k * seed + 1.4);
-    run += calm * aside * (often / CANVAS_W) * Math.cos(often * u + k * seed);
+    x += aside * Math.sin(often * u + k * seed);
+    down += deep * Math.sin(often * u + k * seed + 1.4);
+    run += aside * (often / CANVAS_W) * Math.cos(often * u + k * seed);
   }
   return [x, CANVAS_H * (footAt(foot, x / CANVAS_W) + down), run];
 }
@@ -139,30 +188,14 @@ function paintCurtain(ctx: CanvasRenderingContext2D, curtain: Curtain) {
     ctx.restore();
   }
 }
-// A white line of light along the foot, in the colour of the place, as the ribbons of the
-// ultraquantum state have one. It swells and thins like them.
-function paintCore(ctx: CanvasRenderingContext2D, curtain: Curtain) {
-  const { seed, core, ray } = curtain;
-  const points = Array.from({ length: (CANVAS_W + 120) / 3 }, (_, i) => placeOf(curtain, 3 * i - 60));
-  const wide = (i: number) => 0.15 + 0.85 * Math.sin((21 * i) / CANVAS_W + seed) ** 2;
-  for (const [width, a] of [[15, 0.16], [8, 0.26], [4, 0.5], [1.9, 1]]) {
-    const ink = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
-    for (let i = 0; i <= 16; i++) ink.addColorStop(i / 16, css(width < 2 ? 0xffffff : ray(i / 16)[3][1], a * core!));
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    points.forEach(([x, y], i) => ctx.lineTo(x, y - (width / 2) * wide(i)));
-    for (let i = points.length - 1; i >= 0; i--) ctx.lineTo(points[i][0], points[i][1] + (width / 2) * wide(i));
-    ctx.fill();
-  }
-}
 // The curtains with the light that they spread: the same picture once more, small and
 // drawn out large, which makes it soft.
 const SPREAD = 24;
-function paintCurtains(ctx: CanvasRenderingContext2D, curtains: Curtain[], bloom: number) {
+function paintCurtains(ctx: CanvasRenderingContext2D) {
   // Light as soft as this needs no finer canvas than the one of the game.
   const [sharp, on] = canvasOf(CANVAS_W, CANVAS_H);
   on.globalCompositeOperation = 'screen';
-  curtains.forEach((curtain) => paintCurtain(on, curtain));
+  CURTAINS.forEach((curtain) => paintCurtain(on, curtain));
   let soft = sharp;
   for (let by = 2; by <= SPREAD; by *= 2) {
     const [half, small] = canvasOf(Math.ceil(soft.width / 2), Math.ceil(soft.height / 2));
@@ -180,25 +213,21 @@ function paintCurtains(ctx: CanvasRenderingContext2D, curtains: Curtain[], bloom
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   ctx.imageSmoothingQuality = 'high';
-  ctx.globalAlpha = bloom;
+  ctx.globalAlpha = BLOOM;
   ctx.drawImage(soft, 0, 0, CANVAS_W, CANVAS_H);
   ctx.globalAlpha = 1;
   ctx.drawImage(sharp, 0, 0, CANVAS_W, CANVAS_H);
-  for (const curtain of curtains) if (curtain.core) paintCore(ctx, curtain);
   ctx.restore();
 }
 
 export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-sky', CANVAS_W, CANVAS_H, (ctx) => {
-    const look = titleLook();
-    paintQuantumSky(ctx, look ? { ...SKY, ramp: look.ramp } : SKY, { x0: 0, x1: CANVAS_W, top: 0, horizonY: CANVAS_H, sunless: true });
-    if (look) paintCurtains(ctx, look.curtains, look.bloom);
-    else paintAurora(ctx, AURORA, { x0: 0, x1: CANVAS_W, h: CANVAS_H, glowing: true });
+    paintQuantumSky(ctx, SKY, { x0: 0, x1: CANVAS_W, top: 0, horizonY: CANVAS_H, sunless: true });
+    paintCurtains(ctx);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const heart = ctx.createRadialGradient(x, y, 40, x, y, 470);
-    const [glow, strength] = look?.heart ?? ['206,222,255', 0.17];
-    for (const [at, a] of [[0, 1], [0.5, 0.47], [1, 0]]) heart.addColorStop(at, `rgba(${glow},${a * strength})`);
+    for (const [at, a] of [[0, 0.06], [0.5, 0.028], [1, 0]]) heart.addColorStop(at, `rgba(214,190,255,${a})`);
     ctx.fillStyle = heart;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.restore();
@@ -207,7 +236,6 @@ export const paintTitleSky = (scene: Phaser.Scene, { x, y }: Place): Phaser.Game
 export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameObjects.Image =>
   addPainting(scene, 'uq-title-half', CANVAS_W, CANVAS_H, (ctx) => {
     const { x, y, scale } = place;
-    const look = titleLook();
     const res = ctx.getTransform().a;
     const rand = seededRandom(hashSeed('title-interface'));
     const line = interfaceLine(place, rand);
@@ -238,10 +266,10 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
     ctx.save();
     ctx.clip(above, 'evenodd');
     ctx.translate(x, y);
-    paintQumatuomiSlab(ctx, scale, res, quantumMap(), look?.slab ?? { glow: '#d8ccff', side: ['#7a6cd8', '#352a8c'], edge: 'rgba(226,230,255,0.85)' });
+    paintQumatuomiSlab(ctx, scale, res, quantumMap(), { glow: '#cdb4ff', side: ['#6a58c8', '#2a1f78'], edge: 'rgba(240,232,255,0.95)' });
     // Dusk on this half, so that the name and the line are the brightest there.
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = look?.dusk ?? 'rgba(22,16,92,0.34)';
+    ctx.fillStyle = 'rgba(16,8,66,0.16)';
     ctx.fillRect(-CANVAS_W, -CANVAS_H, 2 * CANVAS_W, 2 * CANVAS_H);
     ctx.restore();
 
@@ -253,10 +281,83 @@ export const paintTitleHalf = (scene: Phaser.Scene, place: Place): Phaser.GameOb
     ctx.strokeStyle = 'rgba(226,238,255,0.55)';
     ctx.lineWidth = 0.5;
     ctx.stroke(grains);
-    const seam = look?.seam ?? ['rgba(150,170,255,0.10)', 'rgba(180,205,255,0.17)', 'rgba(210,230,255,0.34)', '#ffffff'];
-    for (const [i, ink] of seam.entries()) {
-      ctx.lineWidth = [20, 10, 4, 1.5][i];
+    for (const [width, ink] of [[20, 'rgba(214,190,255,0.12)'], [10, 'rgba(214,190,255,0.2)'], [4, 'rgba(214,190,255,0.38)'], [1.5, '#ffffff']] as const) {
+      ctx.lineWidth = width;
       ctx.strokeStyle = ink;
       ctx.stroke(teeth);
     }
   });
+
+// The line under the name: white letters, and the colours of the aurora in their border, in
+// one slow sweep. A thin dark edge parts it from the map, and the map is darker behind it.
+const LINE_PX = 32;
+const LINE_SPACING = 2;
+// The height of the face over and under the baseline, and what the glow needs around it.
+const LINE_UP = 30;
+const LINE_DOWN = 7;
+const LINE_ROOM = 32;
+const LINE_INK: [at: number, color: string][] = [[0, '#f0660a'], [0.25, '#e62a86'], [0.5, '#7c3cf2'], [0.75, '#0a86e0'], [1, '#129a4a']];
+// From the widest stroke to the letters themselves. A border without a colour has the sweep.
+const LINE_BORDERS: { width: number; ink?: string; light?: number; blur?: string; far?: number }[] = [
+  { width: 12, ink: '#0a0524', light: 0.8, blur: '#0a0524', far: 22 },
+  { width: 8, light: 0.9, blur: '#7c3cf2', far: 10 },
+  { width: 9.5, ink: '#0c0628' },
+  { width: 6.5 },
+  { width: 0, ink: '#ffffff' },
+];
+// One picture with its top at `y`, and the height of the line without its glow. Its name is
+// what it says.
+export function paintTitleLine(scene: Phaser.Scene, y: number): { line: Phaser.GameObjects.Image; height: number } {
+  const text = tr('Ultraquantum edition');
+  const font = `${LINE_PX}px ${DISPLAY_FONT_FAMILY}`;
+  const [, measure] = canvasOf(1, 1);
+  measure.font = font;
+  let wide = -LINE_SPACING;
+  const letters = Array.from(text, (letter) => {
+    const at = wide + LINE_SPACING;
+    wide = at + measure.measureText(letter).width;
+    return [letter, at] as const;
+  });
+  const [w, h] = [Math.ceil(wide) + 2 * LINE_ROOM, LINE_UP + LINE_DOWN + 2 * LINE_ROOM];
+  const k = scene.renderer.type === Phaser.WEBGL ? Math.max(2, Math.ceil(displayScale() - 1e-6)) : 1;
+  const line = addPainting(scene, 'uq-title-line', w, h, (ctx) => {
+    for (const { width, ink, light = 1, blur, far = 0 } of LINE_BORDERS) {
+      // On a canvas of its own, since the letters of one border lie over each other.
+      const [layer, on] = canvasOf(w * k, h * k);
+      on.scale(k, k);
+      on.translate((w - wide) / 2, LINE_ROOM + LINE_UP);
+      on.font = font;
+      on.lineJoin = 'round';
+      on.lineWidth = width;
+      const sweep = on.createLinearGradient(0, 0, wide, 0);
+      for (const [at, color] of LINE_INK) sweep.addColorStop(at, color);
+      on.strokeStyle = on.fillStyle = ink ?? sweep;
+      // A blur is counted in drawn pixels and not in the ones of the game.
+      if (blur) [on.shadowColor, on.shadowBlur] = [blur, far * k];
+      for (const [letter, at] of letters) width ? on.strokeText(letter, at, 0) : on.fillText(letter, at, 0);
+      ctx.globalAlpha = light;
+      ctx.drawImage(layer, 0, 0, w, h);
+    }
+  }, { k });
+  return { line: line.setPosition((CANVAS_W - w) / 2, y - LINE_ROOM).setName(text), height: LINE_UP + LINE_DOWN };
+}
+// A spark of the map here would flicker beside the line, which stands a little higher with a
+// run to continue and with larger words.
+export const besideTitleLine = ({ x, y }: { x: number; y: number }): boolean => Math.abs(x - CANVAS_W / 2) < 190 && y > 205 && y < 292;
+
+// The map is calmer behind the small words: one soft shade around all of them, painted as
+// small as something so soft can be.
+const SHADE = { ink: '#0a0524', strength: 0.5, around: 9, soft: 9, room: 32, k: 1 / 4 };
+export function paintWordsShade(scene: Phaser.Scene, words: Phaser.Geom.Rectangle[]): Phaser.GameObjects.Image {
+  const { ink, strength, around, soft, room, k } = SHADE;
+  const [left, top] = [Math.min(...words.map((b) => b.left)), Math.min(...words.map((b) => b.top))].map((n) => Math.floor(n) - room);
+  const size = (from: number, to: number) => Math.ceil((to + room - from) * k) / k;
+  const [w, h] = [size(left, Math.max(...words.map((b) => b.right))), size(top, Math.max(...words.map((b) => b.bottom)))];
+  return addPainting(scene, 'uq-title-words', w, h, (ctx) => {
+    // The shadow alone, of boxes that stand outside the picture. Its place and its blur are
+    // counted in drawn pixels.
+    const aside = 2 * CANVAS_W;
+    [ctx.shadowColor, ctx.shadowBlur, ctx.shadowOffsetX] = [ink, 2 * soft * k, aside * k];
+    for (const b of words) ctx.fillRect(b.x - left - around - aside, b.y - top - around, b.width + 2 * around, b.height + 2 * around);
+  }, { k }).setPosition(left, top).setAlpha(strength);
+}
