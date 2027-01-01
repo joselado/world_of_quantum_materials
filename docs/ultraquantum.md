@@ -3,14 +3,15 @@
 The Ultraquantum edition is a second game inside the first one. The ten worlds
 are there again in an ultraquantum version, under other skies and with stronger
 crystals. In a fight your own crystal can enter the ultraquantum state, where
-its life is several times larger and its attacks hit several times harder. This
-page says how to get there, how the state works and what everything costs.
+its life (its HP) is several times larger and its attacks hit several times
+harder. This page says how to get there, how the state works and what everything
+costs.
 
-The edition is made for the time after the original story. The numbers below
-assume a player who has walked the ten worlds in all three epochs of the
-original road, with good stats and with most of what the guardians teach. The
-[original pages](guardians.md) stay true in both versions, and what stands here
-comes on top of them.
+It is made for the time after the original story. The numbers below assume that
+you have walked the ten worlds in all three epochs of the original road, with
+good stats and with most of what the guardians teach. That is a long way, and
+you will be glad of every step. The [original pages](guardians.md) stay true in
+both versions, and what stands here comes on top of them.
 
 <table>
 <tr>
@@ -19,13 +20,28 @@ comes on top of them.
 </tr>
 </table>
 
+## What is new
+
+These words are added to the ones that you know from [How to
+play](playing.md#how-it-plays). Everything there stays as it is.
+
+| In the game | In you, as a quantum material | What it does |
+|---|---|---|
+| Ultraquantum state | For a while you feel every world that you have walked, and they feel you | Your life, meaning your HP, is several times larger, and you can use ultraquantum attacks |
+| Meter | The phase coherence that you have gathered. You see it as a wheel beside your crystal | A right order fills one third of it, and the ultraquantum state uses it up |
+| Coherence | How long a superposition in you keeps its phase | A fourth stat. It makes the meter larger |
+| Ultraquantum attack | The same quasiparticle as in the usual attack, thrown in the state | An attack with UQ before its name. It hits several times harder and takes from the meter |
+| Essence | What is left of a quasiparticle that an opponent carried | You pay with it for upgrades, beside qumatessence |
+| Mirage | A network of light in the shape of a guardian | An opponent. It holds the middle of every Ultraworld |
+| Ultraportal | A place where the air shines in rings | Leads from the road of the original game into a small land with a golem |
+
 ## How to open it
 
 - **With a keyboard**, press Ctrl+Alt+U on the title screen. The picture
-  changes, and you are in the Ultraquantum edition. The same keys bring you
-  back to the original game.
-- **On a phone or a tablet**, open
-  [the address of the game with `?ultraquantum`](https://joselado.github.io/world_of_quantum_materials/?ultraquantum)
+  changes, and you are in the Ultraquantum edition. The same keys bring you back
+  to the original game.
+- **On a phone or a tablet**, open [the address of the game with
+  `?ultraquantum`](https://joselado.github.io/world_of_quantum_materials/?ultraquantum)
   at its end. This works on a computer too.
 
 No button leads there. When you load the page again without the word in the
@@ -40,12 +56,12 @@ The long one also shows a little of the last fight.
 ## Two versions and one run
 
 Both versions share one run. Your qumatessence, your stats, your moves, the
-crystals you have met and the guardians you know go with you from one to the
-other. What only the edition has waits there while you play the original game,
-and that is the second road, the meter, Coherence, the essences, the recipes
-and every ultraquantum upgrade. If you wear a crystal that only the edition
-knows, the original game shows you as the crystal it was made from. New Game
-begins both roads anew.
+crystals that you have met and the guardians that you know go with you from one
+to the other. What only the edition has waits there while you play the original
+game, and that is the second road, the meter, Coherence, the essences, the
+recipes and every ultraquantum upgrade. If you are a crystal that only the
+edition knows, the original game shows you as the crystal that it was made from.
+New Game begins both roads anew.
 
 The way onto the second road rises from the sea. In the first epoch a few rocks
 stand in the water behind the map of the worlds, at the end of World 10. In the
@@ -64,8 +80,8 @@ crystals there do not wait for you to grow.
 
 ## The road through an Ultraworld
 
-You begin in World 1, and the ten guardians give you the meter there. From then
-on every world goes in the same order.
+You begin in World 1, and the ten guardians are waiting for you there, all of
+them, with the meter as a gift. From then on every world goes in the same order.
 
 1. **Wild crystals** stand on the way, all of them in the ultraquantum state.
    They ask a question before the fight, as you know it.
@@ -90,7 +106,8 @@ where the aurora, the crystals and one white light are all there is to see by. F
 one world to the next it gets brighter, up to World 10, which is like fresh snow
 in the first light of a morning.
 
-The land is the one you know, and in this light every world has a name of its own.
+The land is the one that you know, and in this light every world has a name of
+its own.
 
 | World | On the road you know | As an Ultraworld |
 |---|---|---|
@@ -190,9 +207,10 @@ empty.
 | Ultimate attack | 400 | 200 |
 <!-- GENERATED:METER_COST_TABLE END -->
 
-An Analytic attack still asks its question, and an Ultimate its three. The price
-is taken from the meter also when the answer is wrong. The attacks that an
-impurity brings always take the whole price, also in an ultraquantum crystal.
+An Analytic attack still asks its question, and an Ultimate attack its three.
+The price is taken from the meter also when the answer is wrong. The attacks
+that an impurity brings always take the whole price, also in an ultraquantum
+crystal.
 
 **Clouds and passives.** An ultraquantum hit passes through a normal cloud and
 through a normal passive, on your side and on the other one. The ultraquantum
@@ -204,39 +222,41 @@ of an ultraquantum hybrid holds against ultraquantum hits too.
 
 <table>
 <tr>
-<td><img src="../screenshots/uq-battle.png" width="300" alt="A fight in the ultraquantum state, with the meter beside the crystal of the player"></td>
+<td><img src="../screenshots/uq-battle.png" width="300" alt="A fight in the ultraquantum state, with the meter beside your crystal"></td>
 <td><img src="../screenshots/uq-attack.png" width="300" alt="An ultraquantum Ultimate lands in the state"></td>
 </tr>
 </table>
 
 ## The mirages
 
-A mirage fights with the ability that the real guardian can teach. The line
-under its bar tells you its next attack, and `!!` means that your crystal cannot
-host it. So every one of them can be answered by a player who reads that line.
+A mirage is an opponent made of light, in the shape of a guardian, and it fights
+with the ability that the real guardian teaches. The line under its bar tells
+you its next attack, and `!!` means that your crystal cannot host it. So you can
+answer every one of them, if you read that line.
 
 Its life has three parts, and no hit reaches past the part it lands in. When a
 part is empty the mirage asks an ordering question about its own world. The
 right order takes the part away, and the mirage loses its next swing. A wrong one
 fills the part again, or only one third of it at B.Sc. difficulty.
 
-- **Noether's mirage** always throws the same two attacks in turn, and the second one
-  is an ultraquantum one from the start.
+- **Noether's mirage** always throws the same two attacks in turn, and the
+  second one is an ultraquantum one from the start.
 - **Bloch's mirage** throws the attack of a crystal of another world each time.
-- **Dresselhaus's mirage** becomes another crystal of another type with each part of
-  its life.
+- **Dresselhaus's mirage** becomes another crystal of another type with each
+  part of its life.
 - **Landau's mirage** climbs a ladder of three steps, and the third one is an
   ultraquantum Maelstrom.
-- **Majorana's mirage** is a hybrid, and its attacks come from one half and the other
-  half in turn.
-- **Anderson's mirage** has an impurity, and every second attack is one that its own
-  crystal could not host.
-- **Feynman's mirage** raises its attacks by one level with each part that is gone.
-- **Kondo's mirage** raises the cloud that fits your last hit, at the beginning of each
-  part.
+- **Majorana's mirage** is a hybrid, and its attacks come from one half and the
+  other half in turn.
+- **Anderson's mirage** has an impurity, and every second attack is one that its
+  own crystal could not host.
+- **Feynman's mirage** raises its attacks by one level with each part that is
+  gone.
+- **Kondo's mirage** raises the cloud that fits your last hit, at the beginning
+  of each part.
 - **Franklin's mirage** wears another passive in each part.
-- **Skłodowska-Curie's mirage** throws one attack, gathers light for one swing, and
-  then throws an Ultimate. Take the part away in time and the light is gone.
+- **Skłodowska-Curie's mirage** throws one attack, gathers light for one swing,
+  and then throws an Ultimate. Take the part away in time and the light is gone.
 
 Each one stands for one crystal in each quantum epoch.
 
@@ -328,10 +348,10 @@ panel opens on the ultraquantum offers by itself the first time.
   a third Ultimate, Cataclysm.
 
 **Maelstrom and Cataclysm** are half as strong again as the other attacks of
-their kind. You can throw them outside the state and on the original road too, and
-they have an ultraquantum form like the others. Maelstrom costs 10 000 qumatessence once and
-carries any quasiparticle that your crystal hosts. Cataclysm costs 40 000 for
-each quasiparticle.
+their kind. You can throw them outside the state and on the original road too,
+and they have an ultraquantum form like the others. Maelstrom costs 10 000
+qumatessence once and carries any quasiparticle that your crystal hosts.
+Cataclysm costs 40 000 for each quasiparticle.
 
 ## Prices
 
@@ -459,11 +479,15 @@ measured is told as measured, and the rest as predicted.
 The title screen of the edition has a third mode beside Story Mode and
 Superposition Mode, with a save of its own. In Ultraposition Mode everything is
 open from the start. Both roads are open with all their epochs and every fight,
-all upgrades are free, and all four stats are at their maximum. Pick it to try an
-idea at once, a hybrid, a cloud or an attack that you are curious about.
+all upgrades are free, and all four stats are at their maximum. Pick it to try
+an idea at once, a hybrid, a cloud or an attack that you are curious about.
 
-Superposition Mode is the same in both versions. In the edition its player can
-walk the second road too, and earns there what the road gives.
+Superposition Mode is the same in both versions. It begins in the third epoch of
+the original road with every golem fallen, so the mountain stands in the sea
+behind World 10, and the portal in it is open from the first minute. The second
+road begins at its own start, with every golem in its pass, and you earn there
+what the road gives. In Ultraposition Mode the original road begins in the same
+way.
 
 ---
 
@@ -486,13 +510,13 @@ brings you back to the place in it where you stood.
 
 <img src="../screenshots/uq-ultralab.png" width="300" alt="The Ultralab from inside its door, with the ring at the end of the middle corridor">
 
-Eleven corridors run side by side from one hall. A mirage waits at the end
-of ten of them, and you can meet the ten in any order. They are in the
-ultraquantum state here, and their life has five parts. A mistake at the end of a
-part gives two parts back, that one and the one before it. A right order takes their
-next swing away here too. Each one that falls grows calm, tells you what it remembers of the first night, and lights a
-lamp on the great ring at the end of the middle corridor. When all ten are lit,
-the ring opens. It is the **Ultraquantum Core**.
+Eleven corridors run side by side from one hall. A mirage waits at the end of
+ten of them, and you can meet the ten in any order. They are in the ultraquantum
+state here, and their life has five parts. A mistake at the end of a part gives
+two parts back, that one and the one before it. A right order takes their next
+swing away here too. Each one that falls grows calm, tells you what it remembers
+of the first night, and lights a lamp on the great ring at the end of the middle
+corridor. When all ten are lit, the ring opens. It is the **Ultraquantum Core**.
 
 ## The last fight
 
@@ -504,21 +528,21 @@ All that it throws is in ultraquantum form. After an ordinary attack comes an
 Analytic one. Then it gathers light for one swing, and the text tells you which
 Ultimate comes next.
 
-1. **A golem that learns.** After each hit it can host the quasiparticle that hit
-   it, so change your attack every time. If a round takes less than 8% of its
-   life, it heals all of it.
+1. **A golem that learns.** After each hit it can host the quasiparticle that
+   hit it, so change your attack every time. If a round takes less than 8% of
+   its life, it heals all of it.
 2. **A network of crystals.** Three of its nodes light up before each round and
-   strike one after the other. The third one gathers light, and throws an Ultimate
-   when it strikes again. What it can host in this round comes from these
-   three, so look for the `!!` in your moves before you choose. Weak rounds are
-   healed here too.
+   strike one after the other. The third one gathers light, and throws an
+   Ultimate when it strikes again. What it can host in this round comes from
+   these three, so look for the `!!` in your moves before you choose. Weak
+   rounds are healed here too.
 3. **The Whole World.** The ten guardians hold the state for you now, and your
    attacks take nothing from the meter. An attack that takes at least 7% of its
-   life opens an ordering question, about World 1 first and about World 10 at the
-   end. Each right order lights one world in her wings, takes one tenth of her life
-   and her next swing, and gives back one fifth of yours. After a mistake all the worlds go dark and
-   the row begins again. The questions come back, so each try teaches you the
-   road.
+   life opens an ordering question, about World 1 first and about World 10 at
+   the end. Each right order lights one world in her wings, takes one tenth of
+   her life and her next swing, and gives back one fifth of yours. After a
+   mistake all the worlds go dark and the row begins again. The questions come
+   back, so each try teaches you the road.
 
 <img src="../screenshots/uq-last.png" width="300" alt="The third stage of the last fight, with three worlds lit in her wings">
 

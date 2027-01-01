@@ -113,8 +113,10 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
         throw new Error(`no way to print a ${b.kind}`);
       })
       .join('\n');
-  // The paragraphs of "How it plays" that open on a bold name.
+  // What stands before the first bold name of "How it plays", the table of words, and
+  // the paragraphs that open on one.
   const how = playing('How it plays');
+  const wordTable = (list_) => list_.map((b) => (b.kind === 'table' ? table(b, 'wide words') : blocks([b]).replace('<p>', '<p class="wide">'))).join('');
   const part = (name) => {
     const at = how.findIndex((b) => b.kind === 'text' && b.html.startsWith(`<b>${name}.</b>`));
     if (at < 0) throw new Error(`playing.md's "How it plays" has no paragraph "${name}"`);
@@ -163,7 +165,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
     flow('start', `<h1 class="wide">Controls</h1>${keyTable}${blocks(controls.filter((b) => b.kind !== 'table' && b.html !== '<b>With the keyboard.</b>'))}`, { toc: 'Controls', head: 'Controls', fill: ['art/land-3.jpg'] }),
     flow(
       'start',
-      `<h1 class="wide">How it plays</h1>${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the rival')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
+      `<h1 class="wide">How it plays</h1>${wordTable(how.slice(0, how.findIndex((b) => b.kind === 'text' && b.html.startsWith('<b>'))))}${part('Explore')}${shot('overworld.png', 'The road, with qumatessence and a wild crystal on it')}${part('Get ambushed')}${shot('encounter.png', 'A wild crystal asks before it fights')}${shot('encounter-supercon.png', 'Every world asks about its own physics')}${part('Grow')}${shot('mentor-dresselhaus.png', 'A guardian and what they offer')}${part('Face the rival')}${shot('battle-boss.png', 'A golem holds the pass')}${part('Walk back anytime')}`,
       { toc: 'How it plays', head: 'How it plays', fill: ['art/land-6.jpg'] }
     ),
     flow('start', `<h1 class="wide">Two ways to play</h1>${blocks(playing('Story Mode vs. Superposition Mode'), { pictures: false })}${shot('superposition-bloch.png', 'In Superposition Mode every world is open at once')}<h2>Tutorial</h2>${blocks(playing('Tutorial'))}`, { toc: 'The two modes', head: 'The two modes', fill: ['art/land-8.jpg'] })
@@ -191,7 +193,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
     flow(
       'lab',
       `<h1 class="wide">The Lab</h1><p class="lead wide">${labText[0].html.replace(/^<b>[^<]+<\/b>\s*/, '')}</p>${callouts('art/lab.jpg', labText.find((b) => b.kind === 'list'), (name) => middleLeft(places.lab[name === 'The door' ? labDoor : name]))}`,
-      { toc: 'The Lab', level: 1, id: 'lab', head: 'Your home base', fill: ['shots/hub-materialdex.jpg', 'art/land-1.jpg'] }
+      { toc: 'The Lab', level: 1, id: 'lab', head: 'The Lab', fill: ['shots/hub-materialdex.jpg', 'art/land-1.jpg'] }
     ),
     flow('lab', `<h1 class="wide">Settings</h1>${blocks(playing('Settings'))}`, { toc: 'Settings', head: 'Settings', fill: ['art/land-8.jpg'] })
   );
@@ -299,7 +301,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
 
   // --- The Qumatex ----------------------------------------------------------------------
   const plain = Object.values(data.crystals).filter((c) => !c.hybrid);
-  const entry = (c) => `<div class="entry" id="crystal-${fileName(c.name)}" style="--c:${typeColor(c.type)}">${img(crystal(c.name))}<div><h4>${c.title}</h4><p class="where">${c.worlds.length ? `World ${c.worlds.join(', ')}` : 'The crystal you start as'}</p><p class="signs">${signs(c.moves)}</p></div><p class="fact">${escape(c.brief)}</p></div>`;
+  const entry = (c) => `<div class="entry" id="crystal-${fileName(c.name)}" style="--c:${typeColor(c.type)}">${img(crystal(c.name))}<div><h4>${c.title}</h4><p class="where">${c.worlds.length ? `World ${c.worlds.join(', ')}` : 'The crystal that you begin as'}</p><p class="signs">${signs(c.moves)}</p></div><p class="fact">${escape(c.brief)}</p></div>`;
   const byType = [...data.types].sort((a, b) => a.name.localeCompare(b.name)).map((t) => [t, plain.filter((c) => c.type === t.id).sort((a, b) => a.name.localeCompare(b.name))]).filter(([, l]) => l.length);
   const crystalsIntro = docs.section('crystals.md', 'Crystals', { deep: false }).filter((b) => b.kind === 'text');
   out.push(
@@ -328,7 +330,7 @@ export function buildGuide({ repo, data, ultra, places, medium = PAPER }) {
   const storyBlocks = last.filter((b) => b.kind !== 'quote');
   const forms = [['golem-10', 'The Adapted'], ['golem-model', 'The Model of You'], ['golem-quantum', 'The Quantum Adapted']];
   out.push(
-    ...medium.sealed(page('sealed', `${img('art/pass-10.jpg', 'bleed mirror')}<div class="shade"></div><div class="seal"><b>Sealed</b><h1>Stop here</h1><p>The pages behind this one tell what waits at the end of the road, and how the story ends. That reveal only lands once.</p><p>Come back when you have beaten the last world.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The sealed part, how it ends', level: 1, id: 'sealed' }), [flow(
+    ...medium.sealed(page('sealed', `${img('art/pass-10.jpg', 'bleed mirror')}<div class="shade"></div><div class="seal"><b>Sealed</b><h1>Stop here</h1><p>The pages behind this one tell what waits at the end of the road, and how the story ends. You can only find it out once, and it is better to do it on the road.</p><p>Come back when you have beaten the last world. These pages will wait for you.</p></div>`, { cls: 'full dark nofoot', side: 'right', toc: 'The sealed part, how it ends', level: 1, id: 'sealed' }), [flow(
       'sealed',
       `<h1 class="wide">The Devouring Mirror</h1>${blocks(storyBlocks)}<div class="wide forms">${forms.map(([f, name]) => `<figure>${img(`art/${f}.jpg`)}<figcaption>${name}</figcaption></figure>`).join('')}</div><h2>How the last fight works</h2>${blocks(docs.spoilers('crystals.md'))}<h2>Bloch and the epochs</h2>${blocks(docs.spoilers('guardians.md').map((b) => (b.kind === 'list' ? { kind: 'text', html: b.items[0] } : b)))}<h1 class="wide">The ending</h1>${blocks(docs.section('storyline.md', 'The ending'))}<h1 class="wide">After the ending</h1>${blocks(docs.section('storyline.md', 'After the ending'))}`,
       { cls: 'dark night', head: 'Sealed, how it ends', side: '', fill: ['art/world-10.jpg'] }
