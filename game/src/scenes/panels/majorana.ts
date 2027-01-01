@@ -23,7 +23,7 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -117,7 +117,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     container.add(text);
     y += text.height;
     y += 2;
-    y = scene.renderFarewellFooter(container, y) + 12;
+    y = scene.renderFarewellFooter(container, y) + 14;
     finishPanel(y, container);
     return;
   }
@@ -127,7 +127,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
   // here than in his panel (see the worst-case-content note above).
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   let preview = combos.some((c) => c.result.name === scene.majoranaPreview) ? (scene.majoranaPreview as string) : combos[0].result.name;
@@ -138,6 +138,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: combos,
     idFor: (c) => c.result.name,
     labelFor: (c) => c.result.name,
@@ -222,9 +223,8 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: isCurrent
         ? 'This is your current form.'
         : resultUnlocked
@@ -244,8 +244,7 @@ export function showMajoranaPanel(scene: GuardianPanelHost) {
           },
     });
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     finishPanel(columnsBottom + 14, chromeBlock);
   };

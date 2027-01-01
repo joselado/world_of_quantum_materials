@@ -1675,7 +1675,7 @@ music keyed to the player's progress, is in the spec and is not built.
   Lab's guardian avatars), since a panel rebuilds itself on every click. `listDetail.ts`'s own
   `renderListColumn` (with its optional `badgeFor` row-icon hook)/`renderMoveDetailHeader`/
   `renderSelfBuffMoveDetailHeader`/`renderCloudDetailHeader`/`renderPassiveDetailHeader`/`renderStatusAndConfirm`/
-  `insertColumnDivider`/`renderListColumnFooter`/`destroyPanel` (see the file-tree entry above)
+  `insertColumnDivider`/`renderWayOut`/`drawPane`/`destroyPanel` (see the file-tree entry above)
   is the genuinely multi-caller case, shared today by Dresselhaus/Anderson/Majorana/Noether/Kondo/
   Franklin/Feynman's own
   panels plus HubScene's Qumatex panel (the paginated-left-column shape) and by Landau's/
@@ -2596,7 +2596,7 @@ Settings, a station of the Lab or a guardian as it opens, in the Lab and in a wo
  a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
-`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by every row, heading and page arrow of a
+`renderStatusAndConfirm`'s and `renderWayOut`'s, by every row, heading and page arrow of a
 list (`listDetail.ts`), by the move menu, by the four things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the map at the end of
 World 10) and Space, by the
@@ -2879,8 +2879,8 @@ different one. `battleOver` and `lastOpponentMoveId` are public probe fields for
 
 **Progression is exclusive to the pass.** No panel anywhere offers a progression action:
 leaving a world is something the player walks to and presses at (`confirmGate`). Every guardian
-panel closes with a plain Farewell -- `renderFarewellFooter` for a full-width row,
-`renderListColumnFooter` for the list+detail panels that put it in the left column -- so no
+panel closes with a plain Farewell in its bottom right corner -- `renderWayOut` in the list+detail
+panels, `renderFarewellFooter` in a panel without columns -- so no
 guardian panel can trigger that world's rival fight without the player walking to the pass. A
 future panel needing a progression action still routes it through `confirmGate`'s own paths
 rather than growing a button of its own.
@@ -3968,8 +3968,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   so the widest halo stays inside the stage. Each row carries its passive's
   slot diamonds through `renderListColumn`'s `badgeFor` hook (`art/slotIcons.ts`'s
   `makeSlotPips`, `slotPipsWidth` taken out of the label's fit). Slots are bought from their
-  own row in the left column between the rows and Farewell (`renderSlotRow`, rendered into
-  `chromeBlock` with the footer: the crystal's ladder as `slotMeterStates(used, owned,
+  own row in the left column under the rows (`renderSlotRow`, rendered into
+  `chromeBlock` with the way out: the crystal's ladder as `slotMeterStates(used, owned,
   PASSIVE_MAX_SLOTS)` diamonds beside "Buy slot N (`<cost>`)" for the next rung of
   `PASSIVE_SLOT_COSTS`, dimmed when unaffordable, then a dimmed no-op "All slots owned" tag;
   the label drops to its short form, "Buy (`<cost>`)"/"All owned", when the measured button
@@ -4045,8 +4045,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   An already-maxed move still selects and previews but gets no confirm button (the same
   nothing-to-commit convention Dresselhaus's current form and Bloch's current world use), the
   picker above it still live; an unaffordable one dims the confirm rather than the row. With no unlocked moves at all the panel
-  renders no columns, so it falls back to a full-width `renderFarewellFooter` -- the same
-  no-left-column-to-put-it-in case an empty flat list handles. Confirming deducts the cost
+  renders no columns, and Farewell has a row of its own under the one line of text
+  (`renderFarewellFooter`). Confirming deducts the cost
   immediately (before a single question is asked, and never refunded) and calls `showLevelStreak`, a self-contained recursive question flow (`getQuestion`
   from `data/quiz.ts`, the same visited-world-filtered pool Landau's own single question
   draws from) built the same way `OverworldScene.showEncounter`'s pre-battle quiz and
@@ -4205,8 +4205,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   damage/turn-handoff," above, and `showUltimateQuestions` in "Battle move menu is sectioned,"
   above). A row here can be genuinely unaffordable -- with no class yet
   unlocked for a move and too little qumatessence, that row is a no-op click -- but the picker
-  needs no dedicated escape button of its own for that case: `renderFarewellFooter` is always
-  present below both columns regardless of affordability, so there is no dead-end risk to guard
+  needs no dedicated escape button of its own for that case: Farewell is always
+  present in the corner (`renderWayOut`) regardless of affordability, so there is no dead-end risk to guard
   against (a too-poor player is never left with nothing clickable and `dialogueActive` stuck
   true).
 - **Kondo's self-buff shop** (`scenes/panels/kondo.ts`'s `showKondoPanel`) sells
@@ -4707,9 +4707,7 @@ purely for its paginated-list-plus-detail-pane shape, not for anything crystal/m
 about it. Landau's and Skłodowska-Curie's own panels use it too, with two rows each: a guardian
 with only two things to sell still reads better as a short list plus one full-width pane than as
 two half-width panes side by side, because the pane carries a full animation stage with an inline
-quasiparticle picker under it and half a panel is not wide enough for that. The escape button
-hiding inside the shorter left column is what buys the pane that height (`DETAIL_STAGE_H`
-below).
+quasiparticle picker under it and half a panel is not wide enough for that.
 `renderListColumn<T>`
 is this layout's own left-column pager: a
 single fixed sample-row-height measurement (not `renderPagedButtons`' per-item real-height
@@ -4742,17 +4740,31 @@ wearing a cloud's persistent aura in Kondo's own panel, and wearing a passive's 
 Franklin's panel and the Lab's Abilities station (Qumatex's own detail pane stays a separate
 render since it additionally masks an undiscovered entry and appends a physics blurb). Both move headers take the
 player's real Feynman `MoveLevel` (`getMoveLevel`) so a leveled move previews the same escalating
-multi-trigger cascade a real cast plays. `renderListColumnFooter` puts the panel's own escape button ("Farewell", or "Close" in the Lab)
-in the **left column beneath its rows** rather than in a full-width row under both columns --
-the left column is the shorter of the two here, so a footer inside it costs the panel no
-height, and the budget a full-width footer row would take goes to the detail pane's own art
-block and text instead. It places exactly one button; a panel needing a second escape button
-("Never mind" on Anderson's pending pick) isn't a list+detail layout at that step and uses the
-full-width two-button `renderCancelFarewellFooter` row instead. `DETAIL_STAGE_H` (`104`) and
+multi-trigger cascade a real cast plays.
+
+**The way out of a panel** is the last call of a list+detail panel, `renderWayOut(scene, container,
+columns, leftBottom, rightBottom, onClick)`, which takes where each column ends and gives back
+where the panel's content does. Where the button stands is decided by its word alone, in
+`WAY_OUT_STANDS`: `Farewell: 'corner'`, `Close: 'column'`, `'Step back': 'column'`. Setting
+`Close` to `'corner'` moves it at every station of the Lab and in the Qumatex, and nothing else has
+to change. A panel names its word once, in `listDetailColumns(panelLeft, wayOut)`, and passes
+`columns` on: `renderListColumn` (`wayOut: columns.wayOut`) keeps a row free for a button in the
+column and none for one in the corner, `renderStatusAndConfirm` takes `columns` and lays its last
+line out in the room beside the corner, leaving what it drew in `columns.foot`, and
+`renderWayOut` sets that foot down to the corner where the list is the longer column. A pane
+that closes without a status line (the stations) leaves `wayOutRoom()` free in its own budget,
+`0` while the button is in the column. `drawPane(scene, pane, draw)` is for a pane that can
+outgrow the screen with a button on two lines: `draw(less)` is called a second time with the
+pixels its picture has to give up, and the pane has to be in a container of its own. Bloch's map is
+drawn once for all rows, so that panel asks `footHeight()` before it. Anderson's pending pick is no
+list+detail layout: `renderCancelFarewellFooter` has "Never mind" in the middle and Farewell in the
+corner through `toCorner`, as `renderFarewellFooter` has. `component-check`'s
+`__farewellFaults` measures the corner in every panel of a guardian.
+
+`DETAIL_STAGE_H` (`104`) and
 `DETAIL_CRYSTAL_SIZE` (`44`) are the art-block height/crystal size the detail-pane openers
 share by default (and Qumatex's own pane); `TUNED_MOVE_STAGE_H` (`144`) is the taller stage
-Landau's and Skłodowska-Curie's tuned-move panes ask for, which their own left column has the
-height to absorb. Both are fixed regardless of the text-size setting ("art, not
+Landau's and Skłodowska-Curie's tuned-move panes ask for. Both are fixed regardless of the text-size setting ("art, not
 text").
 `renderStatusAndConfirm` is the shared tail every one of
 those panes closes with: the cost/status line plus an optional confirm button (omitted where
@@ -4761,13 +4773,13 @@ which answers a press on a dimmed button by a short swell of that line, and of t
 the line names a price, so the press is seen to be refused and the reason is where the eye goes,
 parameterized only over the wording, the dimmed-when-unavailable flag, and two per-panel spacing
 knobs (`statusCap`, Anderson's tighter `1.1`; `gapAfterStatus`, Bloch's tighter `4`) plus
-`maxBottom`, the line the button's bottom edge may not pass, which only Bloch's pane sets (the
-one pane whose height its own content sets rather than the column beside it). Its button
-is drawn at the full dialogue-button size (`13 * fontScale`, what the Farewell button beside it
-reads at) and shrunk in whole-pixel steps until its label fits on one line in the column and,
-where `maxBottom` is given, clears that line, never below `CONFIRM_FLOOR_SCALE` (`1.3`), so a
-short label reads at full size and a long one ("Learn Heavy Fermion Eruption") gives up pixels
-rather than taking a second row. The button takes no press inside the press grace (see "The press
+`maxBottom`, the line the bottom edge of a button with a row of its own may not pass, which only
+the map menu sets. Its button
+is drawn at the full dialogue-button size (`13 * fontScale`, what Farewell beside it
+reads at). Beside the corner a long label ("Learn Heavy Fermion Eruption") has two lines, and the
+button is shrunk only for a word wider than the room. In a row of its own it is shrunk in
+whole-pixel steps until its label fits on one line and, where `maxBottom` is given, clears that
+line. It is never below `CONFIRM_FLOOR_SCALE` (`1.3`). The button takes no press inside the press grace (see "The press
 grace" under "Input"), which a caller arms with `armPressGrace()` once its rebuilt panel is up. A
 caller arms it where its commit leaves another button in the same place, since the
 second press of a double click would land on that one: Franklin's four, Kondo's Learn, Feynman's
@@ -4779,7 +4791,7 @@ streak. Noether's stat points do not arm it, so they can be bought in quick succ
 Majorana's, Kondo's and Bloch's panels, and in the Lab's own Tutorial station -- follow this in
 any new list+detail panel. Each of the five guardian panels opens by building its avatar/intro/
 list rows once into the panel container, plus two sub-containers: a `chromeBlock` added *first*
-(so the divider, footer and panel background inside it render beneath everything added after)
+(so the divider, the way out and the panel background inside it render beneath everything added after)
 and a `detailBlock` for the right-hand pane; Tutorial's own `showTutorialTopics` follows the
 same `chromeBlock`/`detailBlock` split, just with a heading/hint line in place of a guardian
 avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles the two

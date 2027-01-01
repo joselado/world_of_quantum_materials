@@ -19,7 +19,7 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -104,7 +104,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     : [PLAYER_MATERIAL, ...scene.getDefeatedMaterials().filter((m) => !isHybridMaterial(m.name))];
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   // Opens on the first form the player is not wearing, so on something to
@@ -118,6 +118,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: candidates,
     idFor: (c) => c.name,
     labelFor: (c) => c.name,
@@ -160,9 +161,8 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
       rightY = renderStatusAndConfirm({
         scene,
         container: detailBlock,
-        centerX: columns.rightColCenterX,
+        columns,
         y: rightY,
-        colW: columns.rightColW,
         status: isCurrent
           ? candidates.length > 1
             ? 'This is your current form.'
@@ -182,8 +182,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
       });
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     finishPanel(columnsBottom + 14, chromeBlock);
   };

@@ -30,11 +30,13 @@ import {
   PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
-  renderListColumnFooter,
+  renderWayOut,
   powerFact,
   renderFactLine,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  type ListDetailColumns,
   renderTreeHeading,
   treeHeadingHeight,
   insertColumnDivider,
@@ -81,7 +83,7 @@ import {
 // genuinely unaffordable -- with no class yet unlocked for a move and too
 // little qumatessence it is dimmed and a no-op -- but the pane needs no
 // dedicated escape button of its own for that case: the Farewell button in
-// the left column is always present regardless of affordability, so a
+// the corner is always present regardless of affordability, so a
 // too-poor player is never left with nothing clickable and `dialogueActive`
 // stuck true.
 export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
@@ -104,7 +106,7 @@ export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
   // ten guardians), so it is the line the header's fit to the portrait band
   // (panels/guardianHeader.ts) shrinks furthest at the larger presets; that
   // fit is what keeps the picker's rows below on the canvas, on top of the
-  // full animation-stage pane and the avatar/footer every panel has.
+  // full animation-stage pane and the avatar every panel has.
   y = renderGuardianHeader(scene, container, {
     y,
     panelWidth,
@@ -112,10 +114,6 @@ export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
     quote: guardianQuoteFor('sklodowskaCurie', storyLength(scene.game.registry)),
   });
 
-  // Farewell rides inside the left column beneath its rows
-  // (renderListColumnFooter, called from renderUltimateColumns), not in a full-width row
-  // under both columns -- the left column is the shorter of the two, so a
-  // footer inside it costs the panel no height at all.
   y = renderUltimateColumns(scene, container, y, panelWidth);
   y += 8;
 
@@ -137,7 +135,7 @@ export function showSklodowskaCuriePanel(scene: GuardianPanelHost) {
 // far the largest single price a player ever pays.
 function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, y: number, panelWidth: number): number {
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   const ids = onSale(scene, ULTIMATE_MOVE_IDS);
@@ -168,6 +166,7 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
       x: columns.leftX + TREE_ENTRY_INDENT,
       y: leftY,
       width: columns.leftColW - TREE_ENTRY_INDENT,
+      wayOut: columns.wayOut,
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => (cls === current ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
@@ -190,9 +189,10 @@ function renderUltimateColumns(scene: GuardianPanelHost, container: Phaser.GameO
     leftY = listResult.bottom;
   });
 
-  const rightBottom = renderUltimateColumn(scene, container, openId, previewClass, columns.rightColCenterX, columnsTop, columns.rightColW);
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
-  const columnsBottom = Math.max(leftBottom, rightBottom);
+  const pane = scene.add.container(0, 0);
+  container.add(pane);
+  const rightBottom = drawPane(scene, pane, (less) => renderUltimateColumn(scene, pane, openId, previewClass, columns, columnsTop, TUNED_MOVE_STAGE_H - less));
+  const columnsBottom = renderWayOut(scene, container, columns, leftY, rightBottom, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }
@@ -205,19 +205,17 @@ function renderUltimateColumn(
   container: Phaser.GameObjects.Container,
   id: string,
   previewClass: MoveClass,
-  centerX: number,
+  columns: ListDetailColumns,
   y: number,
-  colW: number
+  stageH: number
 ): number {
+  const { rightColCenterX: centerX, rightColW: colW } = columns;
   // The stage and its caption follow the row picked in the column beside
   // them (previewClass), not the move's saved tuning, the same way Landau's
   // pane does: the meteor falls in the previewed class's colour, captioned
   // for it, before that class is unlocked or carried.
   const displayName = moveDisplayName(scene.game.registry, id, previewClass);
   const level = getMoveLevel(scene.game.registry, id);
-  // The stage runs at the taller TUNED_MOVE_STAGE_H rather than the ordinary
-  // detail-pane block: this panel's height is set by its left column, so the
-  // room is already reserved (listDetail.ts).
   let ny = renderMoveDetailHeader(
     scene,
     container,
@@ -229,7 +227,7 @@ function renderUltimateColumn(
     colW,
     level,
     undefined,
-    TUNED_MOVE_STAGE_H
+    stageH
   );
   ny = renderFactLine(scene, container, powerFact(scene.game.registry, id), centerX, ny, colW) + 4;
 
@@ -274,9 +272,8 @@ function renderUltimateColumn(
   return renderStatusAndConfirm({
     scene,
     container,
-    centerX,
+    columns,
     y: ny,
-    colW,
     status: statusLabel,
     statusCap: 1.15,
     confirm: commit,

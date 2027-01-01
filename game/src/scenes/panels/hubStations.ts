@@ -24,7 +24,8 @@ import {
   listRowHeight,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  wayOutRoom,
   moveFact,
   renderFactLine,
   renderMoveDetailHeader,
@@ -244,6 +245,7 @@ export function showMovesPanel(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => quantum(id)?.label ?? carriedMoveRowLabel(scene, id),
@@ -335,12 +337,11 @@ export function showMovesPanel(scene: HubScene) {
         })
         .setOrigin(0.5, 0);
       detailBlock.add(loreText);
-      fitProseToBudget(loreText, [moveClassLoreFor(moveClass, length)], CANVAS_H - 16 - 14 - 14 - rightY);
+      fitProseToBudget(loreText, [moveClassLoreFor(moveClass, length)], CANVAS_H - 16 - 14 - 14 - rightY - wayOutRoom(scene, chromeBlock, columns));
       rightY += loreText.height + 14;
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -530,6 +531,7 @@ export function showAbilitiesPanel(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => (id === aura?.id ? aura.name : passiveName(id) ?? id),
@@ -682,8 +684,7 @@ export function showAbilitiesPanel(scene: HubScene) {
       meterY += 2;
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, meterY + 4, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, meterY, rightY, () => scene.closeDialogue(), 4);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -783,6 +784,7 @@ export function showTutorialTopics(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items,
     idFor: (it) => it.id,
     labelFor: (it) => it.page.listLabel ?? it.page.title,
@@ -824,7 +826,7 @@ export function showTutorialTopics(scene: HubScene) {
     // Its picture (art/tutorialPictures.ts), a fixed block whatever the text size, heads the
     // topic, so it stands over the first of these pages and the others are all text.
     const style = { fontSize: `${Math.round(12 * proseScale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: columns.rightColW }, lineSpacing: 5 };
-    const budget = CANVAS_H - 16 - 14 - 14 - rightY;
+    const budget = CANVAS_H - 16 - 14 - 14 - rightY - wayOutRoom(scene, chromeBlock, columns);
     const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
     const body = tr(page.body);
     const { rowH } = listRowHeight(scene);
@@ -850,8 +852,7 @@ export function showTutorialTopics(scene: HubScene) {
       rightY += rowH - 4 + 14;
     } else rightY = textY + bodyText.height + 14;
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -957,6 +958,7 @@ export function showStoryLog(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items,
     idFor: (it) => it.id,
     labelFor: (it) => (it.row.empty ? '' : `${it.row.entry.number} ${it.row.reached ? it.row.entry.listLabel ?? tr(it.row.entry.title) : '???'}`),
@@ -1023,7 +1025,7 @@ export function showStoryLog(scene: HubScene) {
     // shows one short line in place of its body -- a masked row's pane owes
     // the player the fact that there is more road, not a pane of question
     // marks (the same treatment Bloch's own table gives an unvisited world).
-    const bodyBudget = CANVAS_H - 16 - 14 - 14 - rightY;
+    const bodyBudget = CANVAS_H - 16 - 14 - 14 - rightY - wayOutRoom(scene, chromeBlock, columns);
     const bodyStyle = {
       fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
       color: '#cfd8ff',
@@ -1036,8 +1038,7 @@ export function showStoryLog(scene: HubScene) {
     fitProseToBudget(bodyText, [reached ? entry.body : 'You have not walked this far down the road yet.'], bodyBudget);
     rightY += bodyText.height + 14;
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;

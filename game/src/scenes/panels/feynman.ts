@@ -41,7 +41,7 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderMoveDetailHeader,
   renderSelfBuffMoveDetailHeader,
   renderStatusAndConfirm,
@@ -149,12 +149,11 @@ function renderMoveLevelList(
       })
       .setOrigin(0.5, 0);
     container.add(text);
-    // No columns render in this branch, so there is no left column to put
-    // the Farewell button in -- it takes a full-width footer row instead.
-    return scene.renderFarewellFooter(container, y + text.height + 8);
+    // No columns render in this branch, so Farewell has a row of its own.
+    return scene.renderFarewellFooter(container, y + text.height + 8) + 6;
   }
 
-  const columns = listDetailColumns((CANVAS_W - panelWidth) / 2);
+  const columns = listDetailColumns((CANVAS_W - panelWidth) / 2, 'Farewell');
   const columnsTop = y;
 
   const preview = scene.feynmanPreview && MOVES[scene.feynmanPreview] ? scene.feynmanPreview : null;
@@ -166,6 +165,7 @@ function renderMoveLevelList(
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: moves,
     idFor: (move) => move.id,
     labelFor: (move) => carriedMoveRowLabel(scene, move.id),
@@ -250,9 +250,8 @@ function renderMoveLevelList(
     rightY = renderStatusAndConfirm({
       scene,
       container,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: say('Already at "{level}", the highest correction I can draw.', { level: MOVE_LEVEL_NAMES[3] }),
     });
   } else {
@@ -265,9 +264,8 @@ function renderMoveLevelList(
     rightY = renderStatusAndConfirm({
       scene,
       container,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: say(cloud ? ofACloud : ofAnAttack, {
         now: worth(carried),
         then: worth(nextLevel),
@@ -283,10 +281,7 @@ function renderMoveLevelList(
     });
   }
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, listResult.bottom + 10, 'Farewell', () =>
-    scene.closeDialogue()
-  );
-  const columnsBottom = Math.max(leftBottom, rightY);
+  const columnsBottom = renderWayOut(scene, container, columns, listResult.bottom, rightY, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }

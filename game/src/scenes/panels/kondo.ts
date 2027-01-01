@@ -19,9 +19,11 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderCloudDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  DETAIL_STAGE_H,
 } from './listDetail';
 import { cloudDescription } from './cloudDescription';
 
@@ -92,7 +94,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
   });
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   let preview = KONDO_MOVE_IDS.includes(scene.kondoMovePreview ?? '') ? (scene.kondoMovePreview as string) : KONDO_MOVE_IDS[0];
@@ -103,6 +105,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: KONDO_MOVE_IDS,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
@@ -126,11 +129,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
-  const renderDetail = () => {
-    killTweensDeep(scene, detailBlock);
-    detailBlock.removeAll(true);
-    chromeBlock.removeAll(true);
-
+  const drawDetail = (less: number): number => {
     const id = preview;
     const displayName = moveDisplayName(scene.game.registry, id);
     let rightY = columnsTop;
@@ -142,7 +141,8 @@ export function showKondoPanel(scene: GuardianPanelHost) {
       KONDO_CLOUD_BY_MOVE[id],
       columns.rightColCenterX,
       rightY,
-      columns.rightColW
+      columns.rightColW,
+      DETAIL_STAGE_H - less
     );
 
     const descText = scene.add
@@ -167,9 +167,8 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: !isLearned
         ? say('Costs {cost} qumatessence to learn.', { cost })
         : isActive
@@ -185,9 +184,16 @@ export function showKondoPanel(scene: GuardianPanelHost) {
         dimmed: isActive || !affordable,
       },
     });
+    return rightY;
+  };
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+  const renderDetail = () => {
+    killTweensDeep(scene, detailBlock);
+    detailBlock.removeAll(true);
+    chromeBlock.removeAll(true);
+
+    const rightY = drawPane(scene, detailBlock, drawDetail);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
     const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);

@@ -1728,8 +1728,8 @@ state can mark her met before the player has actually reached her.
   lavender): every passive's row carries one filled diamond per slot it takes, and the
   crystal's whole ladder -- used slots filled, owned free ones open, unbought ones a faint
   outline -- stands beside the slot button. Slots are not passives and are not rows among
-  them: the next rung of the ladder is its own button under the list, between the
-  passives and Farewell -- "Buy slot N (`<cost>`)" (shortened to "Buy (`<cost>`)" where the
+  them: the next rung of the ladder is its own button under the list
+  -- "Buy slot N (`<cost>`)" (shortened to "Buy (`<cost>`)" where the
   diamonds leave too little room), then a dimmed "All slots owned" tag. The Lab's
   Abilities station shows the same icons: its list is the passives the crystal runs (a
   hybrid's built-in Hybrid Aura first, then the active Franklin ones), each Franklin row

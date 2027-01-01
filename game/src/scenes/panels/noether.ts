@@ -31,7 +31,7 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   PAGE_OF_SELECTED,
   moveFact,
   renderFactLine,
@@ -109,7 +109,7 @@ export function showNoetherShop(scene: GuardianPanelHost) {
 // category would be a page flip away with nothing on screen saying so.
 function renderShopBody(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, y: number, panelWidth: number): number {
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
   const movesOpen = scene.shopTab === 'moves';
 
@@ -134,8 +134,7 @@ function renderShopBody(scene: GuardianPanelHost, container: Phaser.GameObjects.
     ? renderMoveDetail(scene, container, columns, columnsTop)
     : renderStatDetail(scene, container, columns, columnsTop);
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
-  const columnsBottom = Math.max(leftBottom, rightBottom);
+  const columnsBottom = renderWayOut(scene, container, columns, leftY, rightBottom, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }
@@ -162,6 +161,7 @@ function renderShopMoves(
     x: columns.leftX + TREE_ENTRY_INDENT,
     y,
     width: columns.leftColW - TREE_ENTRY_INDENT,
+    wayOut: columns.wayOut,
     items: browsable,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
@@ -254,9 +254,8 @@ function renderMoveDetail(
     return renderStatusAndConfirm({
       scene,
       container,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: say('You already carry {move}.', { move: move.name }),
     });
   }
@@ -266,9 +265,8 @@ function renderMoveDetail(
   return renderStatusAndConfirm({
     scene,
     container,
-    centerX: columns.rightColCenterX,
+    columns,
     y: rightY,
-    colW: columns.rightColW,
     status: say('Costs {cost} qumatessence.', { cost }),
     confirm: {
       label: say('Learn {name}', { name: move.name }),
@@ -334,6 +332,7 @@ function renderShopStats(
     x: columns.leftX + TREE_ENTRY_INDENT,
     y,
     width: columns.leftColW - TREE_ENTRY_INDENT,
+    wayOut: columns.wayOut,
     items: STAT_ROWS,
     idFor: (row) => row.key,
     labelFor: (row) => STAT_LABELS[row.key],
@@ -421,9 +420,8 @@ function renderStatDetail(
   return renderStatusAndConfirm({
     scene,
     container,
-    centerX: columns.rightColCenterX,
+    columns,
     y: rightY,
-    colW: columns.rightColW,
     status: maxed
       ? say('Already at {value}, as high as I can raise it.', { value: MAX_STAT })
       : say('Now at {value}. Raising it to {next} costs {cost} qumatessence.', { value, next: value + 1, cost }),

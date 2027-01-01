@@ -31,7 +31,7 @@ import {
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderStatusAndConfirm,
 } from './listDetail';
 import { showMapBand } from './mapBand';
@@ -244,7 +244,7 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
   y += intro.height + 12;
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Step back');
   const columnsTop = y;
 
   let preview = selected ?? BUILT_WORLDS.find((w) => defeated[w]) ?? BUILT_WORLDS[0];
@@ -261,6 +261,7 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: BUILT_WORLDS,
     idFor: (w) => String(w),
     labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
@@ -333,9 +334,8 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
     const rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: detailTop + nameText.height + 6,
-      colW: columns.rightColW,
       maxBottom: CANVAS_H - 16,
       status,
       confirm: discovered && fallen ? { label: 'Reset this rival', onClick: () => resetRival(scene, preview, listResult.page) } : undefined,
@@ -346,8 +346,7 @@ function showRivalsPage(scene: MapHost, selected?: number, page = 0) {
   // The footer, the divider and the panel behind everything, sized to
   // whichever column runs lower.
   const closePanel = (rightY: number) => {
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Step back', () => showOverlookPanel(scene));
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => showOverlookPanel(scene));
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelHeight = columnsBottom + 14 - top;

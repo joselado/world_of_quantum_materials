@@ -1,4 +1,4 @@
-import { say } from '../../i18n';
+import { say, tr } from '../../i18n';
 import { setQumatessence } from '../../ui/qumatessence';
 import Phaser from 'phaser';
 import { addPanelFrame } from '../../ui/waveFrame';
@@ -8,10 +8,10 @@ import { BUILT_WORLDS } from '../OverworldScene';
 import { makeBlochAvatar } from '../../art/bloch';
 import { killTweensDeep } from '../../art/crystals';
 import { buildQumatuomiMap } from '../../art/qumatuomiMap';
-import { CANVAS_W, CANVAS_H } from '../../art/perspective';
+import { CANVAS_W } from '../../art/perspective';
 import { besideTheRows } from '../../ui/keyLight';
 import { fontScale, fontPx, measureOnly } from '../../ui/text';
-import { fingerHeight, forFinger, notePx } from '../../ui/touch';
+import { forFinger, notePx } from '../../ui/touch';
 import { MENU_BORDER, GOLD_ACCENT, REFERENCE_BLUE_GREY_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { BLOCH_DESTINATION_COST } from '../../data/materials';
 import { worldFlavorFor } from '../../data/worldFlavor';
@@ -27,15 +27,17 @@ import {
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderStatusAndConfirm,
+  footHeight,
+  PANE_FLOOR,
 } from './listDetail';
 
 // Bloch stands at world 2's middle tile (see spawnGuardianSprite/
 // WORLD_GUARDIANS) and folds the player to any other world they've already
 // visited and that actually has a built map (BUILT_WORLDS) -- offering an
 // unbuilt world would teleport the player somewhere with no map to stand
-// on. Ends in the plain "Farewell"-only renderFarewellFooter, not the
+// on. Ends in the plain Farewell of every guardian, not the
 // Face-the-Rival/Continue footer -- that stays exclusive to the goal
 // panel now that Bloch stands mid-corridor rather than at the goal.
 // Each individual destination is its own one-time BLOCH_DESTINATION_COST
@@ -112,11 +114,11 @@ import {
 // native height, so the coastline draws scaled up and its painted regions and
 // texture marks (art/qumatuomiMap.ts) are large enough to read as terrain --
 // as much as this panel, the densest in the game (table + map + blurb +
-// status/button + footer all in one), can carry: at the largest text-size
-// preset the right column is the taller of the two and reaches the bottom of
-// the canvas with the same margin the left column already ends on at the
-// smallest.
+// status/button all in one), can carry. At the largest text the blurb and a
+// button on two lines need more, and the map is as much lower.
 const MAP_H = 146;
+// 4 rather than the usual 6: this is the densest guardian panel in the game.
+const GAP_AFTER_STATUS = 4;
 
 export function showBlochHub(scene: GuardianPanelHost) {
   scene.dialogueActive = true;
@@ -178,7 +180,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
   });
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   // The epoch tabs, at the head of the left column: a muted "Epoch" and one
@@ -237,6 +239,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: listTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items,
     idFor: (w) => String(w),
     labelFor: (w) => (discoveredWorlds.has(w) ? nameOnRoad(w, quantum) : '???'),
@@ -261,20 +264,20 @@ export function showBlochHub(scene: GuardianPanelHost) {
   // A handheld has room for the Brief text only: beside a longer one the map would be too
   // small for a finger to tell the marks of two neighbouring worlds apart.
   const blurbOf = (world: number) => worldFlavorFor(world, isHandheldDevice() ? 'brief' : storyLength(scene.game.registry));
-  // Status line (two lines at Large), the confirm button at its full
-  // dialogue-button size (renderStatusAndConfirm), and the panel's own
-  // bottom margin: what the longest Detailed blurb has to leave room for
-  // with every world listed (Superposition Mode) at the Large preset.
-  const reservedBelow = fingerHeight(38) + 40;
-  // On a handheld the text keeps the size an eye needs there (ui/touch.ts's notePx), so
-  // the map gives up what the longest text of the ten takes.
-  let mapH = MAP_H;
-  if (isHandheldDevice()) {
-    const probe = measureOnly(scene.add.text(0, 0, '', blurbStyle)).setVisible(false);
-    const longest = Math.max(...items.map((world) => probe.setText(blurbOf(world)).height));
-    probe.destroy();
-    mapH = Math.min(MAP_H, CANVAS_H - 10 - reservedBelow - longest - 4 - mapTop);
-  }
+  const costs = say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: BLOCH_DESTINATION_COST });
+  const travel = (world: number) => say('Travel to {world}', { world: nameOnRoad(world, quantum) });
+  // The longest text of the ten and the foot under it, whose button has two lines for a world
+  // with a long name, come first, and the map gives up what they take. On a computer a Detailed
+  // text gives up pixels before that, down to 9. On a handheld it keeps the size an eye needs
+  // there (ui/touch.ts's notePx).
+  const blurbPx = notePx(scene, 11, 1.1);
+  const leastPx = isHandheldDevice() ? blurbPx : Math.round(9 * Math.min(fontScale(scene), 1.1));
+  const farthest = items.reduce((a, b) => (tr(nameOnRoad(b, quantum)).length > tr(nameOnRoad(a, quantum)).length ? b : a));
+  const foot = footHeight({ scene, columns, status: costs, gapAfterStatus: GAP_AFTER_STATUS, confirm: { label: travel(farthest), onClick: () => {} } });
+  const probe = measureOnly(scene.add.text(0, 0, '', { ...blurbStyle, fontSize: `${leastPx}px` })).setVisible(false);
+  const longest = Math.max(...items.map((world) => probe.setText(blurbOf(world)).height));
+  probe.destroy();
+  const mapH = Math.min(MAP_H, PANE_FLOOR - foot - longest - 8 - mapTop);
   const mapBuild = buildQumatuomiMap(scene, { width: columns.rightColW, height: mapH, discoveredWorlds, look: uq?.quantumMap() });
   // buildQumatuomiMap does uniform scale-to-fit -- its returned width/height
   // are usually smaller than the requested budget on one axis, so the real
@@ -326,20 +329,12 @@ export function showBlochHub(scene: GuardianPanelHost) {
     // fixed line for an undiscovered world (the table row already reads
     // "???" and the map marker is already shrouded; a full paragraph of
     // course content for a world never visited would leak more than either
-    // of those does). Shrinks in whole-px steps (floor 9, same technique
-    // Majorana's own hybrid-fusion-lore description uses) -- reservedBelow
-    // covers everything still to come below it (status line, confirm
-    // button, footer) the same way Majorana's own reservedBelow does.
-    let descPx = notePx(scene, 11, 1.1);
-    const floorPx = Math.round(9 * Math.min(fontScale(scene), 1.1));
+    // of those does).
     const descText = scene.add
       .text(columns.rightColCenterX, detailTop, discovered ? blurbOf(preview) : 'Mist covers this land. You have not walked it yet.', blurbStyle)
       .setOrigin(0.5, 0);
     detailBlock.add(descText);
-    while (detailTop + descText.height + reservedBelow > CANVAS_H - 10 && descPx > floorPx) {
-      descPx -= 1;
-      descText.setFontSize(`${descPx}px`);
-    }
+    for (let px = blurbPx - 1; px >= leastPx && detailTop + descText.height + 4 + foot > PANE_FLOOR; px -= 1) descText.setFontSize(`${px}px`);
 
     const unlocked = isUnlocked(preview);
     const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
@@ -350,19 +345,9 @@ export function showBlochHub(scene: GuardianPanelHost) {
     const rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: detailTop + descText.height + 4,
-      colW: columns.rightColW,
-      // 4 rather than the usual 6: this is the densest guardian panel in the
-      // game and the 2px is worth reclaiming here.
-      gapAfterStatus: 4,
-      // This pane's height is set by its own content (table, map, blurb,
-      // status, button), not by the column beside it, so the button is the
-      // one part still free to give: it shrinks toward its floor until it
-      // clears the canvas floor less the panel's own bottom margin. Binds
-      // only with every world listed (Superposition Mode), the longest
-      // Detailed blurb and the Large preset all at once.
-      maxBottom: CANVAS_H - 16,
+      gapAfterStatus: GAP_AFTER_STATUS,
       status: isCurrent
         ? say('You are standing in World {n}, {world}.', { n: preview, world: name })
         : !discovered
@@ -383,7 +368,7 @@ export function showBlochHub(scene: GuardianPanelHost) {
           : say('In Epoch {n}. Costs {cost} qumatessence (one-time).', { n: viewEpoch, cost: BLOCH_DESTINATION_COST })
         : unlocked
         ? 'Already unlocked, free to travel.'
-        : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: BLOCH_DESTINATION_COST }),
+        : costs,
       // No confirm button for the world the player is already standing in,
       // or for one they have not discovered yet -- neither is a destination
       // Bloch can fold them to.
@@ -391,14 +376,13 @@ export function showBlochHub(scene: GuardianPanelHost) {
         isCurrent || !discovered
           ? undefined
           : {
-              label: say('Travel to {world}', { world: name }),
+              label: travel(preview),
               onClick: () => travelTo(scene, preview, viewEpoch, quantum, unlocked, unlockedWorlds),
               dimmed: !unlocked && tokens < BLOCH_DESTINATION_COST,
             },
     });
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelHeight = columnsBottom + 14 - top;

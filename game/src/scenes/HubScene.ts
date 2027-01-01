@@ -40,7 +40,9 @@ import {
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  wayOutRoom,
+  toCorner,
 } from './panels/listDetail';
 import { makeQumatexMotif, makeRoadMotif, paintRoadMotif, type LandColors } from '../art/labMotifs';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
@@ -970,7 +972,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // never opened from the Lab) uses this, so it's the only footer variant
   // GuardianPanelHost needs to provide.
   renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number): number {
-    const btn = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, 'Farewell', () => this.closeDialogue(), 260);
+    const btn = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => this.closeDialogue()));
     return footerY + btn.height;
   }
 
@@ -983,8 +985,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }));
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -1267,6 +1269,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       x: leftX,
       y: columnsTop,
       width: leftColW,
+      wayOut: columns.wayOut,
       items: entries,
       idFor: (e) => e.material.name,
       labelFor: (e) => (e.discovered ? materialDisplayName(e.material) : '???'),
@@ -1330,6 +1333,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         ? materialBlurb(material)
         : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
       const scale = fontScale(this);
+      const floor = CANVAS_H - wayOutRoom(this, container, columns);
       let blurbBase = 12;
       const blurbText = this.add
         .text(rightColCenterX, rightY, blurb, {
@@ -1342,16 +1346,16 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         .setOrigin(0.5, 0);
       container.add(blurbText);
       const reservedBelow = 8 + 30 + bottomMargin; // gap + footer-button estimate + margin
-      while (rightY + blurbText.height + reservedBelow > CANVAS_H - 10 && blurbBase > 9) {
+      while (rightY + blurbText.height + reservedBelow > floor - 10 && blurbBase > 9) {
         blurbBase -= 1;
         blurbText.setFontSize(`${Math.round(blurbBase * scale)}px`);
       }
       // The longest blurbs at the Large text size still pass the bottom of the
       // canvas at that floor; closing the lines up is what is left to give.
-      if (rightY + blurbText.height + 8 + bottomMargin > CANVAS_H - 4) blurbText.setLineSpacing(2);
+      if (rightY + blurbText.height + 8 + bottomMargin > floor - 4) blurbText.setLineSpacing(2);
       // In a language that takes more words the crystal gives up the rest: it
       // stands smaller, and what is under it moves up.
-      const over = Math.min(rightY + blurbText.height + 8 + bottomMargin - (CANVAS_H - 4), DETAIL_STAGE_H * 0.4);
+      const over = Math.min(rightY + blurbText.height + 8 + bottomMargin - (floor - 4), DETAIL_STAGE_H * 0.4);
       if (over > 0) {
         crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
         nameText.y -= over;
@@ -1361,8 +1365,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       rightY += blurbText.height + 8;
     }
 
-    const leftBottom = renderListColumnFooter(this, container, columns, leftY + 10, 'Close', () => this.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(this, container, columns, leftY, rightY, () => this.closeDialogue());
     insertColumnDivider(this, container, dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;

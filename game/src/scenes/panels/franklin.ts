@@ -30,9 +30,11 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   renderPassiveDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  DETAIL_STAGE_H,
 } from './listDetail';
 
 // Franklin stands at world 9's middle tile (WORLD_GUARDIANS) and teaches
@@ -82,7 +84,7 @@ import {
 const OWNER: PassiveOwner = 'franklin';
 // The slot button's own font cap: the left column is 200px wide and the
 // label has to stay on one line there at the largest text-size preset,
-// which the footer's own uncapped size would not.
+// which the uncapped size of the other buttons would not.
 const SLOT_BUTTON_CAP = 1.3;
 
 // Which currently active passives a newly activated `id` would push out:
@@ -150,14 +152,14 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
   });
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
   const slotButtonPx = `${notePx(scene, 12, SLOT_BUTTON_CAP)}px`;
 
-  // The slot button sits between the rows and Farewell, so the list is told
+  // The slot button sits under the rows, so the list is told
   // to keep that much room free (measured off a throwaway sample, the same
   // technique renderListColumn itself uses for its rows) rather than fitting
-  // its rows right up to the footer.
+  // its rows right up to the foot of the column.
   const sample = scene.addDialogueButtonAt(container, -1000, -1000, 'Sample', () => {}, columns.leftColW, slotButtonPx);
   const slotButtonH = sample.height;
   sample.destroy();
@@ -171,6 +173,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    wayOut: columns.wayOut,
     items: FRANKLIN_PASSIVE_IDS,
     idFor: (id) => id,
     labelFor: (id) => PASSIVES[id].name,
@@ -209,7 +212,7 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
   // tag uses). Sharing the button's row is what keeps the ladder from costing
   // the list a row at the largest text-size preset; where the full label and
   // the diamonds would not fit the column side by side, the label drops to
-  // its short form. Rendered into chromeBlock with the footer, since both sit
+  // its short form. Rendered into chromeBlock with the way out, since both sit
   // under the list and are laid out together.
   const renderSlotRow = (used: number, slots: number, tokens: number, atY: number): number => {
     const full = slots >= PASSIVE_MAX_SLOTS;
@@ -235,16 +238,12 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     return atY + btn.height;
   };
 
-  const renderDetail = () => {
-    killTweensDeep(scene, detailBlock);
-    detailBlock.removeAll(true);
-    chromeBlock.removeAll(true);
+  const registry = scene.game.registry;
+  const active = activePassiveIds(registry, OWNER);
+  const tokens = (registry.get('qumatessence') as number) || 0;
 
-    const registry = scene.game.registry;
+  const drawDetail = (less: number): number => {
     const unlocked = (registry.get('passivesUnlocked') as string[]) ?? [];
-    const active = activePassiveIds(registry, OWNER);
-    const slots = passiveSlotCount(registry, OWNER);
-    const tokens = (registry.get('qumatessence') as number) || 0;
     const id = preview;
     const passive = PASSIVES[id];
     const name = passive.name;
@@ -261,7 +260,9 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
       isActive ? 1 : 0.45,
       columns.rightColCenterX,
       rightY,
-      columns.rightColW
+      columns.rightColW,
+      undefined,
+      DETAIL_STAGE_H - less
     );
 
     const descText = scene.add
@@ -281,9 +282,8 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status,
       confirm: {
         label: say(!isLearned ? 'Learn {name}' : isActive ? 'Set {name} aside' : 'Make {name} active', { name }),
@@ -295,10 +295,17 @@ export function showFranklinPanel(scene: GuardianPanelHost) {
         dimmed: (!isLearned && tokens < passive.cost) || (isLearned && !isActive && tooFewSlots),
       },
     });
+    return rightY;
+  };
 
-    const slotBottom = renderSlotRow(passiveSlotsUsed(active), slots, tokens, listResult.bottom + 6);
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, slotBottom + 4, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+  const renderDetail = () => {
+    killTweensDeep(scene, detailBlock);
+    detailBlock.removeAll(true);
+    chromeBlock.removeAll(true);
+
+    const rightY = drawPane(scene, detailBlock, drawDetail);
+    const slotBottom = renderSlotRow(passiveSlotsUsed(active), passiveSlotCount(registry, OWNER), tokens, listResult.bottom + 6);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, slotBottom, rightY, () => scene.closeDialogue(), 4);
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
     const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);

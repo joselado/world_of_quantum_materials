@@ -18,11 +18,13 @@ import {
   PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
-  renderListColumnFooter,
+  renderWayOut,
   powerFact,
   renderFactLine,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  type ListDetailColumns,
   renderTreeHeading,
   treeHeadingHeight,
   insertColumnDivider,
@@ -101,10 +103,6 @@ export function showLandauPanel(scene: GuardianPanelHost) {
     quote: guardianQuoteFor('landau', storyLength(scene.game.registry)),
   });
 
-  // Farewell rides inside the left column beneath its rows
-  // (renderListColumnFooter, called from renderAnalyticColumns), not in a full-width row
-  // under both columns -- the left column is the shorter of the two, so a
-  // footer inside it costs the panel no height at all.
   y = renderAnalyticColumns(scene, container, y, panelWidth);
   y += 8;
 
@@ -120,7 +118,7 @@ export function showLandauPanel(scene: GuardianPanelHost) {
 // uses (STYLE.md's "List+detail panels").
 function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, y: number, panelWidth: number): number {
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   const ids = onSale(scene, ANALYTIC_MOVE_IDS);
@@ -151,6 +149,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       x: columns.leftX + TREE_ENTRY_INDENT,
       y: leftY,
       width: columns.leftColW - TREE_ENTRY_INDENT,
+      wayOut: columns.wayOut,
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => (cls === assigned ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
@@ -173,9 +172,10 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
     leftY = listResult.bottom;
   });
 
-  const rightBottom = renderAnalyticColumn(scene, container, openId, previewClass, columns.rightColCenterX, columnsTop, columns.rightColW);
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
-  const columnsBottom = Math.max(leftBottom, rightBottom);
+  const pane = scene.add.container(0, 0);
+  container.add(pane);
+  const rightBottom = drawPane(scene, pane, (less) => renderAnalyticColumn(scene, pane, openId, previewClass, columns, columnsTop, TUNED_MOVE_STAGE_H - less));
+  const columnsBottom = renderWayOut(scene, container, columns, leftY, rightBottom, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }
@@ -185,10 +185,11 @@ function renderAnalyticColumn(
   container: Phaser.GameObjects.Container,
   id: string,
   previewClass: MoveClass,
-  centerX: number,
+  columns: ListDetailColumns,
   y: number,
-  colW: number
+  stageH: number
 ): number {
+  const { rightColCenterX: centerX, rightColW: colW } = columns;
   // The stage and its caption follow the row picked in the column beside
   // them (previewClass), not the move's saved tuning: picking Magnon shows a
   // magnon-coloured lance captioned "Magnon Lance" at once, before anything
@@ -197,9 +198,6 @@ function renderAnalyticColumn(
   const displayName = moveDisplayName(scene.game.registry, id, previewClass);
   const activeClass = getTunedMoveClass(scene.game.registry, id);
   const level = getMoveLevel(scene.game.registry, id);
-  // The stage runs at the taller TUNED_MOVE_STAGE_H rather than the ordinary
-  // detail-pane block: this panel's height is set by its left column, so the
-  // room is already reserved (listDetail.ts).
   let ny = renderMoveDetailHeader(
     scene,
     container,
@@ -211,7 +209,7 @@ function renderAnalyticColumn(
     colW,
     level,
     undefined,
-    TUNED_MOVE_STAGE_H
+    stageH
   );
   ny = renderFactLine(scene, container, powerFact(scene.game.registry, id), centerX, ny, colW) + 4;
 
@@ -253,9 +251,8 @@ function renderAnalyticColumn(
   return renderStatusAndConfirm({
     scene,
     container,
-    centerX,
+    columns,
     y: ny,
-    colW,
     status: statusLabel,
     statusCap: 1.15,
     confirm: commit,

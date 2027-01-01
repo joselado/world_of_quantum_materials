@@ -143,7 +143,7 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
-import { PAGE_OF_SELECTED } from './panels/listDetail';
+import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
@@ -4480,25 +4480,23 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // A guardian panel only ever needs a way to close. Leaving a world is a
   // thing the player walks to and presses at (confirmGate), never a button
   // inside a shop, so no guardian's panel carries one.
-  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number): number {
-    const btn = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, 'Farewell', () => this.closeDialogue(), 260);
+  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number, panelWidth?: number): number {
+    const btn = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => this.closeDialogue()), panelWidth);
     return footerY + btn.height;
   }
 
   // Two-button variant for a guardian panel with a pending two-step pick
   // (Majorana's first-crystal choice, Anderson's dope-in choice) --
-  // `cancelLabel`'s handler backs out of just the pending pick, Farewell
-  // backs out of the whole panel, side by side in one row rather than
-  // stacking two
-  // separate footer rows.
+  // `cancelLabel`'s handler backs out of just the pending pick, in the middle
+  // of the panel, and Farewell backs out of the whole panel, in its corner.
   renderCancelFarewellFooter(
     container: Phaser.GameObjects.Container,
     footerY: number,
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }));
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -4800,8 +4798,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.add(note);
     y += note.height + 16;
 
-    y = this.renderFarewellFooter(container, y);
-    y += 12;
+    y = this.renderFarewellFooter(container, y, panelWidth);
+    y += 14;
 
     const panelHeight = y - top;
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);

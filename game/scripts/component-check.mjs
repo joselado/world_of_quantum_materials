@@ -114,6 +114,35 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     }, SEED);
+    // What is wrong with the Farewell of the open panel: it stands in the bottom right
+    // corner of the frame, clear of every other word and plate. Nothing for a panel without one.
+    await page.evaluateOnNewDocument(() => {
+      window.__farewellFaults = () => {
+        const flat = (list) => list.filter((o) => o.visible && o.alpha > 0).flatMap((o) => (o.list ? [o, ...flat(o.list)] : [o]));
+        const out = [];
+        for (const scene of window.__game.scene.getScenes(true)) {
+          const drawn = flat(scene.dialogueContainer?.list ?? []);
+          const way = drawn.find((o) => o.text === 'Farewell' && o.input?.enabled);
+          const frame = drawn.find((o) => o.constructor.name === 'PanelFrame');
+          if (!way || !frame) continue;
+          const b = way.getBounds();
+          const corner = { right: frame.x + frame.width / 2 - 18, bottom: frame.y + frame.height / 2 - 14 };
+          if (Math.abs(b.right - corner.right) > 1.5 || Math.abs(b.bottom - corner.bottom) > 1.5) {
+            out.push(`Farewell ends at ${[b.right, b.bottom].map(Math.round)} and the corner is at ${[corner.right, corner.bottom].map(Math.round)}`);
+          }
+          for (const o of drawn) {
+            if (o === way || typeof o.text !== 'string' || !o.text.trim()) continue;
+            const a = o.getBounds();
+            // A finger needs room between two plates, and a word only has to be clear.
+            const room = o.input?.enabled ? 12 : 0;
+            if (Math.min(a.right + room, b.right) - Math.max(a.left - room, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) {
+              out.push(`Farewell and "${o.text.slice(0, 26)}" stand in one place`);
+            }
+          }
+        }
+        return out;
+      };
+    });
     page.on('console', (msg) => {
       // Chrome's console text for a failed resource load is a generic
       // "Failed to load resource: the server responded with a status of 404
@@ -1185,6 +1214,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
     for (let i = 0; i < 6; i++) {
       stillActive = await readOverworldDialogueActive();
       if (!stillActive) break;
+      const misplaced = await page.evaluate(() => window.__farewellFaults());
+      if (misplaced.length) return { pass: false, detail: `world ${world}: ${misplaced.join(', ')}` };
       const r = await clickText(['Got it', 'Farewell', 'Close'], { wait: 3000 });
       if (!r.clicked) {
         const dump = await dumpOverworldDialogue();
@@ -4175,8 +4206,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const after = await read();
     expect('two points bought', first?.startsWith('Raise ') && after.stats === before.stats + 2 && after.money < before.money, { first, before, after });
     await page.screenshot({ path: `${SHOT_DIR}/keys-guardian.png` });
+    await tapKey('ArrowRight');
+    expect('Farewell right of the button', (await keyLit()) === 'Farewell', await keyLit());
     await tapKey('ArrowLeft');
-    expect('the way out', await lightUp('Farewell'), await keyLit());
+    expect('and back to the button', (await keyLit())?.startsWith('Raise '), await keyLit());
+    await tapKey('ArrowRight');
     await tapKey('Enter');
     const out = await read();
     expect('out of the panel, and still in the world', !out.open && out.here, out);
@@ -4932,6 +4966,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             return;
           }
         }
+        for (const fault of window.__farewellFaults()) problems.push(`${where}: ${fault}`);
       };
       const counts = {};
       for (const [name, open] of panels) {
@@ -6366,7 +6401,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
             }
           }
         }
-        return out;
+        return [...out, ...window.__farewellFaults().map((fault) => `${where}: ${fault}`)];
       },
       { where, target: LEAST_TARGET, text: LEAST_TEXT, H: CANVAS_H }
     );

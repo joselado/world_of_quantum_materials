@@ -31,10 +31,12 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
   PAGE_OF_SELECTED,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
+  drawPane,
+  DETAIL_STAGE_H,
 } from './listDetail';
 
 // Anderson stands at world 6's middle tile (WORLD_GUARDIANS) and lets the
@@ -207,7 +209,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
 
       const sorted = pool.slice().sort((a, b) => byShownName(a.name, b.name));
       const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-      const columns = listDetailColumns(panelLeft);
+      const columns = listDetailColumns(panelLeft, 'Farewell');
       const columnsTop = y;
 
       let preview = sorted.some((c) => c.name === scene.andersonHostPreview) ? (scene.andersonHostPreview as string) : sorted[0].name;
@@ -218,6 +220,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         x: columns.leftX,
         y: columnsTop,
         width: columns.leftColW,
+        wayOut: columns.wayOut,
         items: sorted,
         idFor: (m) => m.name,
         labelFor: (m) => m.name,
@@ -240,11 +243,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
       const detailBlock = scene.add.container(0, 0);
       container.add(detailBlock);
 
-      const renderDetail = () => {
-        killTweensDeep(scene, detailBlock);
-        detailBlock.removeAll(true);
-        chromeBlock.removeAll(true);
-
+      const drawDetail = (less: number): number => {
         const previewMaterial = findMaterialByName(preview);
         let rightY = columnsTop;
         if (previewMaterial) {
@@ -255,6 +254,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
           rightY = renderDetailCrystalHeader(scene, detailBlock, previewMaterial, columns.rightColCenterX, rightY, columns.rightColW, {
             drawAs: getPlayerMaterial(scene.game.registry),
             dopant: { color: previewMaterial.color, variant: previewMaterial.variant },
+            stageH: DETAIL_STAGE_H - less,
           });
 
           const unlockedHosts = (scene.game.registry.get('andersonUnlockedHosts') as string[]) ?? [];
@@ -267,9 +267,8 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
           rightY = renderStatusAndConfirm({
             scene,
             container: detailBlock,
-            centerX: columns.rightColCenterX,
+            columns,
             y: rightY,
-            colW: columns.rightColW,
             // Capped tighter than the other panels' 1.2, for the same
             // reason the headline above is: this pane sits under two extra
             // header lines of Anderson's own.
@@ -301,9 +300,16 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
             },
           });
         }
+        return rightY;
+      };
 
-        const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-        const columnsBottom = Math.max(leftBottom, rightY);
+      const renderDetail = () => {
+        killTweensDeep(scene, detailBlock);
+        detailBlock.removeAll(true);
+        chromeBlock.removeAll(true);
+
+        const rightY = drawPane(scene, detailBlock, drawDetail);
+        const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
         insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
         finishPanel(columnsBottom + 14, chromeBlock);
       };
@@ -389,8 +395,7 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         (row) => row.moveId !== null && !affordable
       );
     }
-    // Shares one row with Farewell (side by side, same convention the goal
-    // panel's own Farewell/Continue footer uses) rather than stacking two
+    // Shares one row with Farewell, which has its corner, rather than stacking two
     // separate footer rows -- this step already carries the most chrome of
     // any state in the panel (avatar, intro, "Learn which move" label, the
     // move list itself), so reclaiming a full row's height here is what
@@ -402,12 +407,12 @@ export function showAndersonPanel(scene: GuardianPanelHost) {
         scene.andersonMovePage = 0;
         destroyPanel(scene);
         showAndersonPanel(scene);
-      }) + 12;
+      }) + 14;
     footerRendered = true;
   }
   if (!footerRendered) {
     y += 8;
-    y = scene.renderFarewellFooter(container, y) + 12;
+    y = scene.renderFarewellFooter(container, y) + 14;
   }
 
   finishPanel(y, container);
