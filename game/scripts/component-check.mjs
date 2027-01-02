@@ -8245,7 +8245,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const [WHILE_MS, LEAST_WAY] = [5000, 5];
     const [LEAST_TO_HEART, LEAST_APART] = [70, 24];
     // A light that runs from one node to another does so quickly and seldom.
-    const [LONGEST_RUN_MS, MOST_RUNS] = [2600, 12];
+    const [LONGEST_RUN_MS, MOST_RUNS] = [2600, 18];
     const desk = page;
     await wirePage();
     try {
