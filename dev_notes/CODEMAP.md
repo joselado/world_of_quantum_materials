@@ -3115,7 +3115,8 @@ goes on from under the last rows to `COUNTRY_TILES` (76), where the air has all 
 2 x 2 tiles (`TILES`), wider ones far to the sides (`WIDE`), and single tiles inside the grid, each in its own colour as in the rows, so the road and the water
 keep their edges from one to the other. All pieces have one size, so no hill changes its shape in sight. The heights are `heightOf`,
 the colours those of the rows (`groundColors`, `landRows.ts`'s `risenOn` and `lit`), and the road has its side in the
-colours of the bank. In the open canyon there is no land but the road, with sides of rock, and the pillars as plain
+colours of the bank. In World 10 the road there takes the traced outline
+(`plan.contours`) as in the rows, and lies over the land of the next stretch (`roadOrder`). In the open canyon there is no land but the road, with sides of rock, and the pillars as plain
 blocks (`canyon.ts`'s `pillarsFrom`). Which pieces are drawn is chosen once for each tile the player is on (`lay`). A piece is built once, the coming ones a little on every frame, and stays for as long
 as the plan. At the entrance of a world the ones past `LATER_TILES` (48), which are nearly all air, come over the first dozen
 frames in the same way. All countries write with one `LandWriter`, so where another one is drawn, as that of an arena, a stretch
