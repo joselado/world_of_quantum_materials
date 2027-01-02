@@ -549,6 +549,11 @@ export class UltraquantumBattle {
     return moveIds.filter((id) => throwsQuantum(registry, id));
   }
 
+  // What the meter takes of the screen, also while it is away.
+  meterBox(): Phaser.Geom.Rectangle[] {
+    return this.chip ? [this.chip.box()] : [];
+  }
+
   // What of the meter the light of the keys reaches, after the attacks.
   wheel(): Phaser.GameObjects.Arc[] {
     return this.held ? [] : (this.chip?.plates() ?? []);

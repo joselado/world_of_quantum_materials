@@ -31,7 +31,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
     page1:
       'The stone here wore down to sand long ago, and only its lattice stayed. A palm stands on every site, one pattern in both directions, for as far as you can see. Nobody planted them. Walk one cell and you have walked them all. The surveyor counted palms until lunch, and then she wrote, "See above."\n\nA pattern this strict is a law. An electron that obeys it cannot belong to one palm, so it belongs to all of them at once. It flows through the grove, and not one trunk stops it. This is a Bloch state.',
     page2:
-      'The aisles alternate, narrow and wide, so a cell holds two palms. A wave can be in step on the two or out of step, and an energy gap opens between.\n\nThe Decoherence does not need to fell a single palm. It nudges one a finger out of line, and then another. The wave loses the beat, scatters from palm to palm, and forgets where it was going. Far ahead waits the last thing that kept the rhythm. It keeps it still, grain by grain, and no two grains keep the same one.',
+      'The aisles alternate, narrow and wide, so a cell holds two palms. A wave can be in step on the two or out of step, and an energy gap opens between.\n\nThe Decoherence does not need to fell a single palm. It moves one a little out of line, and then another. The wave loses the beat, scatters from palm to palm, and forgets where it was going. Far ahead waits the last thing that kept the rhythm. It keeps it still, grain by grain, and no two grains keep the same one.',
   },
   3: {
     page1:
@@ -71,7 +71,7 @@ export const WORLD_LORE: Partial<Record<number, WorldLore>> = {
   },
   9: {
     page1:
-      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. A volcano stands over the pass, and a piece of its rim is missing. That is where the light comes out. The ground is patched from places you know, with a bit of field, a strip of ledge and a slab of ice.\n\nIn the Lab they say that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every missing piece here is an honest answer.',
+      'The surveyor\'s trace ends here. A thin line of frost runs over the warm rock to the edge of the lava, and then it turns home. A volcano stands over the pass, and a piece of its rim is missing. That is where the light comes out. The ground is patched from places you know, with a bit of field, a strip of ledge and a slab of ice.\n\nAnderson says that a perfect crystal keeps its secrets. Take one atom out, and listen. The electrons ring around the vacancy, like water around a stone, and the rings tell you what kind of crystal you are standing on. Every missing piece here is an honest answer.',
     page2:
       'Put the same impurity into four crystals, and you hear four different songs. The pitch belongs to the crystal. The stone only decides how loud.\n\nOne vacancy is a question. The Decoherence asks ten thousand at once. The echoes cross, no wave finds its way through, and every state sits down where it is and stays. No gap has opened, and still nothing moves. Someone ahead has answered every question so far. No two reports agree on what crystal it is. They all agree that it was very helpful.',
   },

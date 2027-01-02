@@ -125,8 +125,8 @@ const rows = (): Row[] => [
   [MATERIAL_TYPE_NAMES, TYPE, 'Fibonacci Phase'],
   [TYPE_FALLBACK_BLURBS, TYPE, `One crystal that is a superconductor in one region and a fractional Chern insulator in another. Together they are predicted to host the Fibonacci anyon. ${PREDICTED}`],
   [ENCOUNTER_GREETINGS, TYPE, '{name} remembers every way it was ever turned.'],
-  [VICTORY_LINES, TYPE, '{name} keeps every turn it was given, and now this one too. Victory!'],
-  [DEFEAT_LINES, TYPE, '{name} closes its spiral around you. Defeat.'],
+  [VICTORY_LINES, TYPE, '{name} keeps every turn it was given, and now this one too.'],
+  [DEFEAT_LINES, TYPE, '{name} closes its spiral around you. This battle is lost.'],
   [
     BUILT_IN_PASSIVES,
     FIBONACCI_AURA,

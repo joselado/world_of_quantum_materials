@@ -11,8 +11,8 @@ import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
-import { isShore } from './coast';
-import type { CoastLine } from './coast';
+import { GREEN, cut, isShore } from './coast';
+import type { CoastLine, Deep } from './coast';
 import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
@@ -388,13 +388,13 @@ function* buildGround(view: TerrainView, gy: number): Build<Ground> {
       const [far, near] = colors(tile, inside && tile.kind !== 'path' ? tile.regionTint : tile.marginTint);
       const put = (p: ContourPoint, color?: number) => land(p.x, p.y, color ?? (far === near ? far : blend(far, near, share(p.y))));
       const deep = coast.at(x, gy);
+      const water = (p: ContourPoint, color: number) => ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, color, Look.Mark, 0.8);
       // The open sea has no ground.
-      if (!contour && deep < SHALLOW_TO - 1) continue;
+      if (!contour && deep < DEEP) continue;
       const outline = contour ? contour.outline : SQUARE.map(([dx, dy]) => ({ x: x + dx, y: gy + dy }));
       // Most tiles are land all over, and only the ones that an edge goes through are cut finely.
-      if (deep > GREEN + 1.2) fill(outline, put);
-      else if (contour || (Math.abs(deep) > 1.2 && deep < GREEN - 1.2)) shore(view, coast, outline, put, drop);
-      else for (const [dx, dy] of QUARTERS) shore(view, coast, QUARTERS.map(([qx, qy]) => ({ x: x + dx + qx, y: gy + dy + qy })), put, drop);
+      if (deep > DRY) fill(outline, put);
+      else for (const part of contour ? [outline] : shoreParts(x, gy, deep)) shore(view, coast, part, put, water);
       if (contour) fades(view, contour, gy, -drop, false);
     }
   } else if (!isOpen(view, gy)) {
@@ -485,10 +485,17 @@ const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.
 // The quarters of a tile, which are also the corners of one of them, in order.
 const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
 const SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 3, -0.12, -3.2];
+const [WET, FOAM_TO, SHALLOW_TO] = [0.3, -0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
-function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, drop: number) {
+// A tile with its middle so far from the water is land all over, and one so far out is only sea.
+export const [DRY, DEEP] = [GREEN + 1.2, SHALLOW_TO - 1];
+// What is cut of a tile at the coast: all of it, or its quarters where an edge goes through.
+export function shoreParts(x: number, y: number, deep: number): ContourPoint[][] {
+  if (Math.abs(deep) > 1.2 && deep < GREEN - 1.2) return [SQUARE.map(([dx, dy]) => ({ x: x + dx, y: y + dy }))];
+  return QUARTERS.map(([dx, dy]) => QUARTERS.map(([qx, qy]) => ({ x: x + dx + qx, y: y + dy + qy })));
+}
+export function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, water: (p: ContourPoint, color: number) => void) {
   let [low, high] = [Infinity, -Infinity];
   const pts = outline.map(({ x, y }) => {
     const z = coast.at(x, y);
@@ -507,27 +514,11 @@ function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], lan
   band(GREEN, Infinity, (p) => land(p));
   band(WET, GREEN, (p) => land(p, of.beach));
   band(0, WET, (p) => land(p, of.wet));
-  const water = (color: number, alpha: number) => (p: Deep) => ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, clear(color, alpha), Look.Mark, 0.8);
-  band(FOAM_TO, 0, water(of.foam, 0.85));
-  band(SHALLOW_TO, FOAM_TO, (p) => water(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)(p));
+  band(FOAM_TO, 0, (p) => water(p, clear(of.foam, 0.85)));
+  band(SHALLOW_TO, FOAM_TO, (p) => water(p, clear(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)));
 }
 
-// The part of a shape that lies above a level (`side` 1) or under it.
-type Deep = ContourPoint & { z: number };
-function cut(pts: Deep[], level: number, side: 1 | -1): Deep[] {
-  const part: Deep[] = [];
-  let a = pts[pts.length - 1];
-  for (const b of pts) {
-    const [da, db] = [side * (a.z - level), side * (b.z - level)];
-    const t = da / (da - db);
-    if (da > 0 !== db > 0) part.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level });
-    if (db > 0) part.push(b);
-    a = b;
-  }
-  return part;
-}
-
-function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
+export function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
   const tris = outline.length > 4 ? (triangulate(outline) ?? earcut(outline)) : outline.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
   for (const i of tris) use(outline[i]);
 }

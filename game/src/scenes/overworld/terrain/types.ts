@@ -76,6 +76,8 @@ export interface TileFeature {
 export interface TerrainPlan {
   tiles: TerrainTile[][];
   farEdgeRow: number;
+  // The row of the pass: the far edge, but for World 10, whose own land goes on behind it.
+  passRow: number;
   closed: boolean;
   // The guardian's tile, on the top of its hill (relief.ts).
   mid: GridPoint;

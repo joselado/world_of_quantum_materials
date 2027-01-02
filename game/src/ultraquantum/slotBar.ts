@@ -66,6 +66,7 @@ export function drawSlotBar(scene: Phaser.Scene, look: SlotBarLook): SlotBar {
     hpFill: gauges[0].fill,
     statusLabel,
     top: TOP_RAIL,
+    box: new Phaser.Geom.Rectangle(BOSS_BAR_LEFT, TOP_RAIL, width, height),
     // A hair of life is still a part that stands.
     setHp: (fraction) => gauges.forEach((g, i) => g.set(Phaser.Math.Clamp(fraction * look.slots - i, 0, 1))),
     say,

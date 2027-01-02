@@ -238,8 +238,9 @@ const AHEAD_SHARE = 0.55;
 function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
   const cols = gridW();
   const rows = plan.tiles.length;
-  const farEdgeRow = plan.farEdgeRow;
-  const minRow = farEdgeRow - DRAW_DISTANCE_TILES;
+  const { farEdgeRow, passRow } = plan;
+  // At the sea there is no land past the far edge.
+  const minRow = plan.coast?.north ? farEdgeRow : farEdgeRow - DRAW_DISTANCE_TILES;
   const isPath = (x: number, y: number): boolean => {
     if (x < 0 || x >= cols || y >= rows) return false;
     const row = plan.tiles[Math.max(farEdgeRow, y)];
@@ -254,7 +255,7 @@ function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
   let throatSum = 0;
   let throatCount = 0;
   for (let x = 0; x < cols; x++) {
-    if (isPath(x, farEdgeRow)) {
+    if (isPath(x, passRow)) {
       throatSum += x;
       throatCount++;
     }
@@ -266,7 +267,7 @@ function* graphSteps(plan: TerrainPlan, ahead: boolean): Steps<NetGraph> {
   const rowsMap = new Map<number, NetNode[]>();
   for (let y = minRow; y < (ahead ? farEdgeRow : rows); y++) {
     yield;
-    const density = ahead ? AHEAD_SHARE * NODE_DENSITY_NEAR * nextShare(farEdgeRow, y) : densityAt(y, farEdgeRow);
+    const density = ahead ? AHEAD_SHARE * NODE_DENSITY_NEAR * nextShare(farEdgeRow, y) : densityAt(y, passRow);
     for (let x = -aside; x < cols + aside; x++) {
       if (isPath(x, y) || isSea(plan, x, y) || !(isNodeAt(x, y, density) || alwaysNode(x, y))) continue;
       const node: NetNode = {
@@ -396,8 +397,8 @@ function quantGlow(glow: number): number {
 // fallen and the pass leads to the map of the worlds instead. A battle has none: it belongs
 // to the walk up to the pass, and half of it would lie behind the plates.
 export function eventHorizonAt(view: TerrainView): EventHorizon | null {
-  if (view.overlook || view.arena || view.plan.closed || view.gate?.open) return null;
-  const rows = view.camY - view.plan.farEdgeRow;
+  if (view.arena || view.plan.closed || view.gate?.open) return null;
+  const rows = view.camY - view.plan.passRow;
   if (rows >= HOLE_REVEAL_ROWS) return null;
   const graph = graphFor(view);
   const reveal = Phaser.Math.Clamp((HOLE_REVEAL_ROWS - rows) / (HOLE_REVEAL_ROWS - HOLE_FULL_ROWS), 0, 1);
@@ -431,11 +432,12 @@ export function drawGroundNetwork(view: TerrainView) {
   visible.length = 0;
   resetStyles();
 
-  // Past the cliff there is nothing, not even this.
-  const minRow = Math.max(view.overlook ? plan.farEdgeRow : graph.minRow, Math.floor(camY - DRAW_DISTANCE_TILES));
+  const minRow = Math.max(graph.minRow, Math.floor(camY - DRAW_DISTANCE_TILES));
   const maxRow = Math.min(plan.tiles.length - 1, Math.floor(camY) + ROWS_BEHIND);
   const cols = gridW();
   const holeInView = !next && eventHorizonAt(view) !== null;
+  // The colour of the player in the last rows before the pass goes out with the golem there.
+  const learns = !next && !view.gate?.open;
 
   // Project every node in the window first: a link needs both its ends, and
   // its far end may sit in a row this pass has not reached yet. A node stands
@@ -448,7 +450,7 @@ export function drawGroundNetwork(view: TerrainView) {
     const depthFar = camY - y + 0.5;
     const depthRatio = Phaser.Math.Clamp(airWay(depthFar / DRAW_DISTANCE_TILES), 0, 1);
     if (depthRatio > NET_MAX_DEPTH) continue;
-    const trunkBand = holeInView && convergence(y, plan.farEdgeRow) >= TRUNK_FROM;
+    const trunkBand = holeInView && convergence(y, plan.passRow) >= TRUNK_FROM;
     const keep = depthRatio <= THIN_FROM_DEPTH ? 1 + THIN_OVER : 1 + THIN_OVER - (1 + THIN_OVER - THIN_TO_SHARE) * ((depthRatio - THIN_FROM_DEPTH) / (NET_MAX_DEPTH - THIN_FROM_DEPTH));
     // As wide as the frame is at the farthest row a link from here reaches.
     const laneWindow = laneClipAt(depthFar + LINK_REACH) + LINK_REACH;
@@ -477,7 +479,7 @@ export function drawGroundNetwork(view: TerrainView) {
   // of everything that reaches them -- a network is points joined by
   // weights, not lines with points buried under them.
   for (const a of visible) {
-    const conv = next ? 0 : convergence(a.y, plan.farEdgeRow);
+    const conv = next ? 0 : convergence(a.y, plan.passRow);
     if (a.rollSlice !== slice) rollLinks(a, slice);
     for (let i = 0; i < a.links.length; i++) {
       const b = a.links[i];
@@ -534,7 +536,7 @@ export function drawGroundNetwork(view: TerrainView) {
     // None of its halo is in the frame.
     const reach = HALO_REACH_MAX * TILE_PX * n.scale;
     if (n.sy - reach > CANVAS_H || n.sx + reach < shown.x0 || n.sx - reach > shown.x1) continue;
-    drawNode(g, n.sx, n.sy, n.scale, n.depth, n.there, haze, n.hash, Math.max(n.glow, n.spark), next ? 0 : mirrorAt(n.y, plan.farEdgeRow), view.playerColor);
+    drawNode(g, n.sx, n.sy, n.scale, n.depth, n.there, haze, n.hash, Math.max(n.glow, n.spark), learns ? mirrorAt(n.y, plan.passRow) : 0, view.playerColor);
   }
 }
 

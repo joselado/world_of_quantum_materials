@@ -50,7 +50,7 @@ const KIND_OF = {
   'ultraquantum/worldNames.ts': 'names',
 };
 // Nothing in these is read by a player.
-const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores)\.ts$/, /\.d\.ts$/];
+const SKIP = [/^i18n\//, /^audio\//, /^art\/(?!passBoard)/, /^world\//, /^scenes\/overworld\//, /^data\/integrity\.ts$/, /^data\/save\.ts$/, /^ui\/motifs\//, /^main\.ts$/, /^scenes\/panels\/cloudDescription\.ts$/, /^ultraquantum\/(landPaint|strip|scores|motifs)\.ts$/, /\.d\.ts$/];
 // Words that look like a label and are none: scenes, easings, fonts, media
 // queries, a text measured and never shown.
 const NOT_TEXT = /^(Hub|Battle|Overworld|Title|Meta|Sample|Linear|(Sine|Cubic|Back|Quad|Expo)\.\w+|rgba?\(.*|WQM .*|SPACE|ENTER|ESC|\(pointer.*|\(prefers-.*|.*monospace|\w+:\d+|Decohered )$/;
@@ -228,6 +228,19 @@ export function faults(source, entry) {
   return out;
 }
 
+// Words that the glossary of LANGUAGES.md rules out, with what stands for them.
+const RULED_OUT = [
+  [/paritta(?!i)|paritus|paritett/i, '"sitoa pareiksi", "pariutuminen" or "parijako"'],
+  [/pari(ton|ttoma\S*) elektroni(?!en|m|l)/i, '"ilman paria jäänyt"'],
+  [/hyökkäy/i, '"isku"'],
+  [/välilyön/i, '"Space"'],
+  [/aikakau(dessa|sissa)/i, '"aikakaudella"'],
+  [/tavallisi(ssa|sta) tarjouksi/i, '"perustarjoukset"'],
+  [/(Bloch|Kramers|Anderson|Goldstone)in lause(?!k)/i, '"teoreema"'],
+  [/Kane-Mele(n|-malli)/, '"Kanen ja Melen malli"'],
+  [/Dzyaloshinskiin ja/, '"Dzyaloshinskii-Moriya-vuorovaikutus"'],
+];
+
 function main() {
   const args = process.argv.slice(2);
   const english = englishTexts();
@@ -288,6 +301,7 @@ function main() {
         const found = faults(source, entry);
         // Finnish joins two equal vowels of a compound with a hyphen, "rauta-atomi".
         if (lang === 'fi' && forms(entry).some((text) => /aatom/i.test(text))) found.push('lacks the hyphen before "atomi"');
+        if (lang === 'fi') for (const [word, instead] of RULED_OUT) if (forms(entry).some((text) => word.test(text))) found.push(`has a word that the glossary rules out, and ${instead} stands for it`);
         for (const fault of found) {
           problems.push(`${kind}.json: ${fault}: ${JSON.stringify(source.slice(0, 80))}`);
           broken += 1;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isMeasuring, measureOnly } from './text';
 
 // Every Text is drawn once when it is made. Phaser's constructor sets the words, the
 // padding, the line spacing and the letter spacing one after another, and each of them
@@ -27,6 +28,7 @@ export function installTextOnce(): void {
     try {
       text = new Phaser.GameObjects.Text(this.scene, x, y, words, style ?? {});
       making = false;
+      if (isMeasuring()) measureOnly(text);
       text.updateText();
     } finally {
       making = outer;

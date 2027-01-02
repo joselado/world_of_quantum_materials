@@ -179,6 +179,8 @@ export interface Nameplate {
   hpFill: Phaser.GameObjects.Rectangle;
   statusLabel: Phaser.GameObjects.Text;
   top: number;
+  // What it takes of the screen, without a status line that hangs under it.
+  box: Phaser.Geom.Rectangle;
   // Sets the bar to a fraction of full health. The plate owns the fill's
   // full width, which a nameplate and a boss banner draw at different sizes.
   // The first call places the bar; every later one slides it (makeGauge).
@@ -371,6 +373,7 @@ export function drawNameplate(scene: Phaser.Scene, opts: NameplateOptions): Name
     hpFill: gauge.fill,
     statusLabel,
     top,
+    box: new Phaser.Geom.Rectangle(opts.centerX - width / 2, top, width, height),
     setHp: gauge.set,
     destroy: () => {
       gauge.stop();
@@ -441,6 +444,7 @@ export function drawBossBar(scene: Phaser.Scene, opts: BossBarOptions): Nameplat
     hpFill: gauge.fill,
     statusLabel,
     top,
+    box: new Phaser.Geom.Rectangle(BOSS_BAR_LEFT, top, width, chipH),
     setHp: gauge.set,
     destroy: () => {
       gauge.stop();

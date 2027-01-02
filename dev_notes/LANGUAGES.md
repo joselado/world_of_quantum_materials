@@ -57,7 +57,8 @@ push. From time to time, or before a release, in `game/`:
    does not fit its panel, and on a text that was drawn without a translation.
 
 `npm run gate` runs `npm run i18n -- --check`, which fails only on a pair that would show
-something wrong: a slot or a formula that is not there, a dash, a colon, a character the fonts lack.
+something wrong: a slot or a formula that is not there, a dash, a colon, a character the fonts lack,
+or one of the few Finnish words that the glossary rules out (`RULED_OUT` in `i18n.mjs`).
 
 ## A new language
 
@@ -127,6 +128,7 @@ quiet and concrete.
 | antiferromagnet | antiferromagneetti |
 | antisite defect | paikanvaihtovirhe |
 | area law | pinta-alalaki |
+| attack, move | isku (the page ATTACKS is ISKUT), and the attacker is "hyökkääjä" |
 | ARPES | kulmaerotteinen fotoemissiospektroskopia (ARPES) |
 | band gap, gap, gapped, gapless | energiarako, rako, raollinen, raoton |
 | band inversion, inverted bands | kaistainversio, kääntyneet kaistat |
@@ -153,7 +155,7 @@ quiet and concrete.
 | commensurate | yhteismitallinen |
 | conductance, conductivity | konduktanssi, johtavuus |
 | conduction, valence band | johtavuuskaista, valenssikaista |
-| Cooper pair, pairing | Cooperin pari, pariutuminen |
+| Cooper pair, pairing, to pair | Cooperin pari, pariutuminen, sitoa pareiksi (never "parittaa" or "paritus", which is procuring) |
 | correlated | korreloitunut |
 | critical temperature, field, point | kriittinen lämpötila, kriittinen kenttä, kriittinen piste |
 | crystal momentum | kideliikemäärä |
@@ -170,6 +172,7 @@ quiet and concrete.
 | domain wall | aluereuna |
 | domain | alue |
 | doping, dopant | seostus, seostusatomi |
+| Dzyaloshinskii-Moriya interaction | Dzyaloshinskii-Moriya-vuorovaikutus |
 | easy axis, anisotropy | helppo akseli, anisotropia |
 | edge state, edge mode | reunatila, reunamoodi |
 | effective mass | efektiivinen massa |
@@ -213,6 +216,7 @@ quiet and concrete.
 | inverse participation ratio | käänteinen osallistumissuhde |
 | itinerant, localized | itinerantti (kulkeva), lokalisoitunut |
 | Josephson junction, weak link | Josephsonin liitos, heikko kytkös |
+| Kane-Mele model | Kanen ja Melen malli |
 | Kondo effect, temperature, lattice | Kondo-ilmiö, Kondo-lämpötila, Kondo-hila |
 | Kramers pair | Kramersin pari |
 | Landau level | Landau-taso |
@@ -260,7 +264,7 @@ quiet and concrete.
 | quantization, quantized | kvantittuminen, kvantittunut |
 | quantum anomalous Hall effect | kvanttianomaalinen Hall-ilmiö |
 | quantum critical point | kvanttikriittinen piste |
-| quantum epoch | kvanttiaikakausi |
+| quantum epoch | kvanttiaikakausi, "in the first epoch" is "ensimmäisellä aikakaudella" |
 | quantum Hall effect | kvantti-Hall-ilmiö |
 | quantum intelligence | kvanttiäly |
 | quantum spin Hall insulator | kvanttispin-Hall-eriste |
@@ -281,6 +285,7 @@ quiet and concrete.
 | semimetal, semiconductor | puolimetalli, puolijohde |
 | singlet, triplet | singletti, tripletti |
 | site, unit cell | hilapaikka, alkeiskoppi |
+| Space (the key) | Space, not "välilyönti" |
 | spin chain, spin wave | spinketju, spinaalto |
 | spin-density wave | spintiheysaalto |
 | spin-momentum locking | spinin ja liikemäärän lukittuminen |
@@ -294,6 +299,7 @@ quiet and concrete.
 | superconductor, superconductivity | suprajohde, suprajohtavuus |
 | supercurrent | supravirta |
 | superposition | superpositio |
+| theorem (Bloch, Kramers, Anderson, Goldstone) | teoreema (Blochin teoreema, Kramersin teoreema), not "lause" |
 | thermodynamic limit | termodynaaminen raja |
 | tight-binding model | tiukan sidoksen malli |
 | time-reversal symmetry | ajankääntösymmetria |
@@ -308,12 +314,14 @@ quiet and concrete.
 | unconventional | epätavanomainen |
 | unpaired | ilman paria jäänyt (not "pariton") |
 | upgrade | parantaa, parannus |
+| Usual offers, usual offers | Perustarjoukset, perustarjoukset |
 | vacancy | vakanssi |
 | valence bond | valenssisidos |
 | van der Waals material | van der Waals -materiaali |
 | vortex | vorteksi |
 | wavefunction, wave vector | aaltofunktio, aaltovektori |
 | winding number | kiertoluku |
+| wisp (of qumatessence) | hattara, never pilvi, which is a cloud of Kondo |
 | Z2 | Z2 |
 | zero mode | nollamoodi |
 | zigzag, armchair | siksak, nojatuoli |

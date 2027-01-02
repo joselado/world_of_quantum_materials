@@ -31,6 +31,9 @@ export const SHORE_END = 2;
 const ROAD = 2;
 // How far the land goes on around it, and around every other tile that is walked on.
 const BEACH = 1.7;
+// No part of it is farther from the water than this, so it is all of sand. A fight opens its own
+// clearing there, and one sees the middle of it beside that.
+const CAPE = 2.4;
 
 const norm = (dx: number, dy: number, x: number, y: number, square: number) => (Math.abs(dx / x) ** square + Math.abs(dy / y) ** square) ** (1 / square);
 
@@ -59,10 +62,21 @@ const join = (a: number, b: number, soft: number) => {
   return Math.max(a, b) + (h * h * soft) / 4;
 };
 
+// The coast made last at each end. The land built of a coast is kept from one visit of a world
+// to the next for as long as the coast is the same object (OverworldScene's checkTerrainPlan).
+const made: Record<'south' | 'north', { at: string; coast: Coast } | null> = { south: null, north: null };
+function coastAt(end: 'south' | 'north', numbers: number[], make: () => Coast): Coast {
+  const at = numbers.join();
+  const last = made[end];
+  return last?.at === at ? last.coast : (made[end] = { at, coast: make() }).coast;
+}
+export const southCoast = (start: GridPoint) => coastAt('south', [start.x, start.y], () => capeBefore(start));
+export const northCoast = (end: End) => coastAt('north', [end.x, end.y, end.half.x, end.half.y], () => capeBehind(end));
+
 // The round place lies on a cape. To its left and its right the sea reaches far in, so that
 // one sees it although one looks north, and behind the two bays the coast goes on to both
 // sides. `start` is the tile on which one wakes up.
-export function southCoast(start: GridPoint): Coast {
+function capeBefore(start: GridPoint): Coast {
   const middle = start.y - WAKES;
   const road = middle - MIDDLE;
   // Kept for the next point of the same column.
@@ -80,14 +94,14 @@ export function southCoast(start: GridPoint): Coast {
       if (Math.abs(dx) > 16) return coast;
       const cape = (1 - norm(dx, dy, HALF.x + 0.5 + BEACH, HALF.y + 0.5 + BEACH, HALF.square)) * (HALF.x + BEACH) + 0.35 * winds(2 * Math.atan2(dy, dx) + 3, 0.6);
       const neck = dy < 0 ? BEACH + ROAD + 0.5 - Math.abs(dx) + 0.3 * winds(y, 4) : -9;
-      return join(join(cape, neck, 2), coast, 3);
+      return join(Math.min(CAPE, join(cape, neck, 2)), coast, 3);
     },
   };
 }
 
 // Behind the map of the worlds the country ends in a broad cape, and the coast falls back to
 // both sides of it.
-export function northCoast({ x: mx, y: my, half }: End): Coast {
+function capeBehind({ x: mx, y: my, half }: End): Coast {
   const shore = my - half.y - 3.4;
   return {
     from: shore - 4,

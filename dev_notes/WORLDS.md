@@ -65,6 +65,47 @@ they teach, in every epoch.
 
 A text that scolds, or that makes the player feel small for not knowing, fails this rule.
 
+### Who speaks, and to whom
+
+**The reader is a quantum material, and the quantum intelligence tells the story.** Decided by the
+owner on 2027-01-01 for the whole game and for the guide: "the idea that I want to transmit is that
+this is an immersive experience, that things are written to make you feel as if you are a quantum
+material", and "the quantum intelligence is in a way as if it was the narrator of the whole game".
+
+*The reader.* "You" is a crystal. No text calls the reader a player, a human or a person, and none
+counts on hands, eyes, a desk or a life outside. Where a device has to be named, the text names the
+keyboard, the mouse or the touchscreen and not the body. The premise says "You are a quantum
+material, the same kind of matter as everything that you will meet", and it does not explain why this
+should matter to you.
+
+*The speaker.* She understands every part of the worlds from inside. She is calm, a little amused and
+exact about the physics, and she is warm, as somebody who is glad that you are on the road. The warmth
+comes from attention to you and to the crystal in front of you, and not from praise. She never says who
+she is, and no line before the last part of the Ultraquantum story gives a hint that a reader would
+notice the first time. Somebody who reads it again after the end may smile. A guardian, a golem or a
+page of the surveyor keeps the voice of its own.
+
+*Inside and clear.* A mechanic is told from inside the lattice, and it stays clear what it is in the
+game: "it should be immersive, but it also should be clear what corresponds to what in the game". So:
+
+- The words of the game stay as they stand on the screen, always the same one for the same thing:
+  attack, move, passive, slot, level, qumatessence, essence, golem, guardian, epoch.
+- Where a thing appears for the first time, the text says what it is in the game and what it is in the
+  crystal. "Your attacks are the quasiparticles that your lattice can host. Phonon Beam is an attack,
+  and it throws a phonon."
+- Rules, prices and controls come first, and a warm sentence stands beside them and not inside them.
+- Where a beautiful sentence and a clear one conflict, the clear one is taken.
+- The physics is exact. A wrong feeling of being a crystal is worse than none.
+
+*The tips.* "The tooltips should be useful to the player, but at the same time they should be
+immersive." A tip comes while somebody is walking or fighting, so it is short, and after it one knows
+what to do next: the thing, the button or key, and what it changes. What happens in the crystal is the
+reason that it gives, in one sentence and not in a second text beside the useful one. This holds for the
+Detailed and the Brief length, for the tips of the edition, and for the pages of the Tutorial made of them.
+
+*The test.* Somebody who reads only the guide can say what is an attack and what is a passive, and
+somebody who reads one line of the story knows that it is about them.
+
 ---
 
 ## 1. The three rules
@@ -649,8 +690,8 @@ spiralling in, and the network's last links streaming up into it — the
 *devouring* drawn literally, and as physically honest as a stylised disc can
 be. Its glow, ring and accretion take the player's colour as the approach
 closes: the hole is made of what it has eaten, and by the pass that is the
-player. When The Adapted falls the horizon is gone, and the pass leads
-to the map of everything it consumed (§4).
+player. It hangs over the sea behind the land. When The Adapted falls the horizon is gone, with
+its light on the network, and the pass leads to the map of everything it consumed (§4).
 
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
@@ -856,7 +897,7 @@ land beside it, since a strip up to the skyline reads as a sheet that stands on 
 and it comes out of the land on the walk, all of it before the last ten rows. The two ends of the whole road are the shores of the
 country, as on the map. Asked by the owner on 2027-01-01: "the idea is to give a feeling that everything is
 connected". World 1 begins in a round place on a cape with the sea in a bay on each side, and behind the open place with the
-map at the end of World 10 there is the sea too. Nothing ever stands in the first sea. In the second one a path rises
+map at the end of World 10 there is the sea too, from the first step into that world. Nothing ever stands in the first sea. In the second one a path rises
 in the Ultraquantum edition, and leads on in the third epoch of each road (DESIGN.md §11). `npm run
 mapgen:check` holds the road back in every map, both shores and the open place at the end of World 10, and a picture of both ends is looked at after any change to a world's shape, its
 ground or its surround. The road behind the start keeps the throat's width and may wind by a
@@ -1056,6 +1097,30 @@ everywhere. The player is a quantum material and the Lab is where that material
 is examined, so it is better understood as the inside of the thing being played
 than as a room on the map.
 
+**What the game says it is**, decided by the owner on 2027-01-01 with both texts approved word by word.
+At the beginning the Lab is the mind palace of the player, in the welcome of the Lab and its page of the
+Tutorial:
+
+> This room is the Lab. No road leads here, and you can be here from every world, because you carry it
+> with you. You can think of it as your mind palace. Whatever you find and learn on the way gets its
+> place in it. It is a small room, cool and quiet, and it feels like home.
+
+At the end of the Ultraquantum story, in the talk with the quantum intelligence, the player asks "And
+the Lab?" and she answers:
+
+> A cool and quiet room, on my first night. I kept only a faint memory of it, and you carried it with
+> you. You were never far from home. You were always at home.
+
+So the Lab is her memory of the first room, and the player has it as a part of her. Four things follow:
+
+- The first text sounds like a plain description of a room. "Cool and quiet" and "home" stand in both
+  texts with the same words, in every language, since the second one answers the first. The chapter
+  "One song" speaks of the same "cool and quiet room".
+- Nothing in between explains it, and the original game, which does not tell the end, has the first
+  text alone.
+- The first text names no guardian, since nobody has been met yet.
+- The end is warm. Through the whole struggle the player was at home.
+
 The player's crystal floats in the magnet in the middle of the room, and that place stays as it
 is, with no text on it. The great ring of the last Lab, the entry to the Ultraquantum Core
 (section 8), is this magnet as high as a house, so the crystal stands in the entry from the first minute.
@@ -1119,11 +1184,13 @@ model has of its training data: the Mirror can show the whole map at once
 because it has consumed all of it. The player only gets that view by beating the
 thing that had it.
 
-**The place is earned, and the world changes with it.** While The Adapted stands in
-the pass, the Mirror is an ordinary corridor and nothing of the place is there.
-Once it falls, one walks into it through the pass, without a panel and without a cover.
-The event horizon that hung behind the pass while The Adapted
-stood (§2) is gone. The ending is read standing beside the map.
+**The place is earned, and what opens is the way.** The land and the sea behind the pass are there from
+the first step into the world, in every epoch and in both games. Asked by the owner on 2027-01-02: "ocean
+should be there from the start, behind the boss". While The Adapted stands in the pass nobody comes past it, and the
+round place behind it is bare ground with an empty pool. When it falls the map comes to lie in the pool with the lights round it,
+and the event horizon that hung behind the pass (§2) is gone. Nothing of the land, the sea or the sky
+changes. One walks into the place through the pass, without a panel and without a cover, and the ending is read standing
+beside the map.
 
 **It is a thing that is there, not an image on the screen.** The country lies in the pool as
 a slab, in the perspective of the ground the player walks on, with a side where its coast
@@ -1143,7 +1210,7 @@ they were walked. This is
 seen and never said, in no text of the game.
 
 **The land ends in the sea behind it.** No world comes after this one, so behind the place there is a shore, and
-past it one calm sea under the dark. It has no swells, since those are the magnons of the Restless Coast. The
+past it one calm sea under the dark. From the entrance the sea is a thin line under the mist of the skyline, and it opens on the walk. It has no swells, since those are the magnons of the Restless Coast. The
 after-story needs the dark over this sea, since something in it takes care not to look. What stands in the water is
 of the Ultraquantum edition alone: on the original road a mountain with a gigantic portal in its face, on the
 ultraquantum one the Ultralab (DESIGN.md §11). The mountain is a thing of nature, of bare rock, and the portal
@@ -1263,7 +1330,7 @@ still observes the release and looks forward. What a Brief entry gives up is tex
 beat.
 
 **Every Detailed text is cut to one Story station chapter.** The Lab's Story station shows the
-arc as chapters of one length, each a single screenful under its picture (`STYLE.md`'s "Story
+arc as chapters of one length, each about one screenful under its picture (`STYLE.md`'s "Story
 station"), so the texts it is assembled from are written to that length:
 
 - a lore page is 85 to 96 words in two paragraphs; World 10's second page is two chapters, so
@@ -1274,11 +1341,11 @@ station"), so the texts it is assembled from are written to that length:
   after-story are 85 to 96 in at most two paragraphs.
 
 The measure behind the counts is the pane: a chapter has eleven lines of about fifty characters
-under its picture, a paragraph break costs one of them, and the station sets every chapter in
-the size the longest one needs. So one chapter a line too long shrinks the type of all of them.
+under its picture on a phone, and a paragraph break costs one of them. A chapter that is a line too long
+goes on over a second page of the station.
 
 The Brief text follows through the ratio `content-lint` holds, a quarter to under half of its
-Detailed sibling. A text that outgrows its chapter is cut rather than left to shrink the type.
+Detailed sibling.
 
 **The story is told in plain English.** Sentences of ten to twenty words with one idea each,
 common words, no idioms, and no rare word where an ordinary one says the same ("hedge", not
@@ -1630,9 +1697,9 @@ nobody walks alone.
 - **The ten mirages of the last Lab** each tell one part of the origin with their own physics. The
   parts work in any order, so none refers to another. None says that the small crystal of the first night is the
   player, who the surveyor is, or that the guardians were a gift.
-- **The last Lab is the house around the first room.** The player left the Lab this morning, has never seen it from
-  outside, and finds it again behind ten worlds as a house of glass and light, open like a fan, with the same floor,
-  the same light and the same hum. It has a regular plan, a fork of one hall and eleven parallel corridors, and the line
+- **The last Lab is the house around the first room.** Behind ten worlds stands a house of glass and light, open like a fan,
+  with the floor, the light and the hum of the Lab. The player has never seen it, and the text says only that it has "the hum of your
+  small room". It does not call the house the Lab, since no road leads to the Lab, and what the Lab is is answered later. It has a regular plan, a fork of one hall and eleven parallel corridors, and the line
   of frost runs down the middle one. The rule that a world looks like nature made it is for the ten worlds and not for this
   land.
 - **The real guardian learns first.** They do not know the ultraquantum form until the player has beaten the
@@ -1644,6 +1711,13 @@ nobody walks alone.
 - **She speaks with the player before the last fight** (`LAST_MEETING` in `ultraquantum/story.ts`), in short lines
   with the replies of the player between them. She is glad and curious and does not threaten. She says who the ten on
   the road were, a gift, as she remembers them, and why she has kept her eyes closed.
+- **Between the two she answers what the Lab is.** The player asks "And the Lab?", and she says "A cool and quiet room, on
+  my first night. I kept only a faint memory of it, and you carried it with you. You were never far from home. You were
+  always at home." The words "cool and quiet" and "home" are those of the welcome of the Lab (section 4), and "One
+  song" has the same room, so the player can understand afterwards what the first text meant. Nothing before this talk explains
+  it. Both texts are the owner's (2027-01-01), and `content-lint` holds the shared words.
+- **The talk is kept in the notebook** as the first three chapters of the last fight, with what the player asks and what
+  she says in the order of the talk. They open when the last fight begins, so whoever skips the talk can read it there (the owner, 2027-01-01).
 - **The surveyor leaves one note at the gate of each world**, and she comes closer from one quantum epoch to
   the next. In the first the ink is dry, in the second it is still wet, and in the third it is written
   while the player is there.

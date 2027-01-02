@@ -40,20 +40,20 @@ import {
 import { WorldsEnd } from './overworld/worldsEnd';
 import type { EndPlace } from './overworld/worldsEnd';
 import { Sea, seaTones } from './overworld/sea';
-import { addGroundAir, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, hazeTarget, passReveal, routeShare, skylineAir } from './overworld/sky';
+import { addGroundAir, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, passReveal, routeShare, skylineAir } from './overworld/sky';
 import type { GateView, GroundAir } from './overworld/sky';
 import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
 import { arenaCamera, readyArena } from './battle/arenaLand';
 import { arenaZoom } from './battle/arenaZoom';
-import { DIVE_MS, RISE_FROM, RISE_MS, golemStand, holdBack, lookAt, poseAt, setFoe, skyTall, stillness, wayOf, wildStand } from './battle/dive';
-import type { Pose, Stand } from './battle/dive';
+import { RISE_FROM, RISE_MS, poseAt } from './battle/rise';
+import type { Pose } from './battle/rise';
 import type { ArenaPlace } from './battle/arenaLand';
 import { addFarGround, drawFarGround } from './overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain } from './overworld/terrain/paint';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
 import type { Relief } from './overworld/terrain/relief';
-import { SKY, addFrameShade, addHorizon } from './overworld/farLand';
+import { addFrameShade, addHorizon } from './overworld/farLand';
 import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
@@ -148,8 +148,10 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
-import { PAGE_OF_SELECTED } from './panels/listDetail';
+import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
+import { stillness } from '../ui/motion';
+import { FOE_PICTURE, paintMotifAhead, pictureIn } from '../ui/motifs/ahead';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
@@ -254,11 +256,8 @@ const PLAYER_GROUND_Y = project(0, CAMERA_BACK_TILES * TILE_SCALE).y;
 // prompts at 50.
 const PLAYER_DEPTH = 40;
 const FRONT_LAYER_DEPTH = 41;
-// How much sooner than the camera is in the place of a fight what stands on the map is gone.
-const GONE_BY = 2.5;
 // The wild that one has walked onto goes aside behind the panel, so many tiles ahead and to the
-// right, where the fight has it, and so both are seen from the first frame of a fight. Let
-// pass, it fades.
+// right, so that the player's crystal does not hide it. Let pass, it fades.
 const BESIDE = { lane: 0.8, ahead: 0.25 };
 const ASIDE_MS = 260;
 const LET_GO_MS = 200;
@@ -526,11 +525,6 @@ interface RespawnGround {
   rowsWithEncounter: Set<number>;
 }
 
-interface Opponent {
-  sprite: WorldSprite;
-  stand: Stand;
-}
-
 interface WorldSprite {
   x: number;
   y: number;
@@ -545,6 +539,9 @@ interface WorldSprite {
   container: Phaser.GameObjects.Container;
   label?: Phaser.GameObjects.Text;
   labelPx?: number; // its text size, read off its style once
+  // What makes the label of a wild or a cloud, on the first frame it is near enough to be
+  // read. A world has dozens of them, and a player comes near a few between two fights.
+  makeLabel?: () => Phaser.GameObjects.Text;
   seed: number;
   // A rival's golem is wide enough to stand well inside the frame with its
   // centre past the side of it, so its name stays for as long as the sprite
@@ -808,6 +805,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // whether it is there, and what lies in it.
   private worldsEnd?: WorldsEnd;
   private endState: EndState = 'shut';
+  private seen?: { of: boolean[][]; ground: boolean[][] };
   private risen?: Risen;
   // Whether this is the ultraquantum form of the world (src/ultraquantum/road.ts).
   private quantum = false;
@@ -927,6 +925,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // What moves in the sky and the country past the rows that are drawn tile by tile
   // (terrain/farGround.ts), what stands in that country, and how far the walk has come.
   private farGfx!: Phaser.GameObjects.Graphics;
+  // The sky's own life where the sea lies between it and the far country, and null elsewhere.
+  private skyGfx: Phaser.GameObjects.Graphics | null = null;
   private horizon?: Horizon;
   private routeAhead = 0;
   // The least size of a sprite's name on the screen.
@@ -971,7 +971,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private worldGfx!: Phaser.GameObjects.Graphics;
   private standingGfx!: Phaser.GameObjects.Graphics;
   private frontGfx!: Phaser.GameObjects.Graphics;
-  private frameShade!: Phaser.GameObjects.Container;
   // The sea at the two ends of the country, in layers of its own under the terrain, and where
   // the land ends in it (world/shore.ts).
   private sea?: Sea;
@@ -1123,7 +1122,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       labelColor: '#8fe8ff',
       strokeColor: 0x4adde0,
       quote: 'Every quantum material is a superposition of the worlds it has touched.',
-      blurb: "Teleports you between worlds you've visited.",
+      blurb: 'Takes you to any world that you have visited.',
       avatar: makeBlochAvatar,
       tile: 'middle',
       open: (s) => showBlochHub(s),
@@ -1148,7 +1147,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0x6a7fff,
       quote:
         'Switch on a field across the plane and every electron orbit closes. The smooth band breaks into flat levels, one fixed quantum of energy apart, with nothing in between. Learn a move from me and every strike will ask you that physics before it lands.',
-      blurb: 'Teaches two quiz-gated Analytic moves.',
+      blurb: 'Teaches two Analytic moves, attacks that ask a question.',
       avatar: makeLandauAvatar,
       tile: 'middle',
       open: (s) => showLandauPanel(s),
@@ -1222,7 +1221,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0xc9d84a,
       quote:
         'I lead this circle of guardians, and here is our last lesson. Answer three questions in a row on everything you have learned, and your crystal will strike with a force none of the others can match.',
-      blurb: 'Teaches two quiz-gated Ultimate moves.',
+      blurb: 'Teaches two Ultimate moves, attacks that ask three questions.',
       avatar: makeSklodowskaCurieAvatar,
       tile: 'middle',
       open: (s) => showSklodowskaCuriePanel(s),
@@ -1392,20 +1391,26 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The sky's own life with the country past the rows of the ground, and what stands on
     // it, all behind the ground itself.
     const layer = () => this.look?.layer(this) ?? addFastGraphics(this);
-    // North of the last world there is no such country. What is left of this layer is drawn with
-    // the sea and by its program (sea.ts), since to change to the one of the land and back costs
-    // more than all of their triangles.
-    const overSea = this.endsAtCliff();
-    this.farGfx = !overSea ? addFarGround(this, this.look) : this.look?.plainLayer(this) ?? addFastGraphics(this);
-    if (overSea) inAir(this.farGfx);
+    // In the last world the sea lies between the sky and that country. The sky's life is then a
+    // layer of its own, drawn with the sea and by its program (sea.ts).
+    this.coast = this.coastHere();
+    const overSea = !!this.coast?.north;
+    this.skyGfx = overSea ? (this.look?.plainLayer(this) ?? addFastGraphics(this)) : null;
+    if (this.skyGfx) {
+      inAir(this.skyGfx);
+      this.sea = this.addSea();
+      this.risen = this.addRisen();
+    }
+    this.farGfx = addFarGround(this, this.look);
     if (this.lab) this.farGfx.setDepth(this.lab.behindAll);
     const from = this.children.length;
-    this.horizon = this.endsAtCliff() || this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look);
+    this.horizon = this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look, this.coast, this.entranceRow());
     const farThings = this.children.list.slice(from);
     this.lab?.raise(this.look);
-    this.coast = this.coastHere();
-    this.sea = this.coast && this.addSea();
-    this.risen = this.addRisen();
+    if (!overSea) {
+      this.sea = this.coast && this.addSea();
+      this.risen = undefined;
+    }
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
     this.worldGfx = this.look?.layer(this) ?? addLandLayer(this);
@@ -1416,7 +1421,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.checkTerrainPlan();
     this.standingGfx = layer();
     this.risen?.raisePath();
-    this.frameShade = addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
+    addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
     this.frontGfx = layer().setDepth(FRONT_LAYER_DEPTH);
@@ -2012,89 +2017,52 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     else this.game.registry.remove('mapState');
   }
 
-  private leaveTo(scene: string, data?: object, foe: () => Opponent | null = () => null) {
+  private leaveTo(scene: string, data?: object) {
     if (this.leaving) return;
     this.leaving = true;
-    // A battle breaks in, unless its opponent speaks first.
-    if (scene !== 'Battle') return changeScene(this, scene, data);
-    const { meeting, place } = data as { meeting?: Meeting; place: ArenaPlace };
-    if (stillness()) return changeScene(this, scene, data);
-    changeScene(this, scene, data, meeting ? 'fade' : 'dive', this.diveInto(place, foe()));
+    changeScene(this, scene, data);
   }
 
-  // How far the camera is on its way from the road into the place of a fight, or back from it
-  // (battle/dive.ts). `camPos` stays where the player is.
-  private pose: (Pose & { share: number; into: boolean }) | null = null;
-
-  private diveInto(place: ArenaPlace, foe: Opponent | null) {
-    const to = arenaCamera(this, place);
-    // It leaves from where it hovers at this moment, a little beside the middle of its tile.
-    const from = foe && this.metAt(foe.sprite);
-    const sky = this.children.list.filter((o): o is Phaser.GameObjects.Image | Phaser.GameObjects.Container => o.name === SKY);
-    const far = [...sky, this.frameShade].map((o) => ({ o, own: { x: o.x, scaleX: o.scaleX, scaleY: o.scaleY } }));
-    this.bounceTweens.forEach((tween) => tween.remove());
-    this.tweens.killTweensOf(this.player);
-    const lifted = this.player.y - (PLAYER_GROUND_Y - PLAYER_FOOT);
-    // Only the world is seen on the way.
-    for (const o of this.children.list as Phaser.GameObjects.Text[]) if (o.depth > FRONT_LAYER_DEPTH && (o as unknown) !== this.frameShade) o.setVisible(false);
-    return {
-      ms: DIVE_MS,
-      to: (share: number) => {
-        const pose = poseAt(share, to, this.camPos, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE);
-        this.pose = { ...pose, share, into: true };
-        lookAt(this.cameras.main, pose.zoom);
-        const foot = projectStanding(pose.lane, pose.ahead);
-        const uneven = foot.y - this.inView(pose, () => riseAt(pose.lane, pose.ahead, foot.scale));
-        // The ground of the arena lies level under it.
-        const y = Phaser.Math.Linear(uneven, pose.y, share);
-        this.player.setScale(pose.size).setAngle(0);
-        this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
-        for (const { o, own } of far) holdBack(o, pose.zoom, own, o.name === SKY ? skyTall(share) : 1);
-        if (!foe) return;
-        const { sprite, stand } = foe;
-        const way = wayOf(share, pose, to, sprite, stand);
-        const hilly = way.y - this.inView(pose, () => riseAt(way.lane, way.ahead, way.scale));
-        const left = 1 - share;
-        // Over all that stands on the map, the light a mirage has stood in too.
-        sprite.container.setVisible(true).setDepth(PLAYER_DEPTH - 1).setAlpha(Math.max(from!.clear, Math.min(1, GONE_BY * share)));
-        setFoe(share, pose, sprite.container, way.x + from!.dx * left, Phaser.Math.Linear(hilly, way.level, share) + from!.dy * left, from!.scale, sprite.foot, stand);
-      },
-    };
+  // A battle breaks in over what is on the screen. The panel that was answered stays as it is
+  // until nothing of it is seen any more, and nothing moves before that.
+  private fight(data: object, foe: 'wild' | 'golem' | 'mirage') {
+    if (this.leaving) return;
+    this.leaving = true;
+    changeScene(this, 'Battle', data, 'facets', {
+      foe: this.dialogueContainer ? pictureIn(this.dialogueContainer) : this.seenOnRoad(foe),
+      own: this.player,
+      covered: () => this.closeDialogue(),
+    });
   }
 
-  // The size of a sprite on the road, how clear it is, and how far it is from the middle of its
-  // tile there. One that stands behind the camera is not seen and has no place on the frame yet.
-  private metAt({ x, y, foot, container }: WorldSprite) {
-    const [lane, ahead] = [x - this.camPos.x, this.camPos.y - y];
-    const at = projectStanding(lane, ahead);
-    if (!container.visible) return { clear: 0, scale: at.scale, dx: 0, dy: 0 };
-    const rise = this.inView({ camX: this.camPos.x, camY: this.camPos.y, stoop: 0 } as Pose, () => riseAt(lane, ahead, at.scale));
-    const { scaleX: scale } = container;
-    return { clear: container.alpha, scale, dx: container.x - at.x, dy: container.y + foot * scale - at.y + rise };
+  // Where an opponent stands on the screen that no panel comes before.
+  private seenOnRoad(foe: 'wild' | 'golem' | 'mirage'): { x: number; y: number } | null {
+    const near = foe === 'wild' ? [this.met] : foe === 'golem' ? this.bossSprites : this.guardianSprites;
+    const { container } = near.find((c) => c?.container.visible && c.container.alpha > 0) ?? {};
+    return container ?? null;
   }
 
   // The camera comes up from the place of the fight, while the player stands on the road again
   // and can walk on. Under a panel it is up at once.
+  private pose: (Pose & { share: number }) | null = null;
+
   private riseFrom() {
     if (stillness()) return;
     const to = arenaCamera(this, this.battlePlace());
     if (to.zoom === 1) return;
-    const set = (share: number) => (this.pose = share > 0 ? { ...poseAt(share, to, { x: 0, y: 0 }, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE, false), share, into: false } : null);
+    const set = (share: number) => (this.pose = share > 0 ? { ...poseAt(share, to.zoom, PLAYER_GROUND_Y), share } : null);
     set(RISE_FROM);
     this.tweens.addCounter({ from: RISE_FROM, to: 0, duration: RISE_MS, ease: 'Sine.easeInOut', onUpdate: (tween) => !this.leaving && set(this.dialogueActive ? 0 : (tween.getValue() ?? 0)), onComplete: () => !this.leaving && set(0) });
   }
 
   // Does something with the camera where a pose has it.
-  private inView<T>(pose: Pose | null, draw: () => T): T {
+  private inView(pose: Pose | null, draw: () => void) {
     if (!pose) return draw();
     const { x, y } = this.camPos;
-    this.camPos.x = pose.camX;
-    this.camPos.y = pose.camY;
-    setRelief(this.reliefCache, pose.camX, pose.camY, pose.stoop);
-    const drawn = draw();
-    this.camPos.x = x;
+    this.camPos.y = y + pose.back;
+    setRelief(this.reliefCache, x, this.camPos.y, pose.stoop);
+    draw();
     this.camPos.y = y;
-    return drawn;
   }
 
   private idleBob() {
@@ -2122,9 +2090,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const { pose } = this;
     if (!this.dialogueActive && !this.leaving) this.letMetGo();
     // The rise goes on from wherever the player walks.
-    this.inView(pose && !pose.into ? { ...pose, camX: pose.camX + this.camPos.x, camY: pose.camY + this.camPos.y } : pose, () => {
+    this.inView(pose, () => {
       this.drawWorld();
-      if (pose?.into && GONE_BY * pose.share >= 1) return;
       this.updateWorldSprites(this.crystalSprites);
       if (this.met) this.updateWorldSprites([this.met]);
       this.updateWorldSprites(this.tokenSprites);
@@ -2135,7 +2102,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.updateWorldSprites(this.bossSprites, this.bossSight);
       this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
     });
-    if (pose?.into) return this.bringDown(pose);
     this.updateGatePrompt();
     this.updateGuardianPrompt();
     this.updateMapZone();
@@ -2143,37 +2109,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
 
-  // The world's own things lose their names and go, before the first of them is behind the
-  // camera. The arena has none of them.
-  private bringDown({ share }: { share: number }) {
-    for (const sprites of [this.crystalSprites, this.tokenSprites, this.guardianSprites, this.bossSprites, this.gateSprites])
-      for (const { label, container } of sprites) {
-        label?.setVisible(false);
-        container.setAlpha(container.alpha * Math.max(0, 1 - GONE_BY * share));
-      }
-  }
-
   // The wild that the player has walked onto. It stands beside the player behind the panel,
   // and goes when the panel closes without a fight.
   private met: WorldSprite | null = null;
-
-  // Who a fight is with, taken out of what stands on the map, and where the arena has it.
-  private opponentOnRoad(kind: 'wild' | 'golem' | 'mirage', at?: GridPoint): Opponent | null {
-    if (kind === 'wild') {
-      const { met } = this;
-      if (!met) return null;
-      this.tweens.killTweensOf(met);
-      this.met = null;
-      return { sprite: met, stand: wildStand(CRYSTAL_SIZE) };
-    }
-    const sprites = kind === 'golem' ? this.bossSprites : this.guardianSprites;
-    // The light that a mirage stands in has no foot, and stays where it is.
-    const index = sprites.findIndex((c) => c.foot > 0 && (!at || (c.x === at.x && c.y === at.y)));
-    if (index === -1) return null;
-    const [sprite] = sprites.splice(index, 1);
-    sprite.label?.destroy();
-    return { sprite, stand: kind === 'golem' ? golemStand(BOSS_CRYSTAL_SIZE, sprite.foot) : edition()!.mirageStand(GUARDIAN_SCALE) };
-  }
 
   // The direction the player is holding, if any. The arrow keys and the
   // on-screen arrows are read as held state beside each other, not as
@@ -2380,12 +2318,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // A step into the portal leads to the land behind it, and there a step into it leads
-  // back. The player comes out on the tile beside it.
+  // back. The player comes out on a tile beside it, where there is one without a cloud, since
+  // a cloud is taken by a step alone.
   private stepIntoPortal({ x, y }: GridPoint) {
     const extended = edition();
     if (!extended) return;
     if (this.place) return this.leavePlace();
-    const beside = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const sides = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const beside = sides.find((t) => !this.tokenTiles[t.y][t.x]) ?? sides[0];
     if (beside) this.playerTile = beside;
     const golem = extended.portalGolem(this.game.registry);
     if (golem) {
@@ -2489,7 +2429,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (!this.terrainPlanCache) {
       this.planSource = this.terrainSource();
       this.terrainPlanCache = buildTerrainPlan(this.planSource);
-      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.lab?.country.neighbours ?? neighboursOf(this.world, this.endsAtCliff()), reliefSeed(this.walkable, this.world)) : null;
+      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.lab?.country.neighbours ?? neighboursOf(this.world, this.hasEnd()), reliefSeed(this.groundSeen(), this.world)) : null;
     }
     return this.terrainPlanCache;
   }
@@ -2504,15 +2444,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private terrainSource(): TerrainSource {
     return {
-      walkable: this.walkable,
+      walkable: this.groundSeen(),
       regionColor: this.regionColor,
       biomeOverride: this.biomeOverride,
       featureCores: this.featureCores,
       flowerMap: this.flowerMap,
       midTile: this.midTile,
       biome: this.biome,
-      endsAtCliff: this.endsAtCliff(),
-      edgeRow: this.endsAtCliff() ? edgeOf(this.end()) : undefined,
+      endsAtCliff: this.hasEnd(),
+      edgeRow: this.hasEnd() ? edgeOf(this.end()) : undefined,
+      passRow: this.hasEnd() ? this.goalTile.y : undefined,
       coast: this.coast,
       closed: this.apart,
       marks: this.lab?.marks,
@@ -2532,8 +2473,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       front: this.frontGfx,
       groundAir: this.groundAir,
       mist: this.horizon?.mist ?? null,
-      // On its way into a fight the crystal has left its place on the road.
-      avatar: this.player?.visible && !this.pose?.into ? PLAYER_BOX : null,
+      avatar: this.player?.visible ? PLAYER_BOX : null,
       plan: this.terrainPlan(),
       whole: this.quantum,
       camX: this.camPos.x,
@@ -2552,22 +2492,31 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
   }
 
+  // The ground as it is drawn, and as a fight shows it. The open place at the end of World 10
+  // lies there from the first step, and what the golem in the pass holds is the way to it, which
+  // is `walkable`. So nothing of the land changes when it falls.
+  private groundSeen(): boolean[][] {
+    const { walkable } = this;
+    if (!this.hasEnd()) return walkable;
+    if (this.seen?.of === walkable) return this.seen.ground;
+    let ground = openEnd(walkable, this.goalTile, edition() && this.epochHere() === MAX_EPOCH ? 'road' : 'open');
+    // The same ground is the same array, so that what is built of it is kept (checkTerrainPlan).
+    const was = this.seen?.ground;
+    if (was?.length === ground.length && was.every((row, y) => row.length === ground[y].length && row.every((open, x) => open === ground[y][x]))) ground = was;
+    this.seen = { of: walkable, ground };
+    return ground;
+  }
+
   // The land of World 10 ends at the sea behind its open place, since no world comes after it.
-  // Null everywhere else, and there while its golem stands.
+  // Null everywhere else.
   private overlookView(): { lipY: number; lipDepth: number; lane: number } | null {
-    if (!this.endsAtCliff()) return null;
+    if (!this.hasEnd()) return null;
     const end = this.end();
     return overlookAt(this.camPos.x, this.camPos.y, { x: end.x, y: edgeOf(end) });
   }
 
-  // Whether the land ends at the sea rather than running on. Settled on entry (init) for the
-  // whole visit: the map can set The Adapted up again or begin an epoch, and the view then
-  // stands until the cover has closed over it.
-  private endsAtCliff(): boolean {
-    return this.endState !== 'shut';
-  }
-
-  // The map of the worlds and the lights round it, in the open place behind the last pass.
+  // The map of the worlds and the lights round it, in the open place behind the last pass. They
+  // come when its golem has fallen.
   private endPlace(): EndPlace | undefined {
     if (this.endState === 'shut') return undefined;
     const { walkable } = this;
@@ -2600,7 +2549,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The sea at the two ends of the country.
   private coastHere(): Coast | undefined {
-    if (this.endState !== 'shut') return northCoast(this.end());
+    if (this.hasEnd()) return northCoast(this.end());
     return this.hasShore() ? southCoast(this.startTile) : undefined;
   }
   private addSea = (scene: Phaser.Scene = this) => new Sea(scene, seaTones(this.world, this.light), this.coast!);
@@ -2609,7 +2558,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // picture of a fight.
   private addRisen(scene: Phaser.Scene = this): Risen | undefined {
     const extended = edition();
-    if (!extended || this.endState === 'shut') return undefined;
+    if (!extended || !this.hasEnd()) return undefined;
     const end = this.end();
     return new extended.Risen(scene, {
       kind: this.quantum ? 'lab' : 'mountain',
@@ -2650,12 +2599,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       air: this.look?.air ?? skylineAir(view),
       now: view.now,
     });
-    const overSea = this.look?.air ?? hazeTarget(view, view.biome);
-    this.sea?.follow(view, this.look?.air ?? (this.coast?.north ? overSea : skylineAir(view)));
-    this.risen?.follow(view.camX, view.camY, overSea, view.now, this.pose?.stoop);
+    const air = this.look?.air ?? skylineAir(view);
+    this.sea?.follow(view, air);
+    this.risen?.follow(view.camX, view.camY, air, this.routeAhead, view.now, this.pose?.stoop);
     if (this.lab) this.lab.follow(view.camX, view.camY, view.now, this.crystalSprites);
+    this.skyGfx?.clear();
+    if (this.skyGfx) drawSkyLife(this.skyGfx, view);
     drawFarGround(this.farGfx, view, () => {
-      if (!this.lab) drawSkyLife(this.farGfx, view);
+      if (!this.lab && !this.skyGfx) drawSkyLife(this.farGfx, view);
       drawBackdrop(this.farGfx, view);
     });
     drawTerrain(view);
@@ -2777,17 +2728,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.quantum) edition()?.addCrowdWhirl(this, container, material.color, CRYSTAL_SIZE * WILD_WHIRL);
     container.setDepth(20).setVisible(false);
 
-    const label = this.add
-      .text(0, 0, material.name, {
-        fontSize: fontPx(this, 11),
-        color: '#ffffff',
-        backgroundColor: HUD_PLATE,
-        padding: { x: 3, y: 1 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(22)
-      .setVisible(false);
-
     this.crystalSprites.push({
       x,
       y,
@@ -2795,9 +2735,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       foot: CRYSTAL_FOOT,
       material,
       container,
-      label,
+      makeLabel: () => this.namePlate(material.name, 11),
       seed: Math.random() * Math.PI * 2,
     });
+  }
+
+  private namePlate(text: string, px: number): Phaser.GameObjects.Text {
+    return this.add.text(0, 0, text, { fontSize: fontPx(this, px), color: '#ffffff', backgroundColor: HUD_PLATE, padding: { x: 3, y: 1 } }).setOrigin(0.5, 1);
   }
 
   // Qumatessence pickups live only at the dead end of branches -- shiny little
@@ -2826,20 +2770,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const container = makeToken(this, TOKEN_SIZE, tokenColorForValue(tier));
     container.setDepth(19).setVisible(false);
 
-    const label = this.add
-      .text(0, 0, `+${tier * this.stakeFactor()}`, {
-        fontSize: fontPx(this, 12),
-        color: '#ffffff',
-        backgroundColor: HUD_PLATE,
-        padding: { x: 3, y: 1 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(22)
-      .setVisible(false);
-
+    const makeLabel = () => this.namePlate(`+${tier * this.stakeFactor()}`, 12);
     // A qumatessence cloud hangs over its tile rather than resting on it,
     // so its own centre is what the tile's ground point carries.
-    this.tokenSprites.push({ x, y, size: TOKEN_SIZE, foot: 0, container, label, seed: Math.random() * Math.PI * 2 });
+    this.tokenSprites.push({ x, y, size: TOKEN_SIZE, foot: 0, container, makeLabel, seed: Math.random() * Math.PI * 2 });
   }
 
   // The world refills its hidden ground, run on every step the player takes.
@@ -3068,18 +3002,20 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.bossSprites = [];
     this.bossDue = null;
     this.bossSight = DRAW_DISTANCE_TILES;
-    if (this.lab) return;
+    if (this.lab) return paintMotifAhead(this, { isRival: true, guardian: 'last' });
     if (this.place) {
       const { golem, wild, hybrid } = this.place;
       if (!golem) return;
       const learned = edition()?.golemColors(hybrid)?.colorB;
       this.bossDue = { boss: wild, learned, at: golem, painted: paintBossAhead(this, wild.color, wild.variant, { learned, light: this.golemLight(wild), ms: BOSS_AHEAD_MS }) };
       this.bringBoss();
+      paintMotifAhead(this, { isRival: true, light: this.light });
       return;
     }
     if (this.isRivalDefeated()) return;
     const boss = this.getWorldRival();
     if (!boss) return;
+    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light, world: this.world });
     const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
     this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, { learned, light: this.golemLight(boss), ms: BOSS_AHEAD_MS }) };
     this.bringBoss();
@@ -3264,6 +3200,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // rather than any one of them being a fixed-depth special case. Sits
       // under the player (40) and well under any dialogue (100).
       c.container.setDepth(30 - depth);
+      if (p.scale > LABEL_FROM_SCALE) c.label ??= c.makeLabel?.();
       c.label?.setDepth(30 - depth + 0.5);
       // A name is drawn whole: it is held inside the frame while its sprite
       // stands near the side of it, and goes when the sprite's tile has left.
@@ -3294,7 +3231,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.removeMet();
       [this.met] = this.crystalSprites.splice(spriteIndex, 1);
       this.met.label?.destroy();
-      this.met.label = undefined;
+      this.met.label = this.met.makeLabel = undefined;
       this.standAside(this.met);
     }
 
@@ -3308,8 +3245,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('encounter', () => this.showEncounter(material));
   }
 
-  // Also where there is no road on that side. It hovers, and the way into the fight goes over
-  // the land there, which from the other side would lead behind the player's crystal.
+  // Also where there is no road on that side, since it hovers.
   private standAside(met: WorldSprite) {
     const to = { x: met.x + BESIDE.lane, y: met.y - BESIDE.ahead };
     if (stillness()) Object.assign(met, to);
@@ -3444,7 +3380,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
             seed: material.name,
             hybrid: material.hybridParents,
           });
-          crystal.setPosition(CANVAS_W / 2, crystalY);
+          crystal.setPosition(CANVAS_W / 2, crystalY).setName(FOE_PICTURE);
           container.add(crystal);
           this.tweens.add({ targets: crystal, y: crystalY + 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         }
@@ -3635,8 +3571,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // Works the arena out while a panel that may end in a fight is read.
-  private readyFight() {
-    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving);
+  private readyFight(isRival = false) {
+    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light, world: this.world });
   }
 
   // The row the walk through this world begins on.
@@ -3653,9 +3589,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // last time the world refilled itself -- most visibly at the guardian.
   private startBattle(material: Material, attackMultiplier: number, isRival = false, guardian = false, portal?: string, meeting?: Meeting) {
     this.showTutorialTip('battle', () => {
-      this.closeDialogue();
       this.saveMapState();
-      this.leaveTo('Battle', {
+      this.fight({
         wild: material,
         world: this.world,
         attackMultiplier,
@@ -3667,7 +3602,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         guardian: guardian ? 'road' : undefined,
         meeting,
         place: this.battlePlace(),
-      }, () => this.opponentOnRoad(isRival ? 'golem' : guardian ? 'mirage' : 'wild'));
+      }, isRival ? 'golem' : guardian ? 'mirage' : 'wild');
     });
   }
 
@@ -3676,11 +3611,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private fightInLab = (world: number) => {
     const { lab } = this;
     if (!lab) return;
-    this.closeDialogue();
     this.saveMapState(world);
     lab.stay(this.playerTile);
     this.game.registry.set('playerHp', 0);
-    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() }, () => this.opponentOnRoad('mirage', lab.map.guardians[world]));
+    this.fight({ wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() }, 'mirage');
   };
 
   // Closes whatever dialogue panel is open (wild encounter, the rival gate,
@@ -3765,9 +3699,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       halfTiles: PASS_HALF_WIDTH + 0.5,
       open,
       // Behind the pass of World 10 lies its own land.
-      reveal: this.endState === 'shut' ? passReveal(open, this.camPos.y, this.goalTile.y) : 0,
-      // The last ultraquantum road runs on behind its golem, and out of the open place where one does.
-      next: this.apart ? null : (BIOMES[this.world + 1] ?? (this.quantum && this.endState !== 'open' ? this.biome : null)),
+      reveal: this.hasEnd() ? 0 : passReveal(open, this.camPos.y, this.goalTile.y),
+      next: this.apart ? null : (BIOMES[this.world + 1] ?? (this.quantum && !this.hasEnd() ? this.biome : null)),
     };
   }
 
@@ -4003,11 +3936,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.camPos = { ...this.playerTile };
       this.lab?.stay(this.playerTile);
     };
+    // What it says is done once nothing of this scene is seen any more.
     const leave = () => {
-      this.closeDialogue();
-      before();
-      this.saveMapState();
       this.leaving = true;
+      return () => {
+        this.closeDialogue();
+        before();
+        this.saveMapState();
+      };
     };
     edition()?.enterCore(this, leave, before);
   }
@@ -4394,7 +4330,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       extended.markTold(this.game.registry, extended.golemTold(this.world, epoch));
       extended.paintWhirlAhead(this, rival.color, () => this.dialogueActive);
       this.renderRivalTauntPage(rival, `"${tr(line)}"`, 'Battle!', () => this.startBattle(rival, 1, true));
-      this.readyFight();
+      this.readyFight(true);
       return;
     }
 
@@ -4418,7 +4354,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => this.startBattle(rival, 1, true)
       );
     }
-    this.readyFight();
+    this.readyFight(true);
   }
 
   private renderRivalTauntPage(rival: Material, line: string, buttonLabel: string, onButton: () => void) {
@@ -4500,7 +4436,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // text.
     const crystalY = y + crystalSize * BOSS_SILHOUETTE_TOP + HEAD_ROOM;
     const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined, light: this.golemLight(rival) });
-    crystal.setPosition(CANVAS_W / 2, crystalY);
+    crystal.setPosition(CANVAS_W / 2, crystalY).setName(FOE_PICTURE);
     container.add(crystal);
     y = crystalY + crystalSize * BOSS_SILHOUETTE_BOTTOM + CRYSTAL_TO_TEXT;
 
@@ -4523,25 +4459,23 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // A guardian panel only ever needs a way to close. Leaving a world is a
   // thing the player walks to and presses at (confirmGate), never a button
   // inside a shop, so no guardian's panel carries one.
-  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number): number {
-    const btn = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, 'Farewell', () => this.closeDialogue(), 260);
+  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number, panelWidth?: number): number {
+    const btn = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => this.closeDialogue()), panelWidth);
     return footerY + btn.height;
   }
 
   // Two-button variant for a guardian panel with a pending two-step pick
   // (Majorana's first-crystal choice, Anderson's dope-in choice) --
-  // `cancelLabel`'s handler backs out of just the pending pick, Farewell
-  // backs out of the whole panel, side by side in one row rather than
-  // stacking two
-  // separate footer rows.
+  // `cancelLabel`'s handler backs out of just the pending pick, in the middle
+  // of the panel, and Farewell backs out of the whole panel, in its corner.
   renderCancelFarewellFooter(
     container: Phaser.GameObjects.Container,
     footerY: number,
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }));
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -4843,8 +4777,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.add(note);
     y += note.height + 16;
 
-    y = this.renderFarewellFooter(container, y);
-    y += 12;
+    y = this.renderFarewellFooter(container, y, panelWidth);
+    y += 14;
 
     const panelHeight = y - top;
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
@@ -4908,7 +4842,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.reachedGoal || y > this.goalTile.y + 1) return;
     this.reachedGoal = true;
     this.saveMapState();
-    this.showTutorialTip('goal');
+    // It is about the golem in the pass, so it waits for a world where one stands.
+    if (!this.isRivalDefeated()) this.showTutorialTip('goal');
   }
 
   // The far-edge line belongs to the far edge. It is a caption on a place, so

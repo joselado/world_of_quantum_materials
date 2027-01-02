@@ -237,11 +237,8 @@ game/src/
                                  a fight without a map; arenaCamera(), where a fight is seen from
       arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
                                  the road, by world size
-      dive.ts                  The camera's way from the road into a fight and back: poseAt()
-                                 (where it is at a share of the way), wayOf()/setFoe() (the
-                                 opponent's way to its Stand in the arena), holdBack() (what does
-                                 not grow: the parts named SKY, farLand.ts, and the shade),
-                                 stillness()
+      rise.ts                  The camera's way back from a fight to the road: poseAt() (where it is
+                                 at a share of the way), RISE_FROM and RISE_MS
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -1036,8 +1033,13 @@ game/src/
                                   of the world's battle and of the Lab made ahead and the first
                                   MODERN_AHEAD_S of each mixed (`openings`), so that they begin in
                                   the frame they are
-                                  asked for, and lets go of the rest. setStyle() closes them, so
-                                  nothing mixed is kept while the music is off or Classic.
+                                  asked for, and lets go of the rest. scoresAfter() names what may
+                                  come after a score of the last Lab, and a battle out of that Lab
+                                  leads back to it. A Modern score that is asked for while it still
+                                  sounds, since what was asked for after it was never ready, goes on
+                                  as it is, unless its stream is lost. setStyle() closes the openings
+                                  and lets go of the whole orchestra (sampleBank.release()), so no
+                                  sample and no worker is kept while the music is off or Classic.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the
@@ -1303,7 +1305,7 @@ game/src/
                                    the press from whatever is bound after it (see "Input" below)
     keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
                                    or the move menu offers, and that Space or Enter presses; the marks
-                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   keepsKeyLight/besideTheRows/passedByKeys/turnsText/hasOwnKeys/mayGiveNothing
                                    (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
@@ -1352,7 +1354,8 @@ game/src/
                                    constructor draws it again for its padding and its spacings, and
                                    each drawing goes up to the graphics card. Anything new that
                                    wraps `updateText` is installed before it. A label that is laid
-                                   out by several setters goes through text.ts's layThenDraw()
+                                   out by several setters goes through text.ts's layThenDraw().
+                                   In text.ts's justMeasured() every Text is only measured
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -1378,10 +1381,20 @@ game/src/
                                    setQumatessence() writes the balance,
                                    setQumatessenceBrief() drops the word on a panel
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
-                                   cover and lifts it ("fade" or "facets"), or lets the scene move its
-                                   own camera and its last picture go over into the next ("dive")
-    framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
-                                   on the graphics card
+                                   cover and lifts it: the fade, a motif before a battle, or the facets
+    motion.ts                     stillness(), whether the browser asks for little motion
+    motifs/                       The motifs between the road and a fight. motif.ts has the
+                                   list of them (registerMotif), one quad over the canvas with a small
+                                   program of the graphics card each, closeMotif() over the screen that is
+                                   left and openMotif() over the fight. tiling.ts has LATTICES, the list
+                                   they are drawn from, and its tiles, bonds and sites (tilingOf).
+                                   ahead.ts reads which motif a fight has (motifOn) and where the two
+                                   are seen (pictureIn, fightOf), and paints it ahead (paintMotif).
+                                   normal.ts has the motif of the normal worlds, golems.ts that of their
+                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds.
+                                   net.ts draws a lattice that changes, from bonds, sites and tiles that are laid anew
+                                   in each frame. last.ts uses it before The Adapted, and
+                                   src/ultraquantum/lastMotif.ts before the Core
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1623,7 +1636,7 @@ music keyed to the player's progress, is in the spec and is not built.
   does for every guardian's panel (the lore-only fallback passes `trades: false`); every purchase in
   the game is made in one of those ten, so a new guardian panel gets the counter by opening with the
   shared header and a new panel of any other kind is read without it. A panel that rebuilds itself
-  (a page flip, a row picked) clears the container and assigns a new one inside the same frame, so
+  (a page flip, a change of type) clears the container and assigns a new one inside the same frame, so
   the screen under it looks the same from one frame to the next. So a new panel gets the scrim by
   doing what every panel already does (assign `scene.dialogueContainer`, close through
   `closeDialogue`/`destroyPanel`), and a new HUD label that stands on screen all the time joins the
@@ -1632,19 +1645,24 @@ music keyed to the player's progress, is in the spec and is not built.
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
   need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: the
-  Lab hint of a touchscreen is off there, and Enter leaves from no panel. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  Lab hint of a touchscreen is off there, and Enter leaves from no panel. Feynman's ultraquantum offers set it on
+  each ordering question, which is itself the `dialogueContainer` while it is asked
+  (`showOrderingQuestion`'s `open`): what stands outside of that container counts as behind the
+  panel (`ui/plates.ts`'s `standsBehindPanel`), so it does not light up and takes no touch beside it. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
   `dialogueActive` is the overworld's wider movement lock (the pass crossing holds it with no panel
-  up) and the Lab's panels do not all set it. While a marked panel is open the counter is placed
+  up) and the Lab's panels do not all set it. Under a panel without a mark, and in a scene without a tap
+  target, nothing is measured. While a marked panel is open the counter is placed
   every frame (the scene's `postupdate` event) against what the panel holds at that moment, since a
   panel is filled in after its container is assigned and rebuilds parts of itself on every row
   picked: inside the panel's own top-right corner without a plate (`IN_PANEL_PLATE`), else the
   canvas's top-right corner (`fullscreenCorner()` further in, beside a handheld's full screen
   button), if no piece of the panel other than the background comes within
   `COUNTER_CLEARANCE` of it, else the two bottom corners at the counter's own margin from the canvas
-  floor (right, then left), else the same two flush against the floor, else hidden. It shows the
+  floor (right, then left), else the same two flush against the floor, else the first clear height down the
+  panel's right edge (`putInPanel` again), else hidden. It shows the
   icon and the number alone there (`setQumatessenceBrief`), and goes back to its home at the top
   left with the word when the panel closes. Outside the panel its plate is `RIDER_PLATE`, opaque.
   The background is taken to be the largest measurable piece, the one that encloses the rest.
@@ -1684,7 +1702,7 @@ music keyed to the player's progress, is in the spec and is not built.
   Lab's guardian avatars), since a panel rebuilds itself on every click. `listDetail.ts`'s own
   `renderListColumn` (with its optional `badgeFor` row-icon hook)/`renderMoveDetailHeader`/
   `renderSelfBuffMoveDetailHeader`/`renderCloudDetailHeader`/`renderPassiveDetailHeader`/`renderStatusAndConfirm`/
-  `insertColumnDivider`/`renderListColumnFooter`/`destroyPanel` (see the file-tree entry above)
+  `insertColumnDivider`/`renderWayOut`/`drawPane`/`destroyPanel` (see the file-tree entry above)
   is the genuinely multi-caller case, shared today by Dresselhaus/Anderson/Majorana/Noether/Kondo/
   Franklin/Feynman's own
   panels plus HubScene's Qumatex panel (the paginated-left-column shape) and by Landau's/
@@ -1900,7 +1918,8 @@ music keyed to the player's progress, is in the spec and is not built.
   before it is needed, on the scene's UPDATE, so that no single frame carries it: the rival of a
   world during the walk toward it (`OverworldScene.bringBoss`, 2 ms a frame, and at once where the
   player already stands within 20 tiles of it; one that is ready only when it is in sight clears up
-  gradually, `bossSight`), the forms The Adapted takes (`paintBossAhead`),
+  gradually, `bossSight`), the form The Adapted takes next, from the cast of the attack on
+  (`BattleScene.formAgainst`, `paintBossAhead`),
   the two fires of an answer while its question is read (`paintAnswerFiresAhead`), and the Lab's
   guardians while the title is up (`paintLabGuardiansAhead`, `art/guardians/figure.ts`'s
   `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. Two paintings
@@ -1923,18 +1942,46 @@ music keyed to the player's progress, is in the spec and is not built.
   has a `LandWriter` of its own (`rowsAhead`, `farGroundAhead`). `addArenaLand` takes the ground only for the same place on the
   same map (`samePlace`), and builds whatever is missing. A panel that closes without a fight drops it.
   Both ways use one `viewOf`, so the picture is the same.
-- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, move?)` and never
-  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
-  what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
-  `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
-  player's own all the while. `opponentOnRoad` takes the sprite of the opponent out of the list it stands in
-  (`met` for a wild, `bossSprites`, `guardianSprites`), and `diveInto` leads it to its `Stand` in the arena. `met` is the wild
-  that one has walked onto: `standAside` brings it beside the player as the panel opens, and `letMetGo` lets it
-  fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()` after a fight.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, left?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, and through `fight` for a battle. `left` says
+  where the two fighters are on the screen that is left, and `covered` in it runs once nothing of that
+  screen is seen any more. Whatever has to go from it, such as the panel that was answered, goes there and not before.
+  `move` in it is what moves on that screen all the while, such as the walk over the path through the sea.
+  `met` is the wild that one has walked onto: `standAside` brings it beside the player as the panel opens, and
+  `letMetGo` lets it fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()`
+  after a fight: in every frame it sets `pose`, and `update` draws the road from there (`inView`), so a frame of it
+  costs what a step costs. `camPos` stays the player's own all the while.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
   `input.keyboard.enabled`.
+- **A motif between the road and a fight** (`ui/motifs/motif.ts`). `motifOf` gives its name from the road and whether
+  it is a golem, and `changeScene` with the cover `'facets'` to `'Battle'` lets it close over the screen as it is, builds
+  the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
+  corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
+  lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
+  where no panel comes before. Whoever needs it takes the next step of the same work (`painting` in `motif.ts`), so a press
+  before it is ready finishes what the panel began, and none is painted twice. Its key has the lattice in it, so a picture is never
+  painted over one that is shown, and it is let go when the motif has opened. Without its program, which cannot be made while the
+  graphics context is lost, a fight has the facets (`canShow`). The picture is without colour (how light a stone is, the light on it, its share of the
+  second colour), and the program colours it with the two colours and the light of the world (`tones`). The lattice of
+  the next one is drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of
+  `Math.random` gives the same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into
+  `netOf` of `ui/motifs/tiling.ts`. In the Ultraworlds and for the golems the picture is one cell of the lattice, and
+  `net` gives the numbers that take a point into its cells. The way it opens counts at most 50 ms for a frame, so the long
+  first frame of a fight does not swallow it. The Canvas renderer has no such programs and has the facets.
+  `holdMs` is how long a motif stays closed over the built fight (`uHold`). In that time its middle goes from where the
+  opponent was on the screen (`uFoeAt`, from `Fight.foeFrom` to `foeTo`) to where it stands in the fight, and that of the
+  player's crystal too (`uOwnAt`). The lattice itself lies still, so the step does not show. The place on the screen is
+  that of the child of the panel with the name `FOE_PICTURE`, so a new panel before a fight gives its picture that name. Without
+  a panel it is the sprite on the road, and without either the place in the fight. The input of the fight is off until it
+  is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
+  which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
+  frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
+  the program knows each from `outKind` and `outLight`. A motif of a last fight has no picture. It lays its sites and bonds through `net.ts`,
+  from tables that are made once. `waits` is for such a long motif: the clock and the tweens of the fight stand until it opens, a press
+  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
@@ -2435,9 +2482,9 @@ would bleed into the first move row; each arrow's hit area is its glyph's frame 
 `MENU_ARROW_HIT_PAD` on every side (a `Phaser.Geom.Rectangle` in the `Text`'s local space, which
 Phaser measures from the object's top-left whatever its origin), so the click target is far
 larger than the glyph without the row growing to hold it. Rows are sized to their content:
-`drawMoveMenu` measures every label on the page with a throwaway `Text` in the buttons' own
-style (`moveButtonStyle(btnPx, padY)`, shared with `addMoveButton` so measured heights are
-rendered heights) at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
+`drawMoveMenu` measures every label on the page with one never drawn `Text` (`measureOnly`) in the buttons' own
+style (`moveButtonStyle`, shared with `addMoveButton`), adds the room above and below (`padY`), so measured heights are
+rendered heights, at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
 steps, uniformly across the page, until every label wraps to 2 lines or fewer *and* the rows as
 measured (each button's own height, `MOVE_ROW_GAP` apart) fit the band the panel may occupy
 (`MENU_MIN_TOP` down to `MENU_BOTTOM`, minus the chrome above) -- floored at 9px. Since a page
@@ -2584,7 +2631,8 @@ Up and Down stay in their column in a panel (`COLUMN`) and leave it only where i
   what stands beside the rows, such as the filter of the Qumatex, it goes to what stands in the same place. A
   new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
 - `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
-  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `turnsText` marks
+  the two arrows under a text on several pages, and the light goes from the one to the other where the last page dims it. `hasOwnKeys` leaves a panel
   alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
 - In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
   menu it takes the row at the same place.
@@ -2605,7 +2653,7 @@ Settings, a station of the Lab or a guardian as it opens, in the Lab and in a wo
  a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
-`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by every row, heading and page arrow of a
+`renderStatusAndConfirm`'s and `renderWayOut`'s, by every row, heading and page arrow of a
 list (`listDetail.ts`), by the move menu, by the four things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the map at the end of
 World 10) and Space, by the
@@ -2622,7 +2670,7 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
-  goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
+  goes through `notePx(scene, basePx, cap)`, plates that have to be equally wide go through `widen(plate, width)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
   `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
   panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
@@ -2821,8 +2869,9 @@ on a still-living Adapted (a whiffed Ultimate doesn't, guarded by `!whiff`; Kond
 moves never reach that function at all, see `resolveHit`'s own early return) -- it reverse-looks-up `data/materials.ts`'s
 `typesHosting(moveClass)` (every `MaterialType` whose `MOVE_COMPATIBILITY` list actually
 includes that class), picks a real compound of one of those types at random from `allCrystals()`,
-leaving out the one it is wearing (`adaptedAs`),
-and takes on that compound's type and look while keeping the name "The Adapted" (the compound
+leaving out the one it is wearing (`adaptedAs`). `formAgainst` makes this pick at the cast, so that
+its golem is painted while the attack flies. At the landing The Adapted
+takes on that compound's type and look and keeps its name (the compound
 is named only in the log line, `WORLDS.md` §6),
 rebuilding `opponentCrystal`, redrawing the move menu (`drawMoveMenu`, so every button's `!!2x` tag is a mismatch check
 against the form the player is now facing) and adding the change to the end of the hit's own log
@@ -2888,8 +2937,8 @@ different one. `battleOver` and `lastOpponentMoveId` are public probe fields for
 
 **Progression is exclusive to the pass.** No panel anywhere offers a progression action:
 leaving a world is something the player walks to and presses at (`confirmGate`). Every guardian
-panel closes with a plain Farewell -- `renderFarewellFooter` for a full-width row,
-`renderListColumnFooter` for the list+detail panels that put it in the left column -- so no
+panel closes with a plain Farewell in its bottom right corner -- `renderWayOut` in the list+detail
+panels, `renderFarewellFooter` in a panel without columns -- so no
 guardian panel can trigger that world's rival fight without the player walking to the pass. A
 future panel needing a progression action still routes it through `confirmGate`'s own paths
 rather than growing a button of its own.
@@ -3074,7 +3123,8 @@ goes on from under the last rows to `COUNTRY_TILES` (76), where the air has all 
 2 x 2 tiles (`TILES`), wider ones far to the sides (`WIDE`), and single tiles inside the grid, each in its own colour as in the rows, so the road and the water
 keep their edges from one to the other. All pieces have one size, so no hill changes its shape in sight. The heights are `heightOf`,
 the colours those of the rows (`groundColors`, `landRows.ts`'s `risenOn` and `lit`), and the road has its side in the
-colours of the bank. In the open canyon there is no land but the road, with sides of rock, and the pillars as plain
+colours of the bank. In World 10 the road there takes the traced outline
+(`plan.contours`) as in the rows, and lies over the land of the next stretch (`roadOrder`). In the open canyon there is no land but the road, with sides of rock, and the pillars as plain
 blocks (`canyon.ts`'s `pillarsFrom`). Which pieces are drawn is chosen once for each tile the player is on (`lay`). A piece is built once, the coming ones a little on every frame, and stays for as long
 as the plan. At the entrance of a world the ones past `LATER_TILES` (48), which are nearly all air, come over the first dozen
 frames in the same way. All countries write with one `LandWriter`, so where another one is drawn, as that of an arena, a stretch
@@ -3082,8 +3132,14 @@ that is half built is given up and begun again later. What stands on the rows fa
 ground (`Look.Mark`), which the far country does not have. While something does, it is drawn with what one sees
 through (`addLand`'s `thin`).
 
+Where the land ends at the sea to the north (`plan.coast.north`), the country ends with it. No stretch is built past
+`plan.farEdgeRow`, and the tiles at the coast are cut with the beach, the foam and the shallows by the same code as in the rows
+(`landRows.ts`'s `shoreParts` and `shore`). `drawBackdrop` fills only from the coast down, landmarks that would stand
+in the sea or within `SHORE` tiles of it are left out (`farLand.ts`), and the banks of mist thin out before it.
+
 `drawFarGround`'s `behind` draws what is behind that country, the life of the sky and `drawBackdrop`, into the same
-layer at its farthest place. So the card leaves out what the land hides, and changes its program once less than with a layer
+layer at its farthest place. In World 10 the sea lies between the two, so there the life of the sky is a layer of its own
+(`skyGfx`). So the card leaves out what the land hides, and changes its program once less than with a layer
 more. `backdropTo` is how far down that goes: to where the last rows lie lowest.
 
 In that country what lies over what goes by distance alone: `farOrderOf(row)` for the land and `farDepthAt(ahead)`
@@ -3215,7 +3271,11 @@ array it was given where nothing changes, because the terrain plan and the kept 
 belongs to the map and what lies beside it, and `edgeOf` is the last row of the land, behind which there is the sea.
 
 `OverworldScene.hasEnd()` says whether this land has the rows, and `endState` is settled in `init()` for the
-whole visit. A golem that is stood up again re-enters the world, which settles it anew, also over a map that
+whole visit. What it decides is where one can walk (`walkable`) and whether the map is there (`endPlace`). The land that
+is drawn is `groundSeen()`, the ground with the place open, also while the golem stands. It is one and the same
+array as long as its content is, so that nothing is built again after a fight or after the golem's fall.
+`plan.passRow` is the row of the pass in it, which the network and the event horizon go by, and `plan.farEdgeRow` the last
+row of the land. A golem that is stood up again re-enters the world, which settles it anew, also over a map that
 is kept in memory (`restoreMap` runs `openEnd` too). `scaleOfGrid` gets the height without `END_ROWS`. No wild
 and no pickup is placed north of the pass (`respawnTiles` starts at the goal row).
 
@@ -3244,10 +3304,13 @@ epoch of either road calls the same two functions. All of this is there only whi
 **The two shores.** `world/shore.ts` has their shapes, free of Phaser, so that `mapgen-check` reads them.
 `withShore(map)` adds `SHORE_ROWS` rows south of every map of World 1, with the round place on them and the new
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
-about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
+about the distance to the water in tiles. Each gives the same object back while the place is the same one (`coastAt`),
+since `checkTerrainPlan` compares by reference. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
-leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
-(`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
+leave the ground out past it and lay the beach, the foam and the shallows
+(`landRows.ts`). `reliefSteps` brings all of the land down to one level at the water (`CoastLine.slope`), and the sheet of the sea
+ends at that level one row behind the last of the coast, so a shore that stood higher would hang over the sky.
+`isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
 without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
 place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
 
@@ -3259,15 +3322,17 @@ about a dozen bands, the light of the sun on it and the glints, which are found 
 `seaPoint(lane, ahead, height)` gives the screen point over or under the level of the road, and `seaAir(ahead)` the
 air over the water. **What costs here is each change of the program of the card**, and not the triangles. So the sea is
 drawn by the program of its neighbours (`art/airPipeline.ts`'s `inAir`). At the north shore that is the one of the picture of
-what stands in the sea, and `farGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
-ultraquantum road), so these layers, the sea and the picture are one batch. At the south shore it is the one of the
+what stands in the sea, and `skyGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
+ultraquantum road), so these layers, the sea and the picture are one batch. They come before `farGfx`, since all of the land lies
+nearer than that sea. At the south shore it is the one of the
 landmarks on the horizon, which come right before. The path is drawn right under `frameShade` and goes with what
 follows it. Keep this order when something is added there.
 
 **What rises from it** is `ultraquantum/risen.ts`'s `Risen(scene, place)`, made by `OverworldScene.addRisen()` in the
 edition alone. Its picture is painted once per epoch as far as it stands out of the water (`mountain.ts`'s `paintMountain`, or
 `labHouse.ts`'s `paintWholeHouse`), with its reflection, kept between visits (`keepPicture`), and shown by a frame
-cut to what is painted. The path is worked out once in tiles as a list of `Piece`s and projected when the camera
+cut to what is painted. `follow` takes the share of the route that is walked, and how much of it one sees goes by that and not by the
+distance, so it comes out of the mist over the same part of the walk in every size of the world. The path is worked out once in tiles as a list of `Piece`s and projected when the camera
 moves. `RISEN_ROWS` is how far behind the map it stands.
 
 **Taking hold of it.** `OverworldScene.mapZone` is a screen-sized Zone at `MAP_ZONE_DEPTH`, under every
@@ -3371,7 +3436,10 @@ land how a part can be built once:
 - `castInAir`: what is cast has a colour of its own (an islet and its mirror image), so it goes into the
   air and does not fade like a shadow.
 - `flatKept`: what of the flat part never moves (the Screened Lakes' glints). The rest of `flat` is drawn on
-  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names.
+  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names. How
+  far ahead `paint.ts` looks for it (`flatReach`) follows from the materials of the world and of its two
+  neighbours, and from the water of the coast where the map has any, which is how the ripples reach World 10
+  when it mirrors World 6.
 
 An accent receives an
 `AccentTile` -- the tile's projected outline for a full-tile wash, its screen centre and depth
@@ -3432,7 +3500,7 @@ their ground; a row stays in the window `ROWS_BEHIND` rows for its links' sake, 
 `TRUNK_FADE_PX` as its node sinks below the frame. `drawEventHorizon(view)`, called at the end of
 `drawTerrain` like `drawStormStrikes`, draws the black hole behind the pass and the trunk links running
 up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, past the reveal distance and once
-`view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
+the gate is open); `drawReflectionNet` draws the player-shaped network that
 `OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the exported
 `drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
@@ -3447,7 +3515,8 @@ the finished grid, so the impassable ground on the sea side of the way, the lago
 water and no walkable tile carries the tint. The rock is a boulder per tile (`boulder`: the tile's
 outline pulled in toward its centre by a per-corner amount, lifted by its own height with front faces
 dropped to the ground), shaded by `sublattice`, with the domain wall a crack along the tile edge where
-`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land. The sea is
+`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land, and
+`hasCoastMark` names the tiles that have anything flat there, the sea and the rocks beside a wall. The sea is
 one blue with ripples near the camera, and the swells are laid over all of it at once (`sea.ts`).
 
 Three of those fields are the ones a new material most often gets wrong. **Grid coordinates**, not
@@ -3623,11 +3692,11 @@ scanline, since Phaser interpolates colour and alpha across a rect's corners.
 **Overworld depth layering.** `OverworldScene`'s corridor is a fixed stack of Phaser depths. At the
 default depth 0, in the order they are added: the painted sky and the next world's over it, `farGfx`
 (the stars, the sky motifs, the backdrop of the land and the country past the rows), the landmarks and their mist
-(`horizon`, absent where the land ends at the sea to the north, and over `groundAir` where there is one), the sea and
-the picture of what stands in it (`sea`, `risen`), `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
+(`horizon`, over `groundAir` where there is one), the sea in World 1 (`sea`), `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
 "Overworld terrain rendering" above), the picture of the air over the ground (`groundAir`, only where
 `worldGfx` is a plain Graphics) and `standingGfx`, for the strikes and the event horizon and, on the
-level land, for what stands on the ground. Above them: every `WorldSprite` body (qumatessence,
+level land, for what stands on the ground. In World 10 the stars, the sea
+and the picture of what stands in it (`skyGfx`, `sea`, `risen`) come before `farGfx`. Above them: every `WorldSprite` body (qumatessence,
 wild-encounter crystal, guardian, boss, door) at 30 minus its distance ahead, with its name label half a
 step over it ("Depth sort" above); the player's own crystal container at a fixed 40 (`PLAYER_DEPTH`);
 `frontGfx` at 41 (`FRONT_LAYER_DEPTH`); corner HUD text at 50; and every dialogue/panel container at
@@ -3658,6 +3727,8 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   numbers, and with `superpositionMode` set the second is always `MAX_EPOCH`;
   `epochProgressOf(registry, epoch)` returns one epoch's pair, live or stashed;
   `allRivalsFallen(registry, epoch?)` checks every key of `WORLD_NAMES`;
+  `finishedStory()` is the state after all three epochs, which a save of Superposition Mode is
+  born with (`defaultSave(true)`), and `clearedProgress()` one epoch of it;
   `wasEpochCleared(registry, epoch)` also counts an epoch in which a rival was stood up again
   afterwards (`keepClearedEpoch` writes the highest one into `clearedEpoch`, before
   `overlook.ts` stands the rival up);
@@ -3729,14 +3800,20 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryBeat` needs
+first page. A topic of several paragraphs and `showStoryLog`'s pane do the same with
+`pagesOfParagraphs(probe, shown, whole, budget, first)`, which keeps the empty lines,
+prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
+`turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
-through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
-measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
+notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+measuring off again, so that the row draws with the size it is given next. A text that is shown and whose
+size has to be found goes through `layThenDraw`, as `fitProseToBudget`, the line of a guardian and the blurb of
+the Qumatex do, and a whole panel that is laid out at several sizes through `justMeasured(lay)`, as an ordering
+question with its explanation is: in it every Text is only measured and a formula makes none. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -3920,7 +3997,8 @@ pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens
 kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
 their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
 `spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
-decide visibility from projected depth on the next frame. `surveyRespawnGround` walks the grid once per
+decide visibility from projected depth on the next frame, and to make the label (`makeLabel`) on the first
+frame it is near enough to be read, since most sprites of a world are never read in one visit. `surveyRespawnGround` walks the grid once per
 refill and shuffles the open tiles, and what a tile has to satisfy is asked by the placer, of the few it
 looks at before one fits, since the largest map has thousands of them.
 
@@ -3994,8 +4072,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   so the widest halo stays inside the stage. Each row carries its passive's
   slot diamonds through `renderListColumn`'s `badgeFor` hook (`art/slotIcons.ts`'s
   `makeSlotPips`, `slotPipsWidth` taken out of the label's fit). Slots are bought from their
-  own row in the left column between the rows and Farewell (`renderSlotRow`, rendered into
-  `chromeBlock` with the footer: the crystal's ladder as `slotMeterStates(used, owned,
+  own row in the left column under the rows (`renderSlotRow`, rendered into
+  `chromeBlock` with the way out: the crystal's ladder as `slotMeterStates(used, owned,
   PASSIVE_MAX_SLOTS)` diamonds beside "Buy slot N (`<cost>`)" for the next rung of
   `PASSIVE_SLOT_COSTS`, dimmed when unaffordable, then a dimmed no-op "All slots owned" tag;
   the label drops to its short form, "Buy (`<cost>`)"/"All owned", when the measured button
@@ -4071,8 +4149,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   An already-maxed move still selects and previews but gets no confirm button (the same
   nothing-to-commit convention Dresselhaus's current form and Bloch's current world use), the
   picker above it still live; an unaffordable one dims the confirm rather than the row. With no unlocked moves at all the panel
-  renders no columns, so it falls back to a full-width `renderFarewellFooter` -- the same
-  no-left-column-to-put-it-in case an empty flat list handles. Confirming deducts the cost
+  renders no columns, and Farewell has a row of its own under the one line of text
+  (`renderFarewellFooter`). Confirming deducts the cost
   immediately (before a single question is asked, and never refunded) and calls `showLevelStreak`, a self-contained recursive question flow (`getQuestion`
   from `data/quiz.ts`, the same visited-world-filtered pool Landau's own single question
   draws from) built the same way `OverworldScene.showEncounter`'s pre-battle quiz and
@@ -4194,7 +4272,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   fails, and `tunedMoveDisplayName`/the status line read that same fallback
   rather than the raw saved value, so name and mismatch math can't disagree --
   `tunedMoveDisplayName` reads as "Phonon Lance"/"Phonon Eruption" in that state, the status
-  line's own fallback text reads the bare noun instead ("reverted to Phonon",
+  line's own fallback text reads the bare noun instead ("It carries Phonon for now",
   `quasiparticleLabel`). `ANALYTIC_MOVE_IDS` is identity-by-id (`skyfallBeam`/`groundEruption`
   -- neither move has a distinguishing class of its own to filter on). See
   `BattleScene.showAnalyticQuestion`
@@ -4231,8 +4309,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   damage/turn-handoff," above, and `showUltimateQuestions` in "Battle move menu is sectioned,"
   above). A row here can be genuinely unaffordable -- with no class yet
   unlocked for a move and too little qumatessence, that row is a no-op click -- but the picker
-  needs no dedicated escape button of its own for that case: `renderFarewellFooter` is always
-  present below both columns regardless of affordability, so there is no dead-end risk to guard
+  needs no dedicated escape button of its own for that case: Farewell is always
+  present in the corner (`renderWayOut`) regardless of affordability, so there is no dead-end risk to guard
   against (a too-poor player is never left with nothing clickable and `dialogueActive` stuck
   true).
 - **Kondo's self-buff shop** (`scenes/panels/kondo.ts`'s `showKondoPanel`) sells
@@ -4398,10 +4476,10 @@ list+detail scaffolding as `showMovesPanel`: its rows are `builtInPassiveIds(get
 `activePassiveIds` (stale ids dropped), each owner row carrying its slot diamonds through
 `renderListColumn`'s `badgeFor`; under the rows, one meter row per owner
 ("`<PASSIVE_OWNER_LABELS[owner]>` slots" beside `slotMeterStates(passiveSlotsUsed(...),
-passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`, then Close. The
+passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`. The
 detail pane opens with `renderPassiveDetailHeader` (the selected passive's own halo at full
 alpha, or no halo for a built-in one, whose look is the hybrid crystal's own glow), then a
-"Takes N slots" row with its diamonds or "Built into your form, takes no slot.", the
+"Takes N slots" row with its diamonds or "Part of your crystal, takes no slot.", the
 `description`, and where it is switched. A local `addPipRow` lays a text and a diamond group
 out centered as one, for both the meters and the pane's slot row. Row clicks are scoped
 updates (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset by
@@ -4457,7 +4535,11 @@ Mode is just `superpositionMode: false`, no separate field): Superposition Mode 
 testing/exploration aid, not part of normal progression. This same flag also selects which of
 `data/save.ts`'s two independent localStorage slots a given save reads from/writes to (see
 "Save schema" below) -- Story and Superposition progress live in entirely separate files, never
-sharing state. Several things key off `isSuperpositionMode()`:
+sharing state. A save of this mode is born where a finished Story Mode stands: `defaultSave(true)`
+takes the fields of `data/epochs.ts`'s `finishedStory()`, which are the epoch, the progress of all three, `worldLoreSeen` and
+`storyBeatsSeen`. They are given there, with the random impurity, and not in the grant below, which is given anew
+by every scene and would take back a rival that the map stood up again. `tipBodyFor` has a welcome of its own for the
+mode (`SUPERPOSITION_WELCOME`), and both welcomes have the same words on what the Lab is, in a paragraph of their own. Several things key off `isSuperpositionMode()`:
 - `OverworldScene.applySuperpositionUnlocks(registry)` (exported right after `BUILT_WORLDS`,
   registry-only with no scene/world dependency of its own) is the shared "everything is
   already unlocked" grant, called from two places: `HubScene.create()` (which stands every
@@ -4509,7 +4591,7 @@ sharing state. Several things key off `isSuperpositionMode()`:
   `resumeWorld()` -- whatever world `mapState` actually holds -- instead of
   `highestUnlockedWorld()`, falling back to a fresh World 1 (`{ world: 1, regenerate: true }`)
   only when there's nothing to resume. This mode has no frontier world to walk to, since every
-  world is unlocked from the start and `rivalDefeated` is bypassed entirely -- Bloch (standing
+  rival has fallen from the start, and World 1 is where the walk through all of them begins -- Bloch (standing
   at World 2's own middle tile, or clicked as his own avatar in the Lab) is sufficient for
   world-to-world movement on its own regardless of whether this door has ever been used, per
   the candidate-pool point below.
@@ -4560,7 +4642,7 @@ outgrows one page; a topic's own short `listLabel` if `TutorialPage` carries one
 `title` otherwise, since the left column is only `200`px wide and a handful of topic titles
 would otherwise collapse to a near-identical trimmed prefix), the right column shows the
 selected topic's full title, picture and body, on as many pages as it needs (`addPageTurns`, the
-arrows a list has too). Selecting a row is a scoped update (see "A preview click
+arrows a list has too, here as the `columns.foot` beside Close). Selecting a row is a scoped update (see "A preview click
 is a scoped update" below), not a panel rebuild: `renderListColumn`'s own `setSelectedId`
 restyles the row in place and only the detail pane and panel chrome (divider, Close button,
 background) re-render, tracked by `HubScene`'s own `tutorialSelectedIndex` (which topic, by its
@@ -4633,9 +4715,9 @@ authors no story copy of its own.
 **Story plates** (`art/storyPlates/`): the picture that heads each reached chapter in the Story
 station's detail pane, between the title and the text (`showStoryLog` calls
 `makeStoryPlate(scene, entry.plate)` and adds `STORY_PLATE_H` plus a gap to its running `y`, so
-the text's fit budget is whatever the plate leaves; `storyBodyPx` in the same file then picks the
-one body size at which every chapter of `storyLog()` fits that budget, cached per text size, and
-every chapter is set in it). One `PlatePainter` per chapter, keyed by the
+the text's budget is whatever the plate leaves; `pagesOfParagraphs` cuts a chapter that needs more
+into pages, `bodyPage` is the one that is shown, and `addPageTurns` puts the arrows under it. Every
+chapter is set in the one size `STORY_BODY_PX`). One `PlatePainter` per chapter, keyed by the
 chapter's `plate` id: `<world>-history`, `<world>-decoherence`, `<world>-pass`,
 `<world>-release`, World 10's `10-record`/`10-stage2`/`10-stage3`, and `premise`/`ending`/
 `after2`/`after3`. The painters live one file per world (`world1.ts` .. `world10.ts`, each
@@ -4662,15 +4744,15 @@ plates" holds the look and the rules a new plate is judged against.
 **Qumatex indexes every crystal, not just discovered ones, as a two-column list+detail
 panel.** `HubScene.materialdexIndex()` sorts `data/materials.ts`'s `qumatexEntries()`, which holds `allCrystals()` against
 registry `discoveredMaterials` and adds the crystals of the edition that were met. `BattleScene.endBattle` counts the same
-list for the line on the Qumatex after a first win (`neverBeaten`); `filteredMaterialdexIndex()` narrows that by
-`materialdexTypeFilter` (a `MaterialType` or `'all'`). `renderMaterialdexPanel()` renders the
+list for the line on the Qumatex after a first win (`neverBeaten`). `renderMaterialdexPanel()` sorts the index once, narrows it by
+`materialdexTypeFilter` (a `MaterialType` or `'all'`), and renders the
 left column as one clickable row per (filtered) entry -- masked to "???" when undiscovered,
 long labels trimmed to an ellipsis against their own measured width (`fitListLabel`) rather
 than wrapped -- paginated via `materialdexListPage` once the list outgrows one screen, same
 sample-row-measurement technique `OverworldScene.renderPagedButtons` uses. The right column
-renders whichever entry `materialdexSelectedName` points at (looked up by name in the
-*unfiltered* index, so it stays valid across a list-page flip and only gets reassigned to the
-new filtered list's first entry on a type-filter change) -- crystal render, name, physics
+renders whichever entry `materialdexSelectedName` points at (looked up by name, so it
+stays valid across a list-page flip, and falls to the first entry of the list on a type-filter
+change) -- crystal render, name, physics
 blurb, masked the same way when undiscovered. This panel skips the `labPanelColumns` treatment
 the Moves, Stats, Abilities and Settings panels use (above)
 in favor of its own two-column list/detail layout, the same shape the Lab's own Tutorial
@@ -4681,9 +4763,10 @@ planted beside the Qumatex button out in the room itself) the title line gets a 
 prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`) planted just to its left.
 Panel height is computed top-down from each
 element's actual measured height (`renderMaterialdexPanel`'s running `y`, same pattern as
-`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before placing the
-shared "Close" footer, with the blurb's own font shrinking in whole-px steps (floor `9`) if a
-long entry would otherwise overflow.
+`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before `renderWayOut` places "Close". The blurb is
+wrapped by `aroundWayOut`, whose last lines end before the button, and its font shrinks in
+whole-px steps (floor `9`) where a long entry would otherwise pass `PANE_FLOOR`. The Moves station wraps what it
+says of a carrier the same way, in the middle of the column (`besideWayOut`'s `centred`).
 
 **Plain single-column candidate lists share one pager: `OverworldScene.renderPagedButtons<T>`.**
 Used by Anderson's second step (which move to learn from an already-chosen host) and Feynman's
@@ -4733,9 +4816,7 @@ purely for its paginated-list-plus-detail-pane shape, not for anything crystal/m
 about it. Landau's and Skłodowska-Curie's own panels use it too, with two rows each: a guardian
 with only two things to sell still reads better as a short list plus one full-width pane than as
 two half-width panes side by side, because the pane carries a full animation stage with an inline
-quasiparticle picker under it and half a panel is not wide enough for that. The escape button
-hiding inside the shorter left column is what buys the pane that height (`DETAIL_STAGE_H`
-below).
+quasiparticle picker under it and half a panel is not wide enough for that.
 `renderListColumn<T>`
 is this layout's own left-column pager: a
 single fixed sample-row-height measurement (not `renderPagedButtons`' per-item real-height
@@ -4768,17 +4849,39 @@ wearing a cloud's persistent aura in Kondo's own panel, and wearing a passive's 
 Franklin's panel and the Lab's Abilities station (Qumatex's own detail pane stays a separate
 render since it additionally masks an undiscovered entry and appends a physics blurb). Both move headers take the
 player's real Feynman `MoveLevel` (`getMoveLevel`) so a leveled move previews the same escalating
-multi-trigger cascade a real cast plays. `renderListColumnFooter` puts the panel's own escape button ("Farewell", or "Close" in the Lab)
-in the **left column beneath its rows** rather than in a full-width row under both columns --
-the left column is the shorter of the two here, so a footer inside it costs the panel no
-height, and the budget a full-width footer row would take goes to the detail pane's own art
-block and text instead. It places exactly one button; a panel needing a second escape button
-("Never mind" on Anderson's pending pick) isn't a list+detail layout at that step and uses the
-full-width two-button `renderCancelFarewellFooter` row instead. `DETAIL_STAGE_H` (`104`) and
+multi-trigger cascade a real cast plays.
+
+**The way out of a panel** is the last call of a list+detail panel, `renderWayOut(scene, container,
+columns, leftBottom, rightBottom, onClick)`, which takes where each column ends and gives back
+where the panel's content does. "Farewell" and "Close" stand in the bottom right corner, and "Step
+back" under the rows of the left column. A panel names its word once, in
+`listDetailColumns(panelLeft, wayOut)`, and passes `columns` on: `renderListColumn` keeps a row
+free for a button in the column and none for one in the corner, `renderStatusAndConfirm` lays its
+last line out in the room beside the corner (`besideWayOut()`), leaving what it drew in
+`columns.foot`, and `renderWayOut` sets that foot down to the corner where the list is the longer
+column. A pane that closes without a foot, the stations, leaves `wayOutRoom()` free over
+`PANE_FLOOR` in its own budget.
+**`columns.floor`** is what keeps the lower edge in place while one goes through the rows.
+`renderListColumn` sets it to `PANE_FLOOR` for a list of several pages. For a list on one page the
+panel calls `standStill(scene, container, columns, top, panesOf)`, which measures the words of
+every row (`nameLine`, `noteLine`) with a probe that is never drawn (`measureOnly`) and asks
+`footHeight()` for the longest status with the longest button. So what a pane says is written as small
+functions of the row (`statusOf(id)`, `labelOf(id)`), which the pane and `panesOf` both use. What stands
+in a pane beside its words goes into `more`, and `heightOf()` measures a thing that is only drawn. A row that comes out taller
+all the same moves the corner down once. `drawPane(scene, pane, draw)` is for a pane that can
+outgrow the screen with a button on two lines: `draw(less)` is called a second time with the
+pixels its picture has to give up, and the pane has to be in a container of its own. Bloch's map is
+drawn once for all rows, so that panel asks `footHeight()` before it. Anderson's pending pick is no
+list+detail layout: `renderCancelFarewellFooter` has "Never mind" in the middle and Farewell in the
+corner through `toCorner`, as `renderFarewellFooter` has, and so do Stats, Settings and Title Screen. `component-check`'s
+`__wayOutFaults` measures the corner in every panel, and its `every row` tests that the lower edge stands still, with a full save and with a young one.
+The size of the way out and of the foot it compares with are measured once for the same words, text size and
+language (`remembered`), so a panel that is drawn anew on each press measures no button again.
+
+`DETAIL_STAGE_H` (`104`) and
 `DETAIL_CRYSTAL_SIZE` (`44`) are the art-block height/crystal size the detail-pane openers
 share by default (and Qumatex's own pane); `TUNED_MOVE_STAGE_H` (`144`) is the taller stage
-Landau's and Skłodowska-Curie's tuned-move panes ask for, which their own left column has the
-height to absorb. Both are fixed regardless of the text-size setting ("art, not
+Landau's and Skłodowska-Curie's tuned-move panes ask for. Both are fixed regardless of the text-size setting ("art, not
 text").
 `renderStatusAndConfirm` is the shared tail every one of
 those panes closes with: the cost/status line plus an optional confirm button (omitted where
@@ -4787,13 +4890,13 @@ which answers a press on a dimmed button by a short swell of that line, and of t
 the line names a price, so the press is seen to be refused and the reason is where the eye goes,
 parameterized only over the wording, the dimmed-when-unavailable flag, and two per-panel spacing
 knobs (`statusCap`, Anderson's tighter `1.1`; `gapAfterStatus`, Bloch's tighter `4`) plus
-`maxBottom`, the line the button's bottom edge may not pass, which only Bloch's pane sets (the
-one pane whose height its own content sets rather than the column beside it). Its button
-is drawn at the full dialogue-button size (`13 * fontScale`, what the Farewell button beside it
-reads at) and shrunk in whole-pixel steps until its label fits on one line in the column and,
-where `maxBottom` is given, clears that line, never below `CONFIRM_FLOOR_SCALE` (`1.3`), so a
-short label reads at full size and a long one ("Learn Heavy Fermion Eruption") gives up pixels
-rather than taking a second row. The button takes no press inside the press grace (see "The press
+`maxBottom`, the line the bottom edge of a button with a row of its own may not pass, which only
+the map menu sets. Its button
+is drawn at the full dialogue-button size (`13 * fontScale`, what Farewell beside it
+reads at). Beside the corner a long label ("Learn Heavy Fermion Eruption") has two lines, and the
+button is shrunk only for a word wider than the room. In a row of its own it is shrunk in
+whole-pixel steps until its label fits on one line and, where `maxBottom` is given, clears that
+line. It is never below `CONFIRM_FLOOR_SCALE` (`1.3`). The button takes no press inside the press grace (see "The press
 grace" under "Input"), which a caller arms with `armPressGrace()` once its rebuilt panel is up. A
 caller arms it where its commit leaves another button in the same place, since the
 second press of a double click would land on that one: Franklin's four, Kondo's Learn, Feynman's
@@ -4802,10 +4905,10 @@ streak. Noether's stat points do not arm it, so they can be bought in quick succ
 (`720`) is the panel width every list+detail panel uses.
 
 **A preview click is a scoped update, not a panel rebuild** in Dresselhaus's, Anderson's,
-Majorana's, Kondo's and Bloch's panels, and in the Lab's own Tutorial station -- follow this in
+Majorana's, Kondo's and Bloch's panels, and in the Lab's own Qumatex, Moves, Abilities, Tutorial and Story stations -- follow this in
 any new list+detail panel. Each of the five guardian panels opens by building its avatar/intro/
 list rows once into the panel container, plus two sub-containers: a `chromeBlock` added *first*
-(so the divider, footer and panel background inside it render beneath everything added after)
+(so the divider, the way out and the panel background inside it render beneath everything added after)
 and a `detailBlock` for the right-hand pane; Tutorial's own `showTutorialTopics` follows the
 same `chromeBlock`/`detailBlock` split, just with a heading/hint line in place of a guardian
 avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles the two
@@ -4866,7 +4969,10 @@ guardian panels above.
   takes the camera of a frame. `quantumSky.ts` (with
   `paintAurora`) and `hillLight.ts` paint once. `mapLook.ts` is the look of the country on the
   map (`CountryLook` in `art/qumatuomiPaint.ts`), and `titlePicture.ts` paints the sky and the lower half of the
-  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. What the CPU
+  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. It also paints what
+  stands between the words, which `redrawContent` lays out anew each time: `paintTitleLine` (the line under the name, one
+  image whose `name` is what it says) and `paintWordsShade`. `TITLE_LOOK` holds what `TitleScene` takes from the
+  picture for what it draws itself. What the CPU
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.
@@ -4912,7 +5018,10 @@ guardian panels above.
 - `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
-  second stage (`call` lights its three nodes, `grow` follows its life), and its `gather` takes what is left of it
+  second stage (`call` lights its three nodes, `grow` follows its life). Its nodes move by a formula of the time
+  (`turnsAt`, `place`), so `choose` looks ahead for the one that stays longest in a free place, `passOn` lets a light
+  run on before its node is covered, and `placeOf` is where a light is now. What covers the screen it asks of the
+  fight (`LastHost.covered`, `BattleScene.coveredByHud`, `Nameplate.box`). Its `gather` takes what is left of it
   (`remains`) into the wings of the third. `mind.ts` is the figure of the third. Both are painted step by step
   ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`). After them come the
   figures of the ten and their halo (`paintOrbitsAhead`, `paintHalo`), in the size of the ring during the first
@@ -4944,10 +5053,13 @@ guardian panels above.
   `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, and another
   mode or a new run removes it (`TitleScene`), so The Adapted says everything once for each run each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
-  (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
+  (tabs, `pageTabs.ts`) or be `empty`. The talk before the last fight is cut into chapters by `TALK_PAGES` (`story.ts`), and
+  `startLastFight` marks it told whether it plays or not. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
-  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
+  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it.
+  A page is told as it opens, and one that is empty at first (`later`) once its line stands on it, so that a player who leaves
+  before finds it again. `portals.ts`
   holds the golem behind a portal and its reward, `recipes.ts` the parts, and `portalLand.ts` makes the area
   without Phaser, so `mapgen-check` can test it. `OverworldScene.place` says that the scene is such an area,
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.
@@ -5036,7 +5148,8 @@ guardian panels above.
   `quantumLevel`. `passiveStanding`, `makePassiveActive` and `setPassiveAside` of `panels/franklin.ts` serve both pages of Franklin.
 - `smallStage.ts` plays the same animations in the pane of a guardian's panel. It is a scene of its own over
   the panel, `UltraquantumStage`, whose camera has the stage as its viewport and is held (`holdCamera` of
-  `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
+  `camera.ts`), so an animation cannot move anything of the panel. Its `Stage` says `shown`, and then
+  `dipScore` of `sound.ts`, through which every ultraquantum animation lowers the score, leaves it alone. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
   row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the
@@ -5091,9 +5204,9 @@ fight rather than cached, so a change applies to the very next battle),
 category: whether the contextual tips and the story screens stop play. Off suppresses the
 screen only -- each trigger still marks `tutorialTipsSeen`/`worldLoreSeen`/`storyBeatsSeen` on the
 way past, so the Tutorial and Story stations unmask on the same schedule either way and hold the skipped
-text. `storyScreensEnabled` is the one field whose default depends on the slot, which is why
+text. `storyScreensEnabled` is the one setting whose default depends on the slot, which is why
 `defaultSave(superposition)` takes the flag: on in Story Mode, off in Superposition Mode, where
-there is no road to walk), `storyLength: StoryLength` (same category's Text Length row, Brief or
+the story has been told), `storyLength: StoryLength` (same category's Text Length row, Brief or
 Detailed story screens and tip popups, read at the moment a screen opens),
 `kondoActiveMove: string | null` (which of
 `data/materials.ts`'s `KONDO_MOVE_IDS` is currently
@@ -5144,8 +5257,8 @@ earlier fields covered under Registry-then-persist above. `defaultSave(superposi
 `persistFromRegistry()` are the two places that need touching together for any future field, and
 `loadSave()`'s `{ ...defaultSave(superposition), ...saved }` spread keeps a save predating that
 field compatible for free -- it just gets the default. `defaultSave` takes the slot it is
-building for because one field's default differs between the two (`storyScreensEnabled`, see
-above); everything else it returns is slot-independent.
+building for: a save of Superposition Mode differs in `storyScreensEnabled`, in its random
+`andersonDopant` and in the finished road it begins with (see above).
 
 **Renaming or restructuring a field that holds real progress is a different case** from adding
 a new one -- the spread above can't carry an old value across to a new key on its own, and
@@ -5157,14 +5270,19 @@ entry patches a raw parsed save forward by one schema version (`MIGRATIONS[i]`: 
 only bump needed); `persistFromRegistry()` stamps that current version onto every save it
 writes. A save stamped below `SCHEMA_BASELINE`, or carrying no stamp at all, is clamped up to
 the baseline and replays every migration from there. The array holds
-four entries. The first renames
+five entries. The first renames
 three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`kondoActiveMove`/`moveLevels`, keeping the
 moves a player bought, which one they had active and the tiers they had put into them. The second
 turns the single passive per owner (`activePassiveByOwner`) into the list of the bought slots
 (`activePassivesByOwner`), with the one slot its holding implied. The third fills
 `storyBeatsSeen` with the worlds whose rival has fallen in any epoch and whose next world's lore
 is in `worldLoreSeen`, so an older save is not told every release behind it again. The fourth
-reads the mark `lastEpochCleared` as `clearedEpoch` 3. A migration is
+reads the mark `lastEpochCleared` as `clearedEpoch` 3. The fifth brings a save of Superposition Mode
+to the state of `finishedStory()`, and `loadSave()` tells it the slot by writing `superpositionMode` into the raw save first. It keeps
+the epoch of a player who has changed it (a second entry in `epochProgress`) or has stood a rival up again
+(`clearedEpoch`), the rivals standing in that cleared epoch, and the unread texts of a save with
+`storyScreensEnabled` on. It works on the original road, which waits in `ultraquantum.away` where the save has no
+`aside` (`src/ultraquantum/oneRun.ts`) and the ultraquantum one is walked. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and

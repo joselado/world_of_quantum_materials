@@ -4,8 +4,8 @@ import { blend, seededRandom } from '../../art/colors';
 import { addFastGraphics } from '../../art/fastGraphics';
 import { CANVAS_H, CANVAS_W, HORIZON_Y, LANE_PX } from '../../art/perspective';
 import type { Coast } from '../../world/shore';
-import { DRAW_DISTANCE_TILES, TILE_SCALE, frame, projectInto } from './projection';
-import { drawSeaMist } from './sky';
+import { DRAW_DISTANCE_TILES, KEPT_TILES, TILE_SCALE, frame, projectInto } from './projection';
+import { drawSeaMist, smoothstep } from './sky';
 import type { CoastLine } from './terrain/coast';
 import { groundFog } from './terrain/color';
 import { dropOf } from './terrain/landRows';
@@ -117,11 +117,17 @@ export function seaTop({ plan: { coast }, biome, camY }: TerrainView): number {
   return coast!.north ? HORIZON_Y : seaPoint(0, camY - coast!.from + 1, -dropOf(biome.wallTheme)).y;
 }
 
+// How far ahead the end of the land is where the sea behind it is all in the air, and where it is
+// clear, in tiles. The last of the land is built at COUNTRY_TILES, and nobody sees it come.
+const OPENS = [84, 68];
+
 export class Sea {
   // The sheet with its lights, in one object: on a phone each further one costs more than all
   // of its triangles.
   private readonly water: Phaser.GameObjects.Graphics;
   private glints?: Glint[];
+  // How much of it one sees through the air over the land before it.
+  private open = 1;
 
   // `air` is the colour of the air on the skyline. What rises from the sea goes between the
   // water and the land, so this is made before both.
@@ -137,6 +143,8 @@ export class Sea {
     const seen = seaInSight(view);
     this.water.setVisible(seen);
     if (!seen) return;
+    const { coast, farEdgeRow } = view.plan;
+    this.open = coast!.north ? smoothstep(Math.min(1, Math.max(0, (OPENS[0] - view.camY + farEdgeRow) / (OPENS[0] - OPENS[1])))) : 1;
     this.water.clear();
     this.paintSheet(view, air);
     this.paintLights(view, air);
@@ -150,10 +158,13 @@ export class Sea {
     const level = -dropOf(view.biome.wallTheme);
     const top = seaTop(view);
     const wide = frame.x1 - frame.x0;
-    // The sheet begins where the water does, some rows before the last of the coast.
+    // The sheet begins where the water does, some rows before the last of the coast. Far off it
+    // begins with the coast, since the land there is built little by little.
     const { coast } = view.plan;
-    const begins = coast!.north ? view.camY - coast!.to + 7 : -3;
-    let [y0, c0] = [begins > 0 ? seaPoint(0, begins, level).y : CANVAS_H + 200, blend(water, far, begins > 0 ? seaAir(begins) : 0)];
+    const from = view.camY - coast!.to;
+    const begins = coast!.north ? from + (from > KEPT_TILES ? 0 : 7) : -3;
+    const colorAt = (ahead: number) => blend(water, far, 1 - this.open * (1 - seaAir(ahead)));
+    let [y0, c0] = [begins > 0 ? seaPoint(0, begins, level).y : CANVAS_H + 200, begins > 0 ? colorAt(begins) : water];
     const band = (y: number, c: number) => {
       if (y < CANVAS_H && y < y0) {
         g.fillGradientStyle(c, c, c0, c0, 1).fillRect(frame.x0, y, wide, y0 - y);
@@ -163,7 +174,7 @@ export class Sea {
     };
     for (const ahead of BANDS) {
       if (ahead <= begins) continue;
-      band(Math.max(top, seaPoint(0, ahead, level).y), blend(water, far, seaAir(ahead)));
+      band(Math.max(top, seaPoint(0, ahead, level).y), colorAt(ahead));
       if (y0 <= top) return;
     }
     band(top, far);
@@ -174,7 +185,7 @@ export class Sea {
   private paintGleam(y: number, y0: number, top: number) {
     const { water: g, tones } = this;
     if (tones.sun === undefined || y > GLEAM_FOOT) return;
-    const at = (height: number) => GLEAM * Math.sin(Math.PI * Math.min(1, Math.max(0, (height - top) / (GLEAM_FOOT - top)))) ** 1.5;
+    const at = (height: number) => this.open * GLEAM * Math.sin(Math.PI * Math.min(1, Math.max(0, (height - top) / (GLEAM_FOOT - top)))) ** 1.5;
     const [far, near] = [at(y), at(y0)];
     const middle = tones.sun * CANVAS_W;
     for (let i = 1; i < GLEAM_SIDES.length; i++) {
@@ -199,7 +210,7 @@ export class Sea {
       const h = Math.max(0.35, 0.05 * w);
       const near = Math.min(1, (to - ahead) / (0.25 * to), (ahead - from) / (from < 0 ? 1 : 3));
       const under = tones.sun === undefined ? 0 : Math.exp(-(((px - tones.sun * CANVAS_W) / 95) ** 2));
-      g.fillStyle(blend(tones.light, air, seaAir(ahead) * (1 - under)), (0.45 + 0.5 * under) * shine * near);
+      g.fillStyle(blend(tones.light, air, seaAir(ahead) * (1 - under)), (0.45 + 0.5 * under) * shine * near * this.open);
       g.fillTriangle(px - w, py, px + w, py, px + 0.2 * w, py - h);
       g.fillTriangle(px - w, py, px + w, py, px - 0.1 * w, py + h);
     }

@@ -1,50 +1,61 @@
 # Guardians
 
-One guardian waits partway through each of the ten worlds, each teaching you a
-different way to bend the game's usual rules. They greet you the first time you
-reach their row, and after that you can walk back up to any of them and press
-Space to talk again. Every guardian you have met also stands in the Lab, five
-along each upper corner, running anticlockwise around the room from Noether at
-the top left to Skłodowska-Curie at the top right, with their slot staying
-empty until you have met them. Clicking one opens their panel right there, no
-travel required. With a mouse, hover over a figure to see their full name and
-what they teach. Bloch's own panel is the exception with a purpose. Fast travel
-is literally what he offers, so his destination list is where a warp actually
-happens.
+One guardian waits partway through each of the ten worlds, and each one teaches
+you another way to change. What they teach costs qumatessence, the currency of
+the game. They greet you the first time that you reach their row, so nobody
+passes without a welcome. After that you can walk back to any of them and press
+Space to talk again.
+
+Every guardian that you have met also stands in the Lab, five along each upper
+corner. They run anticlockwise around the room, from Noether at the top left to
+Skłodowska-Curie at the top right. A place stays empty until you have met its
+guardian. A click on a figure opens the panel of this guardian right there, and
+you do not have to travel. With the mouse over a figure you see the full name
+and what this guardian teaches. Bloch's own panel is the exception with a
+purpose, since what he offers is travel. A press there takes you to the world
+that you picked.
 
 <img src="../screenshots/docs-guardians-lab.png" width="300" alt="The Lab, with every guardian met so far standing in its two upper corners">
 
 | Guardian | World | What they do |
 |---|---|---|
-| [Noether's Currents](#noethers-currents) | 1 | Teaches ordinary moves and raises your stats |
-| [Bloch's States](#blochs-states) | 2 | Teleports you between worlds you have visited |
+| [Noether's Currents](#noethers-currents) | 1 | Teaches ordinary attacks and raises your stats |
+| [Bloch's States](#blochs-states) | 2 | Takes you to any world that you have visited |
 | [Dresselhaus's Nanostructures](#dresselhauss-nanostructures) | 3 | Lets you transmute into a defeated crystal, or back into Silicon |
-| [Landau's Formulas](#landaus-formulas) | 4 | Teaches two quiz-gated Analytic moves |
-| [Majorana's Fusion](#majoranas-fusion) | 5 | Fuses two crystals into a hybrid state |
-| [Anderson's Impurities](#andersons-impurities) | 6 | Lets you dope in an impurity move |
-| [Feynman's Diagrammatics](#feynmans-diagrammatics) | 7 | Lets you level up a move you already know |
-| [Kondo's Clouds](#kondos-clouds) | 8 | Teaches five clouds that you raise around yourself |
-| [Franklin's Scatterings](#franklins-scatterings) | 9 | Teaches always-on passive abilities |
-| [Skłodowska-Curie's Experiments](#skłodowska-curies-experiments) | 10 | Teaches two quiz-gated Ultimate moves |
+| [Landau's Formulas](#landaus-formulas) | 4 | Teaches two Analytic moves, attacks that ask one question |
+| [Majorana's Fusion](#majoranas-fusion) | 5 | Fuses two crystals into a hybrid, and you become it |
+| [Anderson's Impurities](#andersons-impurities) | 6 | Lets you dope in an impurity, which opens its moves to you |
+| [Feynman's Diagrammatics](#feynmans-diagrammatics) | 7 | Raises the level of a move that you know |
+| [Kondo's Clouds](#kondos-clouds) | 8 | Teaches five clouds, moves that protect, heal or help you |
+| [Franklin's Scatterings](#franklins-scatterings) | 9 | Teaches passives, which work by themselves in every battle |
+| [Skłodowska-Curie's Experiments](#skłodowska-curies-experiments) | 10 | Teaches two Ultimate moves, attacks that ask three questions |
 
 ## Noether's Currents
 
 <img src="../screenshots/docs-guardians-noether-avatar.png" width="220" alt="Noether, her gown a peak with a round golden valley about it, where three charges go round for ever, and the same valley seen from above about her head">
 
-Teaches every ordinary attack in the game, priced by raw power, and raises your
-stats. Her list has two headings, Moves and Stats, and a press on one opens it.
-Moves only shows what your *current* crystal form can actually use. As Silicon,
-a semiconductor, you will only see Electron Pulse until you transmute into a
-form whose physics supports more (see [Quasiparticles &
-moves](quasiparticles.md)). Stats raises Energy, Momentum or Lifetime one point
-at a time, and each point costs more than the one before.
+Noether is the first guardian on your road, and she is glad to see you. She
+teaches every ordinary attack in the game, and she raises your stats. Her list
+has two headings, Moves and Stats, and a press on one opens it.
 
-Moves also names the ordinary attacks you already carry, below the ones still
-to learn. Picking one costs nothing and plays it on her stage in its plain base
-form, so you can watch a move before you learn it and look at it again long
-after you have. Her list stays her own. Landau's Analytic moves,
-Skłodowska-Curie's Ultimate moves and Kondo's clouds are browsed at the
-guardian who teaches them.
+Moves shows the attacks that you can learn, and a stronger attack costs more. It
+has only the ones that your crystal can use at the moment. As Silicon you are a
+semiconductor, so at first there is only Electron Pulse to learn. This is no
+fault of yours, and it will change soon. Silicon has no magnetic order, for
+example, so a magnon has nothing to travel in. Become a crystal whose physics
+supports more, and the list grows (see [Quasiparticles &
+moves](quasiparticles.md)).
+
+Below them Moves also names the ordinary attacks that you already carry. Picking
+one costs nothing and plays it on her stage in its base form. So you can watch
+an attack before you learn it, and look at it again long after. Her list holds
+only what she teaches herself. Landau's Analytic moves, Skłodowska-Curie's
+Ultimate moves and Kondo's clouds are found at the guardian who teaches them.
+
+Stats raises Energy, Momentum or Lifetime one point at a time, and each point
+costs more than the one before. What you pay for stays. You will change your
+crystal often, and your stats come with you every time. Noether likes what is
+conserved.
 
 <img src="../screenshots/docs-guardians-noether-panel.png" width="300" alt="Noether's shop, with the moves the current form can carry and Electron Pulse selected with its price">
 
@@ -52,18 +63,21 @@ guardian who teaches them.
 
 <img src="../screenshots/docs-guardians-bloch-avatar.png" width="220" alt="Bloch, a tapered crystal lattice under an arch where a wave travels inside its periodic envelope">
 
-Bloch offers fast travel between worlds, to any world you have already visited,
-so backtracking never means walking a whole road again.
+Bloch takes you to any world that you have already visited. This is fast travel,
+and you never have to walk a whole road again only to come back. In a periodic
+lattice a wave belongs to every site at once, and he is at home in all ten
+worlds in the same way.
 
 - The first trip to a given world costs 15 qumatessence
 - Every later trip to that same world is free
-- Each world you have not unlocked yet is priced separately, there is no
-  single purchase that opens every destination at once
+- Each world has its own price the first time, and no single payment opens all
+  of them
 <!-- SPOILER START -->
 - After the ending, once you have begun a second epoch, his panel has a tab for
-  each epoch you have unlocked. Pick the epoch, then a world you have reached
-  in it, and he folds you there. A world paid for once is free in every epoch.
-  In Superposition Mode all epochs are open from the start.
+  each epoch that you have unlocked. Pick the epoch, then a world that you have
+  reached in it, and he folds you there. A world paid for once is free in every
+  epoch. In Superposition Mode you begin in the third epoch, and all of them are
+  open from the start.
 <!-- SPOILER END -->
 
 <img src="../screenshots/docs-guardians-bloch-panel.png" width="300" alt="Bloch's destination list, with visited worlds named, unvisited ones masked, and the chosen one ringed on the Qumatuomi map above its 15-qumatessence first trip">
@@ -72,19 +86,20 @@ so backtracking never means walking a whole road again.
 
 <img src="../screenshots/docs-guardians-dresselhaus-avatar.png" width="220" alt="Dresselhaus, a carbon ball for a head on a tube of rolled honeycomb, loose hexagons drifting at its foot">
 
-Lets you *transmute* into any crystal you have already defeated, your look and
-which of your moves are usable both switch over, your stats stay yours, and
-nothing you have already learned is erased. Switch back later and you get the
-rest of it back for free.
+Dresselhaus lets you *transmute*, meaning that you become a crystal that you
+have already defeated. Your crystal type and your look change, and so does which
+of your moves you can use. Your stats stay yours, and no move that you have
+learned is erased. Change back later, and the rest of your moves is there again.
 
-The idea is that structure decides what a material is (the same carbon atoms
-make graphite, a nanotube or graphene), so understanding a defeated crystal's
-structure well enough lets you rebuild yourself into it, atoms and all, for a
-while. Only works on standalone crystals, never a [hybrid](hybrids.md).
+The idea is that structure decides what a material is. The same carbon atoms
+make graphite, a nanotube or graphene. So when you understand the structure of a
+defeated crystal well enough, you can rebuild yourself into it, atoms and all.
+It may feel strange the first time, and it goes well. This works only with a
+crystal that stands alone, never with a [hybrid](hybrids.md).
 
-Silicon, the crystal you start as, is always on her list. No wild Silicon
-exists to defeat, so you never have to earn it, and going back to it never
-costs anything.
+Silicon, the crystal that you begin as, is always on her list. There is no wild
+Silicon to defeat, so you never have to earn it. You can always go back to where
+you began.
 
 - Becoming a given crystal for the first time costs 25 qumatessence
 - Every later transmutation back into that same crystal is free
@@ -96,24 +111,24 @@ costs anything.
 
 <img src="../screenshots/docs-guardians-landau-avatar.png" width="220" alt="Landau, a stack of flat glowing rings, wider with each level, between the upright lines of a magnetic field">
 
-Teaches two quiz-gated Analytic moves. Each one asks a physics-equation
-question before it lands. Answer right and it hits for double damage, answer
-wrong and the damage is halved, and the right answer is shown before the fight
-goes on. Its effect is flashier than that of an ordinary move. The question
-pool only draws from worlds you have already visited, so early on you will only
-be asked things you could plausibly already know.
+Landau teaches two Analytic moves. They are attacks, and each one asks a
+question about an equation before it lands. Answer right, and it hits for double
+damage. Answer wrong, and the damage is halved, and you see the right answer
+before the battle goes on. The questions come only from worlds that you have
+already visited. So he only asks what you have had a chance to meet.
 
-Learning one (or later revisiting Landau) also lets you pick which
-quasiparticle the move should carry, filtered to whatever your *current* form
-can host. Picking one in the list plays the move on the stage in that
-quasiparticle's own color, named for it, before you spend anything. The button
-under the stage is what learns or retunes. The move stays usable from any form
-and always asks its question, but this choice decides whether it can land a
-quasiparticle-mismatch hit like an ordinary attack. Transmute into a form that
-cannot host your picked quasiparticle, and the move falls back to its Phonon
-form (the one quasiparticle that every form hosts) for as long as you wear that
-form. Your pick is kept. Transmute back into a form that can host it and the
-move carries it again, free and without retuning.
+When you learn one, or visit him later, you also pick the quasiparticle that the
+move carries. The list has the ones that your crystal can host at the moment. A
+press on one plays the move on the stage in the color of that quasiparticle and
+with its name, before you spend anything. The button under the stage learns the
+move, or changes its quasiparticle, which is called retuning.
+
+The quasiparticle decides whether the move lands at double damage for the type,
+like an ordinary attack. You can use the move as any crystal, and it always asks
+its question. When you become a crystal that cannot host your pick, the move
+falls back to its Phonon form for as long as you are that crystal, since every
+crystal hosts phonons. Your pick is kept. Become a crystal that can host it, and
+the move carries it again, free and without retuning.
 
 - Learning an Analytic move costs 100 qumatessence each
 - Retuning one you already own is free
@@ -124,21 +139,23 @@ move carries it again, free and without retuning.
 
 <img src="../screenshots/docs-guardians-majorana-avatar.png" width="220" alt="Majorana, a figure of light cut down the middle, over a chain whose two end sites are left alone and bright">
 
-Lets you fuse two crystals you have already defeated into a brand-new hybrid
-state and become it, if the pairing matches one of the game's named recipes
-(see [Hybrids](hybrids.md)), rendered as an actual mix of both parents' own
-colors and shapes. Browse hybrids directly by their result. Pick one from the
-list to preview its two component crystals, the fused result, and its own
-physics blurb before deciding.
+Majorana fuses two crystals that you have already defeated into a hybrid, and
+you become it. A hybrid is a new crystal with a state that neither of the two
+has alone. The pair has to be one of the recipes of the game (see
+[Hybrids](hybrids.md)). What you see afterwards is a real mix of the colors and
+shapes of both parents. His list shows the hybrids by their result. Pick one,
+and you see its two parents, the hybrid itself and a note on its physics before
+you decide.
 
 - Browsing any hybrid is always free
 - Fusing into a given hybrid result for the first time costs 400 qumatessence
-- Every later fusion into that same result is free, however you reach it
+- Every later fusion into that same result is free
 
-Every hybrid also carries the built-in Hybrid Aura passive (see
-[Hybrids](hybrids.md#hybrid-aura)). It gives 30% harder hits and 30% less
-damage taken, for as long as you wear the form, at no slot cost. It shows up in
-the Lab's Abilities station above whatever you have learned from Franklin.
+Every hybrid has a passive of its own, the Hybrid Aura (see
+[Hybrids](hybrids.md#hybrid-aura)). Your hits land 30% harder, and you take 30%
+less damage, for as long as you are the hybrid. It takes no slot. The Abilities
+station of the Lab lists it above the passives that you have learned from
+Franklin.
 
 <img src="../screenshots/docs-guardians-majorana-panel.png" width="300" alt="Majorana's fusion panel, with the hybrids currently reachable and one previewed as its two component crystals, the fused result and a 400-qumatessence cost">
 
@@ -146,33 +163,32 @@ the Lab's Abilities station above whatever you have learned from Franklin.
 
 <img src="../screenshots/docs-guardians-anderson-avatar.png" width="220" alt="Anderson, a scatter of glowing splinters with no outline, brightest at the heart">
 
-Lets you "dope in" a crystal you have defeated as an impurity and learn one
-specific move from it if you want one, borrowing a single excitation channel
-without fully becoming that crystal the way Dresselhaus does. The move keeps
-firing in battle for as long as you stay doped with that crystal, even if your
-own current form cannot otherwise host it. The impurity opens every channel its
-type has, also for moves you learned elsewhere, so you can dope a crystal in
-without learning anything new from it. The panel names the moves it opens. Dope
-in a different crystal later and you lose whichever channels only the old one
-gave you. You can also take the impurity out altogether with the Remove button
-next to its name in Anderson's panel, which leaves you carrying nothing and
-keeps every move you learned, so doping that crystal back in later is free and
-brings its moves straight back. Only original, standalone crystals work as
-impurities, never a [hybrid](hybrids.md).
+Anderson lets you dope in a crystal that you have defeated. It is then your
+impurity, one foreign crystal in your own lattice, and it lets you use the moves
+of its type. You stay the crystal that you are, and this is what differs from
+Dresselhaus, where you become the other one. Each time that you dope a crystal
+in, you can learn one of its moves. The impurity also opens the moves of its
+type that you have learned elsewhere, and the panel names them. So you can dope
+a crystal in without learning anything new from it. What you can host stays as
+it was, and so an impurity does not change which hits reach you at double
+damage.
 
-You can see what you are carrying. A crystal you have doped in rides along as a
-small guest seated in the base of your own crystal, in that compound's own
-color and shape, and it shows everywhere you do, out on the map, in battle and
-in the Lab. Anderson's panel previews it before you commit, drawing your own
-crystal carrying whichever impurity you are looking at.
+You have one impurity at a time, and it stays with you when Dresselhaus turns
+you into another crystal. Dope in another crystal later, and you lose the use of
+the moves that only the old one opened. You can also take the impurity out with
+the Remove button beside its name. Every move that you have learned stays with
+you. So doping the same crystal in again is free and brings its moves straight
+back. Only original crystals work as impurities, never a [hybrid](hybrids.md).
+
+An impurity is a guest and no flaw, and it shows. The crystal that you have
+doped in sits small in the base of your own crystal, in its own color and shape.
+You see it on the road, in battle and in the Lab. Before you decide, the panel
+draws your own crystal with the impurity that you are looking at.
 
 - Browsing which crystal to dope in is always free
-- Doping a crystal in without learning a new move is free, whenever it opens a
-  channel you lack or you have already paid for that impurity
-- Learning a move from a given impurity for the first time costs 35
-  qumatessence
-- Every later visit to that same impurity (learning any of its moves, then or
-  later) is free
+- Doping a crystal in to use moves that you already know is free
+- Learning the first move from a given crystal costs 35 qumatessence
+- Learning every other move of this same crystal is free
 
 <img src="../screenshots/docs-guardians-anderson-panel.png" width="300" alt="Anderson's panel, with defeated crystals offered as impurities, the crystal doped in right now named above the list, and your own crystal previewed carrying the impurity you are browsing">
 
@@ -180,37 +196,36 @@ crystal carrying whichever impurity you are looking at.
 
 <img src="../screenshots/docs-guardians-feynman-avatar.png" width="220" alt="Feynman, a diagram in the shape of a figure, vertices joined by arrows and wavy lines, crossed by a bundle of paths">
 
-Lets you level up any move you have learned that your current crystal can use
-(its own form's moves, plus any an Anderson impurity opens), no matter which
-guardian originally taught it to you. A move your present form cannot host
-drops out of the list until you transmute, fuse or dope back into one that can,
-still at whatever level it had. Three levels sit on top of a move's base form
-(Double, Triple, and Infinite), each one a bigger boost (1.5x, then 2x, then
-3x) and its own name prefix ("Electron Pulse" becomes "Double Electron Pulse,"
-then "Triple Electron Pulse," then "Infinite Electron Pulse"). For an ordinary
-attack, that boost multiplies its power. For one of Kondo's clouds, it
-strengthens what the cloud does (see [Kondo's Clouds](#kondos-clouds) below).
-You can only attempt the next level once you have reached the one before it.
+Feynman raises the level of a move that you have learned. A level makes an
+attack or a cloud stronger. There are three of them above the base form, Double,
+Triple and Infinite, and they multiply the power of an ordinary attack by 1.5, 2
+and 3. The level stands in the name, so "Electron Pulse" becomes "Double
+Electron Pulse", then "Triple Electron Pulse", then "Infinite Electron Pulse".
+For one of Kondo's clouds the level strengthens what the cloud does (see
+[Kondo's Clouds](#kondos-clouds) below).
+
+His list has the moves that your crystal can use at the moment, also the ones
+that an Anderson impurity opens. It does not matter which guardian taught you
+the move. A move that you cannot use now leaves the list and keeps its level,
+and it comes back when you can use it again.
 
 You pay the qumatessence first, and then Feynman asks you a few questions in a
-row, 2 for Double, 4 for Triple and 8 for Infinite. Answer all of them right
+row, 2 for Double, 4 for Triple and 8 for Infinite. Answer all of them right,
 and the level is yours for good. After a mistake you see the right answer, the
-payment is spent and the move keeps the level it had, and you can try again for
-the same price. The price depends on the power of the move and on the level, so a
-weak move costs little to push and a strong one costs more.
+payment is spent, and the move keeps the level that it had. You can try again
+for the same price, and only the level after the one that you have can be tried.
+The price grows with the power of the move and with the level. Eight in a row is
+a lot, and nobody hurries you.
 
-Reaching a level does not lock you into it. Every level you have already
-reached stays available as a free choice, so a move sitting at Triple can be
-swung at Triple, at Double, or at its uncorrected base, and you switch between
-them at Feynman's panel as often as you like. The level you are carrying counts
-in every sense, for its damage, its name prefix, the cascade it fires, and how
-strong one of Kondo's clouds is. A level you have just reached is the one you
-walk away carrying.
+Every level that you have reached stays a free choice. A move with Triple can
+also be used at Double or in its base form, and you switch at Feynman's panel as
+often as you like. The level that you choose sets the damage of an attack, the
+strength of a cloud, and the name. A level that you have just reached is the one
+that you walk away with.
 
-A leveled move looks leveled when you actually cast it, too. It fires several
-times in quick, overlapping succession, each repeat bigger than the last (two
-for Double, three for Triple, four for Infinite), reading as a real escalating
-cascade rather than just a stronger single hit.
+You can see a level in battle too. The move plays several times in quick
+succession, each time bigger than the last, two times for Double, three for
+Triple and four for Infinite. This is how it looks, and it is still one hit.
 
 <img src="../screenshots/docs-guardians-feynman-panel.png" width="300" alt="Feynman's panel, with the moves already carried, the selected one cascading on the stage at the level it is being swung at, the row for picking any level already reached, and the question streak and cost to push it one deeper">
 
@@ -218,14 +233,16 @@ cascade rather than just a stronger single hit.
 
 <img src="../screenshots/docs-guardians-kondo-avatar.png" width="220" alt="Kondo, one spin pointing up inside a round cloud of electrons whose spins point down">
 
-Teaches five clouds that you raise around yourself. They deal no damage. A
-cloud works from the moment you cast it and for three more rounds, until your
-last swing in the third. If you are faster, it also meets your opponent's
-answer in the round of the cast.
+Kondo teaches five clouds. A cloud is a move that you raise around yourself, and
+it deals no damage. It works from the moment when you use it and for three more
+rounds, until your last swing in the third. So it always covers three rounds of
+your opponent. They begin in the same round if you are faster, and in the next
+one if you are slower. Kondo knows what a lone magnetic moment needs, which is
+electrons around it, and he gladly shows you.
 
-Three of the clouds screen, and a screening cloud screens one thing only. An
-incoming attack lands for half damage if the cloud can couple to its
-quasiparticle, and lands in full if it cannot.
+Three of the clouds are screening clouds, and each one screens one thing only.
+An attack that comes in deals half damage if the cloud can couple to its
+quasiparticle, and full damage if it cannot.
 
 - **Spin Screening** halves attacks carried by a quasiparticle with spin, such
   as Electron Pulse, Magnon Wave, Spinon Swap, Triplon Surge, Electromagnon
@@ -239,69 +256,72 @@ quasiparticle, and lands in full if it cannot.
   Electromagnon Drive and Higgs Oscillation
 
 Two attacks, Majorana Split and Vison Loop, are carried by a quasiparticle with
-no charge, no spin and no order parameter of its own, so no screening cloud
-touches them at all. Landau's and Skłodowska-Curie's tunable moves are screened
-as whichever quasiparticle you have tuned them to, so an untuned one counts as
-a phonon.
+no charge, no spin and no order parameter of its own. So no screening cloud
+touches them at all. Landau's Analytic moves and Skłodowska-Curie's Ultimate
+moves are screened as the quasiparticle that they are tuned to, and one that is
+not tuned counts as a phonon.
 
-The other two screen nothing and work on you instead.
+The other two clouds screen nothing and work on you.
 
 - **Restoring Cloud** is the screening carried through to its end, the moment
-  bound into a singlet and the electron sea settling back around you. It heals
-  you 5% of your max HP when you cast it and again in each of its three rounds.
+  bound into a singlet and the electron sea settling back around it. It heals
+  you 5% of your max HP when you use it and again in each of its three rounds.
 - **Anomalous Cloud** is the cloud held at a quantum critical point, where
   fluctuations run to extremes. Your own chance rolls lean toward their best
   outcome, meaning your chance to land a critical hit, how high your damage
   rolls, and (if you hold Franklin's Full Reflection) your chance to send a hit
-  back. The opponent's own rolls are untouched.
+  back. The rolls of the opponent stay as they are.
 
-Picking a move picks the cloud. Only one can be active at a time, and switching
-means talking to Kondo again, so holding one cloud always means giving up the
-other four.
+You hold one cloud at a time. To hold another one you talk to Kondo again, and
+the other four are then not in your move menu.
 
 - Learning a cloud costs 150 qumatessence each
 - Switching between clouds you have learned is free
 
 <img src="../screenshots/docs-guardians-kondo-panel.png" width="300" alt="Kondo's panel, with his five clouds and the one currently being held marked active">
 
-Each of these five can also be leveled up at
-[Feynman's](#feynmans-diagrammatics), same as any other move. Leveling a
-screening cloud deepens its screening past the base half, up to a cap so it
-never becomes complete immunity. Leveling Restoring Cloud raises each heal, up
-to 15% of your max HP at Infinite. Leveling Anomalous Cloud pulls your rolls
-further toward their best outcome. At Infinite it pulls them all the way, so
-every hit you land is a critical hit at the top of its damage range, and with
-Full Reflection every hit you take goes back.
+Each of the five clouds can also have a level from
+[Feynman](#feynmans-diagrammatics), like any other move. A level lets a
+screening cloud halve more than the base half, up to a cap, so it never stops an
+attack completely. It raises each heal of the Restoring Cloud, up to 15% of your
+max HP at Infinite. It makes the Anomalous Cloud pull your rolls further toward
+their best outcome. At Infinite it pulls them all the way, so every hit that you
+land is a critical hit at the top of its damage range, and with Full Reflection
+every hit that you take goes back.
 
 ## Franklin's Scatterings
 
 <img src="../screenshots/docs-guardians-franklin-avatar.png" width="220" alt="Franklin, a wave spreading from each of her shoulders, with light where the two meet, and soft diffraction rings about her head">
 
-Teaches five passive abilities, always-on effects for the whole battle, not
-moves you pick each turn. You can learn all five, but a passive only runs while
-it has room. Your crystal starts with no passive slot, and Franklin sells up to
-three of them, one at a time, with the "Buy slot" button under her list, at
-200, then 800, then 3200 qumatessence. Each passive takes up a fixed number of
-slots while active (see the table below), one for most and all three for Last
-Scattering and for Full Reflection, which cost more than ten times as much as
-the others. Slots show as diamonds. Each passive's row carries one per slot it
-takes, and beside the "Buy slot" button your own slots show filled when in use,
-hollow when free and faint when not yet bought. The Lab's Abilities station
-shows the same diamonds for your active passives. Talk to Franklin again to
-switch which ones are active. Making a passive active uses your free slots, or
-sets aside the ones you equipped longest ago until it fits, and you can set any
-active one aside yourself. Each active passive shows as its own halo on the
-ground under your crystal, in battle and while you walk. Themed around X-ray
-diffraction of a defect-riddled or porous crystal, the way a real diffraction
-pattern blurs from sharp spots into diffuse rings as a sample gets more
-disordered.
+Franklin teaches five passives. A passive is no move. It works by itself in
+every battle for as long as it is active, and you never spend a swing on it.
+They come from X-ray diffraction, where the sharp spots of a crystal blur into
+diffuse rings when its lattice has more defects. Franklin has never minded a
+defect, since each one tells her something.
 
-Two of the five act on a whole hit rather than on the damage number. Last
-Scattering leaves you with one point of life from any attack that would have
-finished you, as long as you had more than one going in (an attenuated beam
-never drops to nothing). The next hit at one point is not caught. Full
-Reflection sends three incoming attacks in ten straight back at the attacker
-for their full damage, and you take nothing from them.
+A passive needs slots to be active. Your crystal begins with no slot, and
+Franklin sells up to three, one at a time, with the "Buy slot" button under her
+list. They cost 200, then 800, then 3200 qumatessence. Three of the passives
+take one slot each. Last Scattering and Full Reflection take all three slots,
+and they cost more than ten times as much as the others (see the table below).
+You can learn all five, and only what fits into your slots is active.
+
+To change which passives are active, talk to Franklin again. A passive that you
+make active uses your free slots. If there are not enough, the ones that you
+made active longest ago are set aside until it fits. You can also set any of
+them aside yourself, and a passive that is set aside stays learned.
+
+Slots are drawn as diamonds. Each passive in the list has one diamond for each
+slot that it takes. Beside the "Buy slot" button your own slots are filled when
+in use, hollow when free, and faint when you have not bought them yet. The
+Abilities station of the Lab shows the same diamonds. Each active passive is
+also a halo on the ground under your crystal, in battle and while you walk.
+
+Two of the five act on a whole hit. Last Scattering leaves you with one point of
+HP from any attack that would have finished you, as long as you had more than
+one before. The next hit at one point is not caught. Full Reflection sends three
+attacks in ten straight back at the attacker for their full damage, and you take
+nothing from them.
 
 <img src="../screenshots/docs-guardians-franklin-panel.png" width="300" alt="Franklin's panel, with the five passives, each with its slot diamonds, beside your crystal wearing the halo of the passive being looked at, and your own slots shown as diamonds next to the Buy slot button under the list">
 
@@ -321,21 +341,23 @@ for their full damage, and you take nothing from them.
 
 <img src="../screenshots/docs-guardians-curie-avatar.png" width="220" alt="Skłodowska-Curie, a radiant star with three bent rays, over a funnel that halves in width at every bar">
 
-Guards World 10 and is regarded as the leader of the guardians' circle. Teaches
-two quiz-gated Ultimate moves, "[Quasiparticle] Meteor" and "[Quasiparticle]
-Nova", each far more powerful than any ordinary move in the game, and gated to
-match. Landing one takes three physics questions in a row, all correct, drawn
-from a broad pool spanning everything the course has covered rather than any
-one world's topic. Miss even one question and the move does no damage, and the
-swing is still spent.
+Skłodowska-Curie waits in World 10, and she leads the circle of the guardians.
+She teaches two Ultimate moves, "[Quasiparticle] Meteor" and "[Quasiparticle]
+Nova". They are attacks, each far more powerful than any ordinary one in the
+game. Before an Ultimate lands it asks three physics questions in a row, and all
+three answers have to be right. Miss one, and the move does no damage, and the
+swing is spent. The questions come from all ten worlds and not from one. You
+have walked nine worlds to get here, so you know more than you think.
 
-Picking which quasiparticle an Ultimate move carries is not a flat purchase
-like it is everywhere else. Each quasiparticle costs 1000 qumatessence to
-unlock *per move*, after which retuning back to it is free forever. A move
-whose quasiparticle your current form cannot host fights with its phonon until
-you change form, and the panel says so. That fallback is free, so she does not
-charge for it. As at Landau's, picking a quasiparticle in the list shows the
-move summoned in it on the stage before you unlock it. Land a full 3-for-3 hit
-and it plays the longest, most dramatic summoning animation in the game.
+You also pick the quasiparticle that an Ultimate move carries. Each one costs
+1000 qumatessence to unlock *per move*, and after that retuning back to it is
+free forever. The first one that you unlock also puts the move into your battle
+menu. A move whose quasiparticle your crystal cannot host carries a phonon until
+you change your crystal, and the panel says so. That phonon is free, so she does
+not charge for it.
+
+As at Landau's, a press on a quasiparticle in the list shows the move on the
+stage before you unlock it. Answer all three questions right in a battle, and
+you see the longest animation in the game.
 
 <img src="../screenshots/docs-guardians-curie-panel.png" width="300" alt="Skłodowska-Curie's panel, with Phonon Meteor striking its stage mid-summoning, its phonon unlocked and carried, and other quasiparticles at 1000 qumatessence each">

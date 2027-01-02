@@ -31,10 +31,8 @@ import { lightOf } from './whirl';
 // over to the player.
 
 const SCALE = 2.15;
-const AT = { x: 678, y: 176 };
+export const MIRAGE_AT = { x: 678, y: 176 };
 const EXTENT = { headRise: 38 * SCALE, footDrop: 32 * SCALE };
-// The same for the way there from the road, whose figure is drawn at `roadScale` (battle/dive.ts).
-export const mirageStand = (roadScale: number) => ({ ...AT, ground: AT.y + EXTENT.footDrop, scale: SCALE / roadScale });
 // How long the last hit is seen before the question comes, and the line after the
 // answer before the round goes on.
 const BEFORE_QUESTION_MS = 800;
@@ -43,7 +41,7 @@ const AFTER_ANSWER_MS = 1700;
 export class GuardianFight implements Foe {
   readonly name: string;
   readonly life: number;
-  readonly at = AT;
+  readonly at = MIRAGE_AT;
   readonly extent = EXTENT;
   readonly slots: number;
   // How many parts are gone.
@@ -91,7 +89,7 @@ export class GuardianFight implements Foe {
   // --- On the field -----------------------------------------------------------
 
   figure(scene: Phaser.Scene, arena: <T extends Phaser.GameObjects.GameObject>(o: T) => T): Phaser.GameObjects.Container {
-    this.light = arena(addGuardianLight(scene, Phaser.Display.Color.HexStringToColor(guardianOf(this.world).labelColor).color)).setPosition(AT.x, AT.y + EXTENT.footDrop);
+    this.light = arena(addGuardianLight(scene, Phaser.Display.Color.HexStringToColor(guardianOf(this.world).labelColor).color)).setPosition(MIRAGE_AT.x, MIRAGE_AT.y + EXTENT.footDrop);
     this.body = makeAiGuardian(scene, this.world, SCALE, this.slots);
     // The anchor moves and is squashed by a hit, and the body keeps its own sway.
     return scene.add.container(0, 0, [this.body]);
@@ -248,7 +246,7 @@ export class GuardianFight implements Foe {
   // A ring of light from the middle of the network.
   private flare(tint: number) {
     const { scene, arena } = this.host;
-    const ring = arena(scene.add.image(AT.x, AT.y, FX_TEX.ring).setDisplaySize(40, 40).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(61));
+    const ring = arena(scene.add.image(MIRAGE_AT.x, MIRAGE_AT.y, FX_TEX.ring).setDisplaySize(40, 40).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(61));
     scene.tweens.add({ targets: ring, displayWidth: 330, displayHeight: 330, alpha: { from: 0.8, to: 0 }, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
   }
 
@@ -260,12 +258,12 @@ export class GuardianFight implements Foe {
     playGiftSfx();
     const tint = lightOf(Phaser.Display.Color.HexStringToColor(guardianOf(this.world).labelColor).color);
     scene.tweens.add({ targets: [this.body, this.light], alpha: 0, duration: 1100, ease: 'Sine.easeInOut' });
-    const shaft = arena(scene.add.image(AT.x, AT.y + EXTENT.footDrop, SHAFT).setOrigin(0.5, 1).setDisplaySize(230, 480).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(60));
+    const shaft = arena(scene.add.image(MIRAGE_AT.x, MIRAGE_AT.y + EXTENT.footDrop, SHAFT).setOrigin(0.5, 1).setDisplaySize(230, 480).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(60));
     scene.tweens.add({ targets: shaft, alpha: { from: 0, to: 0.7 }, duration: 600, hold: 300, yoyo: true, ease: 'Sine.easeInOut', onComplete: () => shaft.destroy() });
     const nodes = nodesOf(scene, this.world).filter((_, i) => i % 4 === 0);
     const to = player.crystal;
     nodes.forEach((p, i) => {
-      const from = { x: AT.x + SCALE * p.x, y: AT.y + SCALE * p.y };
+      const from = { x: MIRAGE_AT.x + SCALE * p.x, y: MIRAGE_AT.y + SCALE * p.y };
       const orb = arena(scene.add.image(from.x, from.y, FX_TEX.glow).setDisplaySize(26, 26).setTint(i % 3 ? tint : 0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(61));
       // Up first, and then over in one arc.
       const top = { x: from.x * 0.75 + to.x * 0.25, y: from.y - 95 };

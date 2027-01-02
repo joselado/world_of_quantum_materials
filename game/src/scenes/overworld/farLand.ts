@@ -9,6 +9,7 @@ import { paintSky } from '../../art/skyPainting';
 import { LANDMARK_PX, landmarkBox, landmarksOf, paintLandmark, type Landmark } from '../../art/landmarks';
 import { hashSeed, seededRandom } from '../../art/colors';
 import { LANE_PX } from '../../art/perspective';
+import type { Coast } from '../../world/shore';
 import { drawPlain, farAirPipeline, mixFarAir } from '../../art/airPipeline';
 import type { WorldLook } from '../../ultraquantum';
 import { DRAW_DISTANCE_TILES, FARTHEST_TILES, SKYLINE_Y, TILE_SCALE, frame, gridH, gridW, projectTile } from './projection';
@@ -24,13 +25,12 @@ import type { Relief } from './terrain/relief';
 // A painting as an image, with its texture freed together with it. WebGL
 // draws at the size the game is shown at, which can change while a scene runs,
 // so there a painting always has two texture pixels per game pixel. The Canvas
-// renderer stays at one.
+// renderer stays at one. `k` is for a painting that needs more of them, or fewer.
 //
 // `onGpu` paints on the graphics card, which makes the upload of a whole frame
 // several times cheaper (art/paintedTexture.ts). Its pixels go with a lost
 // graphics context, so it is then painted again when the context comes back.
-export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false } = {}) {
-  const k = scene.renderer.type === Phaser.WEBGL ? 2 : 1;
+export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false, k = scene.renderer.type === Phaser.WEBGL ? 2 : 1 } = {}) {
   const make = () => {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     addPaintedTexture(
@@ -63,13 +63,9 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
 const TILE_PX = TILE_SCALE * LANE_PX;
 const SKY_H = SKYLINE_Y + 12;
 
-// The name of every part of the sky, which is as far as ever while the camera goes down into a
-// fight (battle/dive.ts's holdBack).
-export const SKY = 'sky';
-
 export function addSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null) {
   const paint = look?.paintSky ?? paintSky;
-  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true })).setName(SKY);
+  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
 }
 
 // The next world's sky, over the lower part of this one's. The walk brings it in
@@ -90,7 +86,7 @@ export function addNextSky(scene: Phaser.Scene, world: number, look: WorldLook |
     for (const [y, a] of [[0, 0], [0.25, 0.06], [0.5, 0.32], [0.75, 0.76], [1, 1]]) low.addColorStop(y, `rgba(0,0,0,${a})`);
     ctx.fillStyle = low;
     ctx.fillRect(from, 0, to - from, SKY_H);
-  }, { onGpu: true }).setPosition(from, 0).setName(SKY);
+  }, { onGpu: true }).setPosition(from, 0);
 }
 
 const ease = (from: number, to: number, t: number) => {
@@ -214,15 +210,19 @@ export function paintLandmarkAhead(scene: Phaser.Scene, world: number, look: Wor
   return true;
 }
 
+// A landmark stands no nearer to the water than this, in tiles.
+const SHORE = 6;
 // What gives light of its own is seen farther through the air.
 const LIT_THROUGH = 0.74;
 
-function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row'], which = (_: Landmark) => true): Far[] {
+function addLandmarks(scene: Phaser.Scene, world: number, look: WorldLook | null, row: (rows: number) => Far['row'], which = (_: Landmark) => true, shore: { coast: Coast; entrance: number } | null = null): Far[] {
   const theme = BIOMES[world]?.wallTheme;
   const box = theme && landmarkBox(theme);
   if (!box) return [];
   const air = farAirPipeline(scene);
-  return landmarksOf(world, theme, gridW(), gridH()).filter(which).map((at) => {
+  // Nothing stands in the sea, or near to it.
+  const onLand = ({ lane, rows, size }: Landmark) => !shore || [-0.5, 0, 0.5].every((share) => shore.coast.land(lane + share * box.w * size + (gridW() - 1) / 2, shore.entrance - rows) > SHORE);
+  return landmarksOf(world, theme, gridW(), gridH()).filter(which).filter(onLand).map((at) => {
     const key = landmarkTexture(scene, world, look, theme, box, at.variant);
     const image = scene.add.image(0, 0, key, 'box').setOrigin(0.5, 1).setVisible(false);
     if (air) image.setPipeline(air);
@@ -250,7 +250,9 @@ const MIST_BANKS = [
 ];
 const wrap = (v: number, span: number) => ((v % span) + span) % span;
 
-function addMist(scene: Phaser.Scene) {
+// Where the land ends at the sea they lie over the land, and none over the water. `ends` is the
+// last row of it from the entrance.
+function addMist(scene: Phaser.Scene, ends: number) {
   if (!scene.textures.exists(MIST_KEY)) {
     addPaintedTexture(scene.textures, MIST_KEY, 256, 64, (ctx) => {
       const rand = seededRandom(hashSeed(MIST_KEY));
@@ -281,7 +283,7 @@ function addMist(scene: Phaser.Scene) {
       const depth = MIST_FROM + rows;
       const { x, y, scale } = projectTile(lane, depth);
       const tile = TILE_PX * scale;
-      const thin = Math.min(1, (span / 2 - Math.abs(lane)) / 12, rows / MIST_THINS, (MIST_ROWS - rows) / MIST_THINS);
+      const thin = Math.max(0, Math.min(1, (span / 2 - Math.abs(lane)) / 12, rows / MIST_THINS, (MIST_ROWS - rows) / MIST_THINS, (ends - view.walked - depth) / MIST_THINS));
       b.image.setPosition(x, y + eyeInView() * tile).setDisplaySize(b.wide * tile, b.high * tile * 1.6);
       if (air) mixFarAir(b.image, view.air, 0.99, depth);
       else b.image.setTint(view.air);
@@ -294,7 +296,8 @@ function addMist(scene: Phaser.Scene) {
 // those of the next one, each at its own place on the map and on the height of the land
 // there, seen through the camera that sees the ground. Nothing here follows the share of the route: the next
 // world grows because the player comes closer to it.
-export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null, look: WorldLook | null): Horizon {
+export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.GameObjects.Image | null, look: WorldLook | null, sea?: Coast, entrance = 0): Horizon {
+  const coast = sea?.north ? sea : null;
   // Those of the worlds left behind give their memory back.
   for (const key of scene.textures.getTextureKeys()) {
     if (key.startsWith('landmark-') && ![world - 1, world, world + 1].some((w) => key.slice(0, -1) === landmarkKey(w, look))) scene.textures.remove(key);
@@ -304,9 +307,9 @@ export function addHorizon(scene: Phaser.Scene, world: number, nextSky: Phaser.G
     ...addLandmarks(scene, world - 1, look, (rows) => (view) => rows - gridH() - view.walked, ({ beyond }) => !!beyond),
     ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked, ({ beyond }) => !!beyond),
     ...addLandmarks(scene, world + 1, look, (rows) => (view) => view.left + rows),
-    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked, ({ beyond }) => !beyond),
+    ...addLandmarks(scene, world, look, (rows) => (view) => rows - view.walked, ({ beyond }) => !beyond, coast && { coast, entrance }),
   ];
-  const banks = addMist(scene);
+  const banks = addMist(scene, coast ? entrance - coast.to : Infinity);
   const mixed = farAirPipeline(scene) !== null;
   const mist = mixed ? null : (look?.layer(scene) ?? addFastGraphics(scene));
   const mask = tintMask(scene);

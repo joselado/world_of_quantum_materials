@@ -20,5 +20,5 @@ export const RECIPES: RecipePart[] = [
   part(7, 'Two turns', 'Turn the second graphene sheet by a small angle, and the third one again by the same angle, in the same direction. Every pair of neighbors has a moiré pattern of its own.'),
   part(8, 'The beat', 'Two patterns that almost agree beat like two tones. A third pattern appears, hundreds of nanometers long, and it carries the slow changes of the other two. This is the super-moiré.'),
   part(9, 'The domains', 'The atoms relax a little, and the long pattern divides into domains. Inside one domain the two moiré patterns fit together, and the bands are flat and topological.'),
-  part(10, 'The lines between', 'Fill the band of one domain to two thirds and let its neighbor superconduct, again and again over the whole sheet. When many of the lines between them work together, theory predicts the Fibonacci anyon. Nobody has measured it in a material yet. You would be the first one to see it.'),
+  part(10, 'The lines between', 'Fill the band of one domain to two thirds and let its neighbor superconduct, again and again over the whole sheet. When many of the lines between them work together, theory predicts the Fibonacci anyon. Nobody has measured it in a material yet. It may be seen in you first.'),
 ];

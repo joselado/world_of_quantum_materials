@@ -307,7 +307,7 @@ export function* reliefSteps(plan: TerrainPlan, { theme, next, before }: Neighbo
   yield;
   // Toward the sea all of the land goes down to one level.
   if (plan.coast) {
-    for (let j = Math.max(0, plan.coast.from - 1 - y0); j < h; j++) {
+    for (let j = Math.max(0, Math.floor(plan.coast.from - 1 - y0)); j < h; j++) {
       if (y0 + j > plan.coast.to + 1 && plan.coast.north) break;
       for (let i = 0; i < w; i++) height[j * w + i] *= plan.coast.slope(x0 + i, y0 + j);
     }

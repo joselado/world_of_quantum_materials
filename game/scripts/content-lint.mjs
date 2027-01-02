@@ -12,7 +12,8 @@
 // (check 17, orphan definite-assignment fields). Check 20 reads what a player
 // reads, the game's own strings and the docs, for the dashes, colons and
 // semicolons STYLE.md bans. Check 21 holds the hidden edition back from the
-// original game's code and tables.
+// original game's code and tables. Check 22 holds the planted faults of
+// check-the-checks.mjs to the code they are planted in.
 // This project has shipped exactly these kinds of bug before (a move name
 // collision, "fix Beam/Beam name collision"; a never-assigned `!` field that
 // froze World 10) -- this script exists so the next one gets caught before a
@@ -544,6 +545,9 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
 // the K is gone (`c_{i}K_i` keeps it). That one is found by running the game's
 // own parser, lifted out of ui/mathtext.ts, and asking that every glyph written
 // is a glyph drawn, so this check has no second copy of the grammar.
+//
+// An option that completes its prompt must not bring the article again: "is
+// called a..." with the option "A vison".
 {
   const mathSf = parseFile('src/ui/mathtext.ts');
   const PARSER_PARTS = ['UPRIGHT_WORDS', 'ITALIC_LETTER', 'SUP_CHARS', 'SUB_CHARS', 'row', 'mergeRuns', 'MathParser'];
@@ -579,8 +583,11 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   const fieldRe = /(prompt|correct|incorrect):\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
   const short = (t) => (t.length > 70 ? `${t.slice(0, 70)}...` : t);
   let m;
+  let prompt = '';
   while ((m = fieldRe.exec(quizText)) !== null) {
     const body = m[2].slice(1, -1);
+    if (m[1] === 'prompt') prompt = body;
+    else if (/\b(a|an|the) ?\.\.\.$/i.test(prompt) && /^(a|an|the) /i.test(body)) flag(`quiz.ts ${m[1]} brings the article of its prompt again: "${short(body)}"`);
     const spans = body.split('$');
     if (spans.length % 2 === 0) {
       flag(`quiz.ts ${m[1]} has an unclosed formula span: "${short(body)}"`);
@@ -1158,6 +1165,43 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   for (let world = 1; world <= 10; world++) {
     if ((perWorld.get(world) ?? 0) < 6) flag(`world ${world} has ${perWorld.get(world) ?? 0} ordering questions, and the last fight needs 6`);
   }
+}
+
+// 22. Every fault that check-the-checks.mjs plants still finds its text, once, so that the long
+// run of that script does not stop on a line that was written anew.
+{
+  const script = fs.readFileSync(path.join(gameDir, 'scripts/check-the-checks.mjs'), 'utf8');
+  const from = script.indexOf('const FAULTS = [');
+  const faults = new Function(`return ${script.slice(from + 'const FAULTS = '.length, script.indexOf('\n];', from) + 2)}`)();
+  for (const fault of faults) {
+    for (const { file = fault.file, find } of [fault, ...(fault.also ?? [])]) {
+      const times = fs.readFileSync(path.join(gameDir, file), 'utf8').split(find).length - 1;
+      if (times !== 1) flag(`the planted fault "${fault.name}" finds its text ${times} times in ${file}`);
+    }
+  }
+}
+
+// What the Lab is. The welcome says it in all four of its texts, and the quantum
+// intelligence answers it in the last talk of the edition, so the two share their
+// words, and so does the song that the player half remembers. Nobody has been met at
+// the first welcome, so its words on the room name no guardian.
+{
+  const tutorialSf = parseFile('src/data/tutorial.ts');
+  const again = evalNode(findTopLevelConst(tutorialSf, 'SUPERPOSITION_WELCOME'), tutorialSf);
+  const welcomes = {
+    'TUTORIAL_TIPS.lab': evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIPS'), tutorialSf).lab.body,
+    'TUTORIAL_TIP_BRIEF.lab': evalNode(findTopLevelConst(tutorialSf, 'TUTORIAL_TIP_BRIEF'), tutorialSf).lab,
+    'SUPERPOSITION_WELCOME.body': again.body,
+    'SUPERPOSITION_WELCOME.brief': again.brief,
+  };
+  for (const [name, text] of Object.entries(welcomes)) {
+    const room = text.split('\n\n').find((p) => p.startsWith('This room is the Lab.')) ?? '';
+    for (const words of ['mind palace', 'cool and quiet', 'feels like home']) if (!room.includes(words)) flag(`${name} does not say '${words}' of the Lab`);
+    if (/guardian/i.test(room)) flag(`${name} names the guardians where it says what the Lab is`);
+  }
+  const talk = fs.readFileSync(path.join(gameDir, 'src/ultraquantum/story.ts'), 'utf8');
+  if (!/reply: 'And the Lab\?' \},\n\s*\{ says: 'A cool and quiet room,[^']*You were always at home\.'/.test(talk)) flag("the last talk does not answer 'And the Lab?' in the words of the welcome");
+  if (!/id: 'end2'.*in a cool and quiet room, and you almost remember the door/.test(talk)) flag("'One song' does not have the room of the welcome");
 }
 
 // --- report -----------------------------------------------------------

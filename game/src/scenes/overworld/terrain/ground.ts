@@ -62,7 +62,7 @@ export function beginGround(view: TerrainView, landDrop: number) {
   const target = hazeTarget(view, view.biome);
   // On the skyline the ground's air is the sky's own foot, so the two meet in
   // one colour.
-  const foot = view.overlook ? target : skylineAir(view);
+  const foot = skylineAir(view);
   const top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
   const key = `${target},${foot},${top}`;
   if (key === airKey) return;

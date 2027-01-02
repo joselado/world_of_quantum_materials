@@ -500,7 +500,7 @@ export class LandLayer extends FastGraphics {
     camera.tile = tileLengthInView();
     camera.wind = (view.now / WIND_MS) % (2 * Math.PI);
     camera.haze = view.look?.haze ?? hazeTarget(view, view.biome);
-    camera.foot = view.look?.air ?? (view.overlook ? camera.haze : skylineAir(view));
+    camera.foot = view.look?.air ?? skylineAir(view);
     const { farEdgeRow, tiles } = view.plan;
     const next = nextOf(view);
     // Where a canyon comes, the road runs over the open depth and there is no such land.

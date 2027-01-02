@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { bakeLayers } from '../art/bake';
 import { getBiome } from '../art/biomes';
-import { makeCrystal, type DopantLook } from '../art/crystals';
+import { killTweensDeep, makeCrystal, type DopantLook } from '../art/crystals';
 import { ensureFxTextures, FX_TEX } from '../art/fxTextures';
-import { guardianFigure } from '../art/guardians/figure';
+import { guardianFigure, run } from '../art/guardians/figure';
 import { music } from '../audio/music';
 import { playAnswerSfx } from '../audio/sfx';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
@@ -148,20 +148,13 @@ export class Ending extends Phaser.Scene {
     const RINGS = 3;
     const rings = Array.from({ length: RINGS }, (_, i) => this.add.image(0, 0, FX_TEX.ring).setTint(i % 2 ? 0x5f78e8 : 0x8f62e6));
     const core = this.add.image(0, 0, FX_TEX.glow).setBlendMode(ADD);
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 5200,
-      repeat: -1,
-      onUpdate: (tween) => {
-        const t = tween.getValue() ?? 0;
-        rings.forEach((ring, i) => {
-          const out = (t + i / RINGS) % 1;
-          ring.setDisplaySize(60 + 150 * out, 60 + 150 * out).setAlpha(0.75 * Math.sin(Math.PI * out));
-        });
-        const wide = 118 + 8 * Math.sin(2 * Math.PI * t);
-        core.setDisplaySize(wide, wide);
-      },
+    run(this, core, 1, 5200, (t) => {
+      rings.forEach((ring, i) => {
+        const out = (t + i / RINGS) % 1;
+        ring.setDisplaySize(60 + 150 * out, 60 + 150 * out).setAlpha(0.75 * Math.sin(Math.PI * out));
+      });
+      const wide = 118 + 8 * Math.sin(2 * Math.PI * t);
+      core.setDisplaySize(wide, wide);
     });
     return this.add.container(0, 0, [...rings, core]);
   }
@@ -255,10 +248,7 @@ export class Ending extends Phaser.Scene {
   private morning() {
     const veil = this.children.list.filter((o) => (o as Phaser.GameObjects.Image).depth === 90);
     const old = this.children.list.filter((o) => !veil.includes(o));
-    for (const o of old) {
-      this.tweens.killTweensOf(o);
-      if (o instanceof Phaser.GameObjects.Container) this.tweens.killTweensOf(o.getAll());
-    }
+    for (const o of old) killTweensDeep(this, o);
     old.forEach((o) => o.destroy(true));
     this.field();
     this.whiteOut(1, 0, DAWN_MS);

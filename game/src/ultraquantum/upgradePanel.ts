@@ -23,7 +23,11 @@ import {
   renderCloudDetailHeader,
   renderDetailCrystalHeader,
   renderListColumn,
-  renderListColumnFooter,
+  renderWayOut,
+  heightOf,
+  nameLine,
+  standStill,
+  drawPane,
   renderMoveDetailHeader,
   renderPassiveDetailHeader,
   renderStatusAndConfirm,
@@ -158,7 +162,7 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
   };
 
   const columnsTop = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: guardian.avatar, quote: composed(`"${tr(shelf.line)}"`, `"${shelf.line}"`) });
-  const columns = listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2);
+  const columns = listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2, 'Farewell');
   const offers = shelf.offers(registry);
   const offer = offers.find((o) => o.id === picked[guardianId]) ?? (offers[0]?.group ? chosenIn(offers, offers[0].group) : offers[0]);
 
@@ -169,6 +173,7 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
       x: columns.leftX + indent,
       y,
       width: columns.leftColW - indent,
+      columns,
       items,
       idFor: (o) => o.id,
       labelFor: (o) => o.label,
@@ -204,19 +209,40 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
     if (open) leftY = column(offers.filter((o) => o.group === group), leftY, TREE_ENTRY_INDENT, i < groups.length - 1 ? treeHeadingHeight(scene) * (groups.length - 1 - i) : 0);
   });
 
-  let rightY = columnsTop;
-  // A row of levels leaves less room under it on a phone, so the lines stand closer there.
-  const gap = offer?.levels ? 2 : 6;
-  const say1 = (text: string, color: string) => {
-    const said = scene.add
-      .text(columns.rightColCenterX, rightY, text, { fontSize: `${notePx(scene, 11, 1.2)}px`, color, align: 'center', wordWrap: { width: columns.rightColW } })
-      .setOrigin(0.5, 0);
-    container.add(said);
-    rightY += said.height + gap;
-  };
-  if (offer) {
-    rightY = drawPicture(scene, container, offer, columns.rightColCenterX, rightY, columns.rightColW);
-    if (offer.form) rightY = addFormSwitch(scene, container, offer.form, columns.rightColCenterX, rightY, columns.rightColW, () => again());
+  const px = notePx(scene, 11, 1.2);
+  standStill(scene, container, columns, columnsTop, () =>
+    offers
+      .filter((o) => o.group === offer.group)
+      .map((o) => ({
+        lines: [...('portal' in o.picture ? [] : [nameLine(scene, o.title)]), { text: outcome && o === offer ? outcome : o.about, px, gap: o.levels ? 2 : 6 }],
+        more:
+          pictureH(scene, o) +
+          (o.form ? heightOf(scene, (probe) => addFormSwitch(scene, probe, o.form!, 0, 0, columns.rightColW, () => {})) : 0) +
+          (o.levels ? heightOf(scene, (probe) => renderCarriedLevelRow(scene, probe, () => {}, o.levels!.earned, o.levels!.now, 0, 0, columns.rightColW)) : 0),
+        status: statusOf(registry, o),
+        label: o.action,
+      }))
+  );
+  const pane = scene.add.container(0, 0);
+  container.add(pane);
+  const rightBottom = drawPane(scene, pane, (less) => {
+    let rightY = columnsTop;
+    // A row of levels leaves less room under it on a phone, so the lines stand closer there.
+    const gap = offer?.levels ? 2 : 6;
+    const say1 = (text: string, color: string) => {
+      const said = scene.add
+        .text(columns.rightColCenterX, rightY, text, { fontSize: `${px}px`, color, align: 'center', wordWrap: { width: columns.rightColW } })
+        .setOrigin(0.5, 0);
+      pane.add(said);
+      rightY += said.height + gap;
+    };
+    if (!offer) {
+      stopMoveEffectPreview();
+      say1(shelf.empty, REFERENCE_BLUE_GREY_HEX);
+      return rightY;
+    }
+    rightY = drawPicture(scene, pane, offer, columns.rightColCenterX, rightY, columns.rightColW, less);
+    if (offer.form) rightY = addFormSwitch(scene, pane, offer.form, columns.rightColCenterX, rightY, columns.rightColW, () => again());
     if (offer.levels) {
       const { earned, now, carry } = offer.levels;
       const pick = (level: MoveLevel) => {
@@ -224,41 +250,40 @@ export function showUpgrades(scene: GuardianPanelHost, guardianId: string, outco
         persistFromRegistry(registry);
         again();
       };
-      rightY = renderCarriedLevelRow(scene, container, pick, earned, now, columns.rightColCenterX, rightY, columns.rightColW);
+      rightY = renderCarriedLevelRow(scene, pane, pick, earned, now, columns.rightColCenterX, rightY, columns.rightColW);
     }
     // How a streak went stands in the place of what it takes, which was read before it.
     if (outcome) say1(outcome, '#ffa64a');
     else say1(offer.about, offer.form ? GOLD_ACCENT_HEX : STORY_LAVENDER_HEX);
-    rightY = renderStatusAndConfirm({
+    return renderStatusAndConfirm({
       scene,
-      container,
-      centerX: columns.rightColCenterX,
+      container: pane,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
       status: statusOf(registry, offer),
       confirm: offer.action ? { label: offer.action, onClick: () => take(scene, offer, again), dimmed: !canAfford(registry, offer) } : undefined,
     });
-  } else {
-    stopMoveEffectPreview();
-    say1(shelf.empty, REFERENCE_BLUE_GREY_HEX);
-  }
+  });
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => {
+  const bottom = renderWayOut(scene, container, columns, leftY, rightBottom, () => {
     scene.closeDialogue();
     tellTip(scene, guardianId as TipId);
   });
-  const bottom = Math.max(leftBottom, rightY);
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, bottom);
   const height = bottom + 14 - TOP;
   container.addAt(addPanelFrame(scene, CANVAS_W / 2, TOP + height / 2, LIST_DETAIL_PANEL_W, height, MENU_BORDER), 0);
 }
 
-function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { picture, title, levels, group }: Offer, x: number, y: number, width: number): number {
+const pictureH = (scene: Phaser.Scene, { picture, levels, group }: Offer): number =>
+  'portal' in picture ? PORTAL_STAGE_H : 'move' in picture && !levels ? (group ? GROUP_STAGE_H : attackStageH(scene)) : DETAIL_STAGE_H;
+
+function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, offer: Offer, x: number, y: number, width: number, less: number): number {
+  const { picture, title } = offer;
   const { registry } = scene.game;
   if ('move' in picture) {
     const { move, kind: moveClass, normal } = picture;
     const level = normal ? getMoveLevel(registry, move) : quantumLevel(registry, move);
-    const height = levels ? DETAIL_STAGE_H : group ? GROUP_STAGE_H : attackStageH(scene);
+    const height = pictureH(scene, offer) - less;
     return renderMoveDetailHeader(scene, container, title, moveClass, ANALYTIC_SHAPES[move] ?? ULTIMATE_SHAPES[move], x, y, width, level, undefined, height, normal ? undefined : quantumStage(scene, container, move, moveClass));
   }
   stopMoveEffectPreview();
@@ -266,11 +291,12 @@ function drawPicture(scene: GuardianPanelHost, container: Phaser.GameObjects.Con
     container.add(makePortal(scene, 78).setPosition(x, y + PORTAL_STAGE_H / 2));
     return y + PORTAL_STAGE_H;
   }
-  if ('cloud' in picture) return renderCloudDetailHeader(scene, container, scene.playerMaterial, title, KONDO_CLOUD_BY_MOVE[picture.cloud], x, y, width);
-  if ('halo' in picture) return renderPassiveDetailHeader(scene, container, scene.playerMaterial, title, picture.halo ? [picture.halo] : [], 1, x, y, width);
+  const stageH = DETAIL_STAGE_H - less;
+  if ('cloud' in picture) return renderCloudDetailHeader(scene, container, scene.playerMaterial, title, KONDO_CLOUD_BY_MOVE[picture.cloud], x, y, width, stageH);
+  if ('halo' in picture) return renderPassiveDetailHeader(scene, container, scene.playerMaterial, title, picture.halo ? [picture.halo] : [], 1, x, y, width, undefined, stageH);
   const { crystal, dopedIn } = picture;
-  if (!dopedIn) return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { dress: (drawn, size) => addCrystalRing(scene, drawn, crystal.color, size) });
-  return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { drawAs: scene.playerMaterial, dopant: { color: crystal.color, variant: crystal.variant }, dress: (drawn, size) => addGuestRing(scene, drawn, crystal.color, size) });
+  if (!dopedIn) return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { stageH, dress: (drawn, size) => addCrystalRing(scene, drawn, crystal.color, size) });
+  return renderDetailCrystalHeader(scene, container, crystal, x, y, width, { stageH, drawAs: scene.playerMaterial, dopant: { color: crystal.color, variant: crystal.variant }, dress: (drawn, size) => addGuestRing(scene, drawn, crystal.color, size) });
 }
 
 function take(scene: GuardianPanelHost, offer: Offer, again: (outcome?: string) => void) {
@@ -297,22 +323,27 @@ function finish(scene: GuardianPanelHost, offer: Offer) {
 }
 
 // A level is paid for and then asked for, one ordering question after the other
-// until one goes wrong. The panel is down meanwhile, and an empty one keeps the
-// room dark.
+// until one goes wrong. Each question is the open panel of the scene meanwhile.
 function askInARow(scene: GuardianPanelHost, offer: Offer, again: (outcome?: string) => void) {
   destroyPanel(scene);
   stopMoveEffectPreview();
   scene.dialogueActive = true;
-  const room = scene.add.container(0, 0).setDepth(100);
-  keepUntilAnswered(room);
-  scene.dialogueContainer = room;
+  const open = (panel: Phaser.GameObjects.Container) => {
+    keepUntilAnswered(panel);
+    scene.dialogueContainer = panel;
+  };
   const of = offer.streak!;
   const ask = (n: number) =>
-    showOrderingQuestion(scene, nextQuestion(), (right) => {
-      if (right && n < of) return ask(n + 1);
-      if (right) finish(scene, offer);
-      again(right ? say('All {n} right. The level is yours.', { n: of }) : say('Not right at question {n} of {of}. Good, now we both know where to look.', { n, of }));
-      armPressGrace();
-    });
+    showOrderingQuestion(
+      scene,
+      nextQuestion(),
+      (right) => {
+        if (right && n < of) return ask(n + 1);
+        if (right) finish(scene, offer);
+        again(right ? say('All {n} right. The level is yours.', { n: of }) : say('Not right at question {n} of {of}. Good, now we both know where to look.', { n, of }));
+        armPressGrace();
+      },
+      { open }
+    );
   ask(1);
 }

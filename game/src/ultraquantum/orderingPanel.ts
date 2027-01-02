@@ -6,7 +6,7 @@ import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary, followPointer } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { makeQuestionText, stripMath } from '../ui/mathtext';
-import { fontScale } from '../ui/text';
+import { fontScale, justMeasured } from '../ui/text';
 import { forFinger, NOTE_PX, TAP } from '../ui/touch';
 import { GOLD_ACCENT_HEX, MENU_BORDER, ON_BUTTON, PLATE_BUTTON, PLATE_CHOSEN, PLATE_IDLE, REFERENCE_BLUE_GREY, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX } from '../ui/theme';
 import { addPanelFrame } from '../ui/waveFrame';
@@ -42,8 +42,15 @@ interface Row {
   mark: (n: number | null) => void;
 }
 
-// Another title for a question that somebody asks (lastFight.ts).
-export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void, { title = 'Ordering question' } = {}) {
+interface Asked {
+  // Another title for a question that somebody asks (lastFight.ts).
+  title?: string;
+  // Hears of each panel as it comes, the question and then the right order. A scene with a
+  // `dialogueContainer` makes it that one: what stands outside of it does not light up and
+  // takes no touch beside it (ui/plates.ts, standsBehindPanel).
+  open?: (panel: Phaser.GameObjects.Container) => void;
+}
+export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void, { title = 'Ordering question', open = () => {} }: Asked = {}) {
   // Never in the right order, which would give the answer away, and each of the
   // other five as often as the next.
   const shuffled = [...question.order];
@@ -53,6 +60,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
   let answered = false;
   let rows: Row[] = [];
   let panel = build(scene, { title, prompt: question.prompt, hint: 'Press the three in the right order.', options: shuffled, onPress: press }, (made) => (rows = made));
+  open(panel);
   armPressGrace();
 
   function press(i: number) {
@@ -75,6 +83,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
     panel = build(scene, { title: right ? 'Right!' : 'The right order', prompt: question.prompt, options: question.order, why: question.why, onContinue }, (made) =>
       made.forEach((row, place) => row.mark(place + 1))
     );
+    open(panel);
     armPressGrace();
     spaceForOnlyButton(scene, panel, { enter: true });
   }
@@ -161,13 +170,23 @@ function build(scene: Phaser.Scene, { title, prompt, hint, options, why, onPress
   };
   // On a handheld the smallest size is the one of a note (ui/touch.ts).
   const leastScale = low && isHandheldDevice() ? NOTE_PX / 12 : 0.75;
+  const room = low ? LOW_H : FIELD_H - 2 * MARGIN;
+  const heightAt = (scale: number) =>
+    justMeasured(() => {
+      const { container, height } = lay(scale);
+      container.destroy(true);
+      return height;
+    });
   let scale = fontScale(scene);
-  let made = lay(scale);
-  while (made.height > (low ? LOW_H : FIELD_H - 2 * MARGIN) && scale > leastScale) {
-    made.container.destroy(true);
+  // A question alone nearly always fits at the size of the player, so it is drawn there at
+  // once. With its explanation it hardly ever does, and its size is found before it is drawn.
+  let made = why ? undefined : lay(scale);
+  while (scale > leastScale && (made?.height ?? heightAt(scale)) > room) {
+    made?.container.destroy(true);
+    made = undefined;
     scale = Math.max(leastScale, scale - 0.1);
-    made = lay(scale);
   }
+  made ??= lay(scale);
   made.container.setY(low ? FIELD_H - MARGIN - made.height : Math.max(MARGIN, Math.round((FIELD_H - made.height) / 2)));
   made.container.addAt(addPanelFrame(scene, FIELD_W / 2, made.height / 2, width, made.height, MENU_BORDER), 0);
   ready(made.rows);

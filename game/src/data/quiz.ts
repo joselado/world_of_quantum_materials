@@ -126,7 +126,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     {
       prompt: 'In second quantization, how is the antisymmetry of a many-fermion state enforced?',
       correct: 'By the anticommutation relations the operators themselves obey',
-      incorrect: 'By antisymmetrizing the wavefunction by hand, term by term',
+      incorrect: 'By antisymmetrizing the wavefunction one term at a time',
     },
     {
       prompt: 'What does first quantization assume that second quantization does not?',
@@ -1463,8 +1463,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "A single flipped-flux plaquette in a quantum spin liquid's emergent gauge field is a topological defect called a...",
-      correct: 'A vison',
-      incorrect: 'A chargon',
+      correct: 'Vison',
+      incorrect: 'Chargon',
     },
     {
       prompt: 'In the Kondo lattice, turning on the Kondo hybridization $γ_K$ opens a gap where the flat localized-moment band would otherwise cross the dispersive conduction band, converting the metal into a...',
