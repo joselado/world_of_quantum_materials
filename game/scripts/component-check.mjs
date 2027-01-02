@@ -5657,8 +5657,11 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const smallest = (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? 1.5 : 1;
     for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [smallest, 2]) {
       const where = `${superposition ? 'Superposition' : 'Story'} Mode, ${lang} ${length} at ${scale}`;
-      await page.evaluate(async ({ lang, superposition, length, scale }) => {
-        await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+      // The Lab is built again for another language, so the welcome waits for it.
+      await page.evaluate(async (lang) => (await import('/src/i18n/index.ts')).chooseLanguage(lang), lang);
+      await settle(4);
+      if (!(await waitScene('Hub'))) return { pass: false, detail: `${where}: the Lab never came back in this language` };
+      await page.evaluate(async ({ superposition, length, scale }) => {
         const s = window.__game.scene.getScene('Hub');
         s.closeDialogue();
         for (const [key, value] of Object.entries({ fontScale: scale, storyLength: length, tutorialTipsSeen: [], tutorialTipsEnabled: true })) window.__game.registry.set(key, value);
@@ -5670,7 +5673,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         window.__game.registry.set('superpositionMode', false);
         if (superposition) showTipPopup(s, TUTORIAL_TIPS.lab.title, body.split('\n\n'));
         else s['maybeShowLabTip']();
-      }, { lang, superposition, length, scale });
+      }, { superposition, length, scale });
       let read = '';
       for (let n = 1; ; n++) {
         await settle(2);
