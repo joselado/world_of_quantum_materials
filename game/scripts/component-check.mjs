@@ -12813,7 +12813,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   }
 
   // What an open panel does beyond what is seen of it. Nothing is measured while nothing stands
-  // over the panel, and a text whose size has to be found is not drawn at each
+  // over the panel, and a text or a question whose size has to be found is not drawn at each
   // size that is tried, since each drawing goes up to the graphics card.
   async function testWorkOfPanels() {
     if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
@@ -12821,6 +12821,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const game = window.__game;
       const { renderer, registry } = game;
       if (!renderer.gl) return { problems: ['no WebGL to count on'] };
+      const { showOrderingQuestion } = await import('/src/ultraquantum/orderingPanel.ts');
+      const { ORDERING_QUESTIONS } = await import('/src/ultraquantum/orderingQuestions.ts');
       const hub = game.scene.getScene('Hub');
       const guardians = Object.values(game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
       const frames = (n) => new Promise((done) => game.events.once('postrender', () => (n > 1 ? frames(n - 1).then(done) : done())));
@@ -12861,7 +12863,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
         if (canvas.width * canvas.height > 1) sent.set(canvas, (sent.get(canvas) ?? 0) + 1);
         return send.call(this, canvas, ...rest);
       };
+      const total = () => [...sent.values()].reduce((a, b) => a + b, 0);
       let smaller = 0;
+      let most = 0;
       try {
         registry.set('storyLength', 'detailed');
         for (const g of guardians) {
@@ -12875,14 +12879,34 @@ async function runSuite(url, { list = false, names = null } = {}) {
         }
         if (smaller < 5) problems.push(`only ${smaller} guardians have a line that has to be set smaller`);
         hub.closeDialogue();
+        const panel = () => hub.children.list.findLast((o) => o.type === 'Container' && o.depth === 100);
+        for (const q of ORDERING_QUESTIONS) {
+          sent.clear();
+          showOrderingQuestion(hub, q, () => {});
+          const check = (when) => {
+            const made = flat(panel().list).filter((o) => typeof o.text === 'string').length;
+            most = Math.max(most, total() - made);
+            // A plate is drawn again with its number and its colour, and a question alone is
+            // drawn before it is known whether it fits.
+            if (total() > (when === 'asked' ? 2 : 1) * made + 20) problems.push(`"${q.prompt.slice(0, 24)}" ${when} sends ${total()} pictures for ${made} texts`);
+          };
+          check('asked');
+          await new Promise((done) => setTimeout(done, 260));
+          const plates = panel().list.filter((o) => o.input);
+          plates.slice(0, 2).forEach((o) => o.emit('pointerdown'));
+          sent.clear();
+          plates[2].emit('pointerdown');
+          check('answered');
+          panel().destroy(true);
+        }
       } finally {
         delete renderer.canvasToTexture;
         if (renderer.canvasToTexture !== send) renderer.canvasToTexture = send;
       }
-      return { problems, smaller };
+      return { problems, smaller, most, questions: ORDERING_QUESTIONS.length };
     });
     if (r.problems.length) return { pass: false, detail: `${r.problems.length}: ${r.problems.slice(0, 5).join(' | ')}` };
-    return { pass: true, detail: `${r.smaller} lines are set smaller and drawn once more` };
+    return { pass: true, detail: `${r.smaller} lines are set smaller and drawn once more, and ${r.questions} ordering questions are not drawn at each size that is tried (at most ${r.most} pictures more than texts)` };
   }
 
   // A guardian asks the questions of a paid level: what can be pressed lights up under the

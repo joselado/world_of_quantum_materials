@@ -131,6 +131,20 @@ export function measureOnly(text: Phaser.GameObjects.Text): Phaser.GameObjects.T
   return text;
 }
 
+// Runs `lay`, which lays out something whose size is asked and that is then thrown away.
+// Every Text made in it is only measured, and a formula (ui/mathtext.ts) makes none.
+let measuring = false;
+export const isMeasuring = () => measuring;
+export function justMeasured<T>(lay: () => T): T {
+  const outer = measuring;
+  measuring = true;
+  try {
+    return lay();
+  } finally {
+    measuring = outer;
+  }
+}
+
 // Runs `lay`, which sets a label one property after another and measures it in between,
 // and draws the label once, as it stands at the end. Each setter of a Text draws all of it.
 export function layThenDraw(text: Phaser.GameObjects.Text, lay: () => void) {

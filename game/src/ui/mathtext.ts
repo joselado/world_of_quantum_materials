@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { drawVerbatim } from './translatedText';
 import { accentRoom, GAME_FONT_FAMILY } from './gameFont';
 import { followPointer } from './plates';
+import { isMeasuring } from './text';
 
 // Formula rendering for the physics questions. Quiz prompts and answers
 // (data/quiz.ts) mark their formulas with `$...$`; inside those delimiters a
@@ -659,7 +660,7 @@ function layOutMathText(
   for (const l of lines) {
     const originX = style.origin === 'left' ? 0 : -l.width / 2;
     const baseline = cursorY + l.above;
-    for (const p of l.placed) p.box.draw(originX + p.x, baseline);
+    if (!isMeasuring()) for (const p of l.placed) p.box.draw(originX + p.x, baseline);
     cursorY = baseline + l.below;
   }
 

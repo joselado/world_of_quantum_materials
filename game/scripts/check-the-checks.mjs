@@ -1958,8 +1958,8 @@ const FAULTS = [
     name: 'an ordering question does not shrink to the field',
     because: /stands from|is set at/,
     file: 'src/ultraquantum/orderingPanel.ts',
-    find: 'while (made.height > (low ? LOW_H : FIELD_H - 2 * MARGIN) && scale > leastScale) {',
-    put: 'while (made.height < 0) {',
+    find: 'while (scale > leastScale && (made?.height ?? heightAt(scale)) > room) {',
+    put: 'while (room < 0) {',
     seenBy: '^edition: ordering',
   },
   {
@@ -2456,6 +2456,14 @@ const FAULTS = [
     file: 'src/scenes/panels/guardianHeader.ts',
     find: '    layThenDraw(intro, () => {',
     put: '    ((_: unknown, lay: () => void) => lay())(layThenDraw, () => {',
+    seenBy: '^lab: the work of an open panel',
+  },
+  {
+    name: 'an ordering question is drawn at every size that is tried',
+    because: /sends \d+ pictures for \d+ texts/,
+    file: 'src/ultraquantum/orderingPanel.ts',
+    find: '    justMeasured(() => {',
+    put: '    ((lay: () => number) => lay())(() => {',
     seenBy: '^lab: the work of an open panel',
   },
   {

@@ -1352,7 +1352,8 @@ game/src/
                                    constructor draws it again for its padding and its spacings, and
                                    each drawing goes up to the graphics card. Anything new that
                                    wraps `updateText` is installed before it. A label that is laid
-                                   out by several setters goes through text.ts's layThenDraw()
+                                   out by several setters goes through text.ts's layThenDraw().
+                                   In text.ts's justMeasured() every Text is only measured
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -3748,7 +3749,8 @@ through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a cha
 notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
 measuring off again, so that the row draws with the size it is given next. A text that is shown and whose
 size has to be found goes through `layThenDraw`, as `fitProseToBudget`, the line of a guardian and the blurb of
-the Qumatex do. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+the Qumatex do, and a whole panel that is laid out at several sizes through `justMeasured(lay)`, as an ordering
+question with its explanation is: in it every Text is only measured and a formula makes none. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
