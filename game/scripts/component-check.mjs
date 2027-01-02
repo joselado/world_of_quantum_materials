@@ -11956,6 +11956,59 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The first field of the ending takes the place of the night before it, and nothing goes on
+  // moving what is gone.
+  async function testMorningAlone() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { Ending } = await import('/src/ultraquantum/ending.ts');
+        const { addLastScores } = await import('/src/ultraquantum/scores.ts');
+        const title = window.__game.scene.getScene('Title');
+        for (const [key, value] of Object.entries(finishedOriginal())) title.registry.set(key, value);
+        addLastScores();
+        title.scene.add('LastEnding', Ending);
+        title.scene.start('LastEnding');
+      });
+      if (!(await waitScene('LastEnding'))) return { pass: false, detail: 'the ending never opened' };
+      await settle(6);
+      const got = await page.evaluate(async () => {
+        const s = window.__game.scene.getScene('LastEnding');
+        const gone = () => {
+          const { you, she } = s;
+          return [you, she].map((o) => o.active).join();
+        };
+        const before = s.tweens.getTweens().length;
+        const there = gone();
+        s.morning();
+        for (let i = 0; i < 4; i++) await new Promise((done) => s.events.once('postupdate', done));
+        const on = s.tweens.getTweens().filter((t) => !t.isDestroyed?.());
+        const isObject = (o) => !!o && typeof o.destroy === 'function' && 'active' in o;
+        return {
+          before,
+          there,
+          after: gone(),
+          all: on.length,
+          dead: on.filter((t) => t.targets.some((o) => isObject(o) && !o.active)).length,
+          counters: on.filter((t) => t.isNumberTween && t.data.some((d) => d.repeat === -1)).length,
+        };
+      });
+      if (got.there !== 'true,true' || got.after !== 'false,false') return { pass: false, detail: `the night did not go: ${JSON.stringify(got)}` };
+      const problems = [];
+      if (got.dead) problems.push(`${got.dead} of ${got.all} tweens move something that is gone`);
+      if (got.counters) problems.push(`${got.counters} endless counters run on with nothing to hold them`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${got.before} tweens in the night, ${got.all} in the morning, all of them on what is there` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // Every guardian has the buttons of its pages inside its panel, over the picture. The
   // ultraquantum page plays the ultraquantum animation of the attack that was chosen on
   // the ordinary one, on its stage alone, and both end with the panel.
@@ -14128,6 +14181,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
+  add('edition: the morning of the ending is alone', testMorningAlone);
   add('edition: the score under an attack in a panel', testScoreUnderShow);
   add('edition: the talk before the last fight', testLastTalk);
   add('edition: the last picture before its text', testLookFirst);

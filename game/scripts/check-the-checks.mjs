@@ -3591,6 +3591,14 @@ const FAULTS = [
     seenBy: '^edition: the score under',
   },
   {
+    name: 'only the first layer of the night of the ending is stopped',
+    because: /tweens move something that is gone/,
+    file: 'src/ultraquantum/ending.ts',
+    find: 'for (const o of old) killTweensDeep(this, o);',
+    put: 'for (const o of old) this.tweens.killTweensOf(o);',
+    seenBy: '^edition: the morning of',
+  },
+  {
     name: 'lint: an option brings the article of its prompt again',
     because: /brings the article of its prompt again: "A vison"/,
     file: 'src/data/quiz.ts',
