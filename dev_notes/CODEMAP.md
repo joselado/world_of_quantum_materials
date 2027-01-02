@@ -3256,8 +3256,10 @@ epoch of either road calls the same two functions. All of this is there only whi
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
 about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
-leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
-(`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
+leave the ground out past it and lay the beach, the foam and the shallows
+(`landRows.ts`). `reliefSteps` brings all of the land down to one level at the water (`CoastLine.slope`), and the sheet of the sea
+ends at that level one row behind the last of the coast, so a shore that stood higher would hang over the sky.
+`isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
 without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
 place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
 

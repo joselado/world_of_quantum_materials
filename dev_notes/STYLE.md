@@ -1301,7 +1301,8 @@ pool in it, so nothing here stands higher than the player.
   and the lights there are brighter. The night sea of ultraquantum World 1 goes into a blue of its own in the distance
   (`SeaTones.sky`), since the air there is no light to see water by.
 - **The coast** is a beach, a white line of foam and the shallows, in the colours of the world's own ground. Nothing
-  stands nearer to the water than `2.4` tiles, and hills go down to it over `9`.
+  stands nearer to the water than `3.4` tiles, and hills go down to it over `9`, so the line of the water lies on one
+  level all the way round.
 - **The land before the sea** goes on to the coast as in every world, with the hills beside the road, and nothing of it
   forms on the skyline. At the entrance of World 10 the sea is a thin line between the land and the mist. The air on the skyline has
   the colour of the foot of the sky, and goes into the dark over the sea between 0.45 of the route and the
