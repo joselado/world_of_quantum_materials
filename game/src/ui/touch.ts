@@ -24,11 +24,17 @@ export const fingerHeight = (natural: number): number => (isHandheldDevice() ? M
 
 // Gives a plate the height a finger needs, its label staying in the middle.
 export function forFinger<T extends Phaser.GameObjects.Text>(plate: T): T {
-  const missing = fingerHeight(plate.height) - plate.height;
-  if (missing <= 0) return plate;
+  return grow(plate, 0, fingerHeight(plate.height) - plate.height);
+}
+
+// Makes a plate this wide, its label staying in the middle.
+export const widen = <T extends Phaser.GameObjects.Text>(plate: T, width: number): T => grow(plate, width - plate.width, 0);
+
+function grow<T extends Phaser.GameObjects.Text>(plate: T, wider: number, taller: number): T {
+  if (wider <= 0 && taller <= 0) return plate;
   const { left, right, top, bottom } = plate.padding as { left: number; right: number; top: number; bottom: number };
-  const above = Math.floor(missing / 2);
-  plate.setPadding(left, top + above, right, bottom + missing - above);
+  const [before, above] = [Math.max(0, wider) / 2, Math.floor(Math.max(0, taller) / 2)];
+  plate.setPadding(left + before, top + above, right + before, bottom + Math.max(0, taller) - above);
   // Phaser leaves the hit area of a Text at the size it had when it was made
   // interactive.
   const area = plate.input?.hitArea as Phaser.Geom.Rectangle | undefined;

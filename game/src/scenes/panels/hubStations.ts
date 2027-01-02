@@ -3,28 +3,37 @@ import { LANGUAGES, byShownName, chooseLanguage, composed, language, say, sayCou
 import { changeScene } from '../../ui/sceneChange';
 import { addPanelFrame } from '../../ui/waveFrame';
 import type { HubScene } from '../HubScene';
-import { CANVAS_W, CANVAS_H } from '../../art/perspective';
-import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfSentences } from '../../ui/text';
-import { besideTheRows, keepsKeyLight } from '../../ui/keyLight';
+import { CANVAS_W } from '../../art/perspective';
+import { fontPx, fontScale, fitProseToBudget, measureOnly, pagesOfParagraphs, pagesOfSentences } from '../../ui/text';
+import { besideTheRows, keepsKeyLight, turnsText } from '../../ui/keyLight';
 import { armPressGrace, inPressGrace } from '../../ui/pressGrace';
 import { fingerHeight, forFinger, notePx } from '../../ui/touch';
 import { fullscreenOffered, isFullscreen, toggleFullscreen } from '../../ui/fullscreen';
 import { MENU_BORDER, GOLD_ACCENT_HEX, REFERENCE_BLUE_GREY_HEX, STORY_LAVENDER_HEX, TUTORIAL_CYAN_HEX, ON_CHOSEN, PLATE_CHOSEN, PLATE_IDLE } from '../../ui/theme';
 import { visibleTutorialPages } from '../../data/tutorial';
-import { storyLogIndex, type StoryLogRow } from '../../data/storyLog';
+import { storyLogIndex } from '../../data/storyLog';
 import { edition } from '../../data/edition';
 import { makeTutorialPicture } from '../../art/tutorialPictures';
 import { makeStoryPlate, STORY_PLATE_W, STORY_PLATE_H } from '../../art/storyPlates';
 import { cloudDescription } from './cloudDescription';
 import {
   LIST_DETAIL_PANEL_W,
+  DETAIL_STAGE_H,
+  PANE_FLOOR,
   addPageTurns,
+  aroundWayOut,
+  besideWayOut,
   carriedMoveRowLabel,
   listDetailColumns,
   listRowHeight,
+  nameLine,
+  noteLine,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  standStill,
+  toCorner,
+  wayOutRoom,
   moveFact,
   renderFactLine,
   renderMoveDetailHeader,
@@ -222,6 +231,14 @@ export function showMovesPanel(scene: HubScene) {
   const ids = browsableBattleMoves(scene);
   const extended = edition();
   const quantum = (id: string) => extended?.quantumMove(scene, id) ?? null;
+  const levelOf = (id: string) => quantum(id)?.level ?? getMoveLevel(scene.game.registry, id);
+  const titleOf = (id: string) => quantum(id)?.title ?? moveDisplayName(scene.game.registry, id);
+  const factOf = (id: string) =>
+    quantum(id)?.fact ?? (MOVES[id].class === 'screening' ? cloudDescription(id, levelOf(id)) : moveFact(scene.game.registry, id, getTunedMoveClass(scene.game.registry, id)));
+  // A handheld has room for the Brief text of a cloud only: the detailed one stands under
+  // the longest facts of all and would shrink below what an eye reads there.
+  const loreOf = (id: string) =>
+    moveClassLoreFor(getTunedMoveClass(scene.game.registry, id), MOVES[id].class === 'screening' && isHandheldDevice() ? 'brief' : storyLength(scene.game.registry));
 
   const hint = scene.add
     .text(CANVAS_W / 2, y, extended && ids.some(quantum) ? extended.FORM_HINT : 'Pick a move to watch it and read what it carries.', {
@@ -244,13 +261,14 @@ export function showMovesPanel(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => quantum(id)?.label ?? carriedMoveRowLabel(scene, id),
     signFor: (id) => getTunedMoveClass(scene.game.registry, id),
     selectedId: selected,
     page: scene.movesPage,
-    emptyText: 'Your current form can carry no move at all.',
+    emptyText: 'As this crystal you can use no move.',
     onPageChange: (page) => {
       scene.movesPage = page;
       destroyPanel(scene);
@@ -284,8 +302,8 @@ export function showMovesPanel(scene: HubScene) {
       const move = MOVES[selected];
       const moveClass = getTunedMoveClass(scene.game.registry, selected);
       const uq = quantum(selected);
-      const level = uq?.level ?? getMoveLevel(scene.game.registry, selected);
-      const displayName = uq?.title ?? moveDisplayName(scene.game.registry, selected);
+      const level = levelOf(selected);
+      const displayName = titleOf(selected);
 
       rightY =
         move.class === 'screening'
@@ -314,33 +332,38 @@ export function showMovesPanel(scene: HubScene) {
               undefined,
               uq?.play(detailBlock)
             );
+      const underName = rightY;
       if (extended) rightY = extended.addFormRow(scene, detailBlock, selected, columns.rightColCenterX, rightY, columns.rightColW, () => showMovesPanel(scene));
+      const formH = rightY - underName;
 
-      const factLine = uq?.fact ?? (move.class === 'screening' ? cloudDescription(selected, level) : moveFact(scene.game.registry, selected, moveClass));
-      rightY = renderFactLine(scene, detailBlock, factLine, columns.rightColCenterX, rightY, columns.rightColW) + 8;
+      rightY = renderFactLine(scene, detailBlock, factOf(selected), columns.rightColCenterX, rightY, columns.rightColW) + 8;
 
-      // A handheld has room for the Brief text of a cloud only: the detailed one stands under
-      // the longest facts of all and would shrink below what an eye reads there.
-      const length = move.class === 'screening' && isHandheldDevice() ? 'brief' : storyLength(scene.game.registry);
-      // Shrink-only fitting: the only button in the panel is the left column's Close, so
-      // nothing under this column has to be reserved for, and a long blurb at
-      // the largest text-size preset has to be made to fit where it stands.
+      const lorePx = Math.round(12 * fontScale(scene));
+      standStill(
+        scene,
+        chromeBlock,
+        columns,
+        columnsTop + DETAIL_STAGE_H + formH,
+        () => ids.map((id) => ({ lines: [nameLine(scene, titleOf(id)), noteLine(scene, factOf(id), 8), { text: loreOf(id), px: lorePx, gap: 0, leading: 4 }] }))
+      );
+      // Shrink-only fitting: a long blurb at the largest text-size preset has to be made to
+      // fit the panel. Its last lines stand beside Close.
+      const { centred, height } = besideWayOut(scene, chromeBlock, columns);
       const loreText = scene.add
         .text(columns.rightColCenterX, rightY, '', {
-          fontSize: `${Math.round(12 * fontScale(scene))}px`,
+          fontSize: `${lorePx}px`,
           color: '#cfd8ff',
           align: 'center',
-          wordWrap: { width: columns.rightColW },
+          wordWrap: { callback: aroundWayOut(columns, { room: centred, height }) },
           lineSpacing: 4,
         })
         .setOrigin(0.5, 0);
       detailBlock.add(loreText);
-      fitProseToBudget(loreText, [moveClassLoreFor(moveClass, length)], CANVAS_H - 16 - 14 - 14 - rightY);
-      rightY += loreText.height + 14;
+      fitProseToBudget(loreText, [loreOf(selected)], PANE_FLOOR - rightY);
+      rightY += loreText.height;
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -383,7 +406,7 @@ export function showStatsPanel(scene: HubScene, essences = false) {
     y = bottom + 12;
   }
   const close = () => {
-    const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
+    const closeBtn = toCorner(scene.addDialogueButtonAt(container, 0, y, 'Close', () => scene.closeDialogue()), panelWidth);
     y += closeBtn.height + 14;
     const panelTop = top - LAB_TITLE_PAD;
     const panelHeight = y - panelTop;
@@ -453,8 +476,7 @@ export function showStatsPanel(scene: HubScene, essences = false) {
 // then each owner's active passives in the order they were equipped; every
 // owner's row carries one filled diamond per slot that passive takes
 // (art/slotIcons.ts), and under the rows sits each owner's slot meter --
-// used slots filled, owned free ones open, unbought ones locked -- above
-// Close. The pane opens with the ability's own look on a stage
+// used slots filled, owned free ones open, unbought ones locked. The pane opens with the ability's own look on a stage
 // (renderPassiveDetailHeader): the player's crystal on its shadow wearing
 // that passive's halo (art/passiveHalos.ts, the halo BattleScene draws under
 // it in battle), or, for Hybrid Aura, just the hybrid crystal, whose own glow
@@ -498,6 +520,19 @@ export function showAbilitiesPanel(scene: HubScene) {
   // The aura of the Ultraquantum edition comes first, while the player wears it.
   const aura = edition()?.wearsAura(registry) ? edition()!.AURA : null;
   const ids = [...(aura ? [aura.id] : []), ...builtInIds, ...owners.flatMap((o) => o.activeIds)];
+  // What the pane says about one of them.
+  const wordsOf = (id: string) => {
+    const passive = PASSIVES[id];
+    const worn = id === aura?.id ? aura : null;
+    return {
+      name: worn?.name ?? passiveName(id) ?? id,
+      slot: passive ? sayCount(passive.slots, 'Takes {n} slot', 'Takes {n} slots') : worn?.slot ?? 'Part of your crystal, takes no slot.',
+      description: worn?.description ?? passive?.description ?? BUILT_IN_PASSIVES[id]?.description ?? '',
+      where: passive
+        ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
+        : worn?.where ?? 'Carried for as long as you are this crystal.',
+    };
+  };
   // With no ability in effect the station still has to be true for a player who
   // has learned one and set it aside, or has no slot for it.
   const learnedAny = ((registry.get('passivesUnlocked') as string[]) ?? []).length > 0;
@@ -530,6 +565,7 @@ export function showAbilitiesPanel(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items: ids,
     idFor: (id) => id,
     labelFor: (id) => (id === aura?.id ? aura.name : passiveName(id) ?? id),
@@ -598,7 +634,16 @@ export function showAbilitiesPanel(scene: HubScene) {
     if (selected !== null) {
       const passive = PASSIVES[selected];
       const worn = selected === aura?.id ? aura : null;
-      const name = worn?.name ?? passiveName(selected) ?? selected;
+      const { name, slot, description, where } = wordsOf(selected);
+      standStill(
+        scene,
+        chromeBlock,
+        columns,
+        columnsTop + DETAIL_STAGE_H,
+        () => ids.map(wordsOf).map((words) => ({
+          lines: [nameLine(scene, words.name), noteLine(scene, words.slot, 8), noteLine(scene, words.description, 8), { text: words.where, px: notePx(scene, 10, 1.2), gap: 0 }],
+        }))
+      );
       rightY = renderPassiveDetailHeader(
         scene,
         detailBlock,
@@ -617,14 +662,14 @@ export function showAbilitiesPanel(scene: HubScene) {
           detailBlock,
           columns.rightColCenterX,
           rightY,
-          sayCount(passive.slots, 'Takes {n} slot', 'Takes {n} slots'),
+          slot,
           Array(passive.slots).fill('filled'),
           false,
           { fontSize: `${notePx(scene, 11, 1.2)}px`, color: GOLD_ACCENT_HEX }
         );
       } else {
         const builtInLine = scene.add
-          .text(columns.rightColCenterX, rightY, worn?.slot ?? 'Built into your form, takes no slot.', {
+          .text(columns.rightColCenterX, rightY, slot, {
             fontSize: `${notePx(scene, 11, 1.2)}px`,
             color: GOLD_ACCENT_HEX,
             align: 'center',
@@ -636,7 +681,6 @@ export function showAbilitiesPanel(scene: HubScene) {
       }
       rightY += 4;
 
-      const description = worn?.description ?? passive?.description ?? BUILT_IN_PASSIVES[selected]?.description ?? '';
       const descText = scene.add
         .text(columns.rightColCenterX, rightY, description, {
           fontSize: `${notePx(scene, 11, 1.2)}px`,
@@ -652,9 +696,7 @@ export function showAbilitiesPanel(scene: HubScene) {
         .text(
           columns.rightColCenterX,
           rightY,
-          passive
-            ? say('Switch which ones are active by revisiting {guardian}.', { guardian: PASSIVE_OWNER_LABELS[passive.owner] })
-            : worn?.where ?? 'Carried for as long as you wear this form.',
+          where,
           {
             fontSize: `${notePx(scene, 10, 1.2)}px`,
             color: REFERENCE_BLUE_GREY_HEX,
@@ -664,10 +706,10 @@ export function showAbilitiesPanel(scene: HubScene) {
         )
         .setOrigin(0.5, 0);
       detailBlock.add(whereText);
-      rightY += whereText.height + 10;
+      rightY += whereText.height;
     }
 
-    // Each owner's slot meter, between the rows and Close.
+    // Each owner's slot meter, under the rows.
     let meterY = listResult.bottom + 6;
     for (const { owner, activeIds, slots } of owners) {
       meterY = addPipRow(
@@ -682,8 +724,7 @@ export function showAbilitiesPanel(scene: HubScene) {
       meterY += 2;
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, meterY + 4, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, meterY, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -783,6 +824,7 @@ export function showTutorialTopics(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items,
     idFor: (it) => it.id,
     labelFor: (it) => it.page.listLabel ?? it.page.title,
@@ -819,17 +861,16 @@ export function showTutorialTopics(scene: HubScene) {
     rightY += addOneLineTitle(scene, detailBlock, columns, rightY, page.title, Math.round(15 * proseScale)) + 10;
 
     // A topic is read at its own size, so a long one goes on over further pages, turned
-    // by the arrows of a list at the foot of this column. Nothing else stands under it
-    // but the gap and the panel's own bottom pad: the Close button is the list column's.
-    // Its picture (art/tutorialPictures.ts), a fixed block whatever the text size, heads the
+    // by the arrows of a list, which stand beside Close at the foot of this column. Its picture (art/tutorialPictures.ts), a fixed block whatever the text size, heads the
     // topic, so it stands over the first of these pages and the others are all text.
-    const style = { fontSize: `${Math.round(12 * proseScale)}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: columns.rightColW }, lineSpacing: 5 };
-    const budget = CANVAS_H - 16 - 14 - 14 - rightY;
+    const bodyPx = Math.round(12 * proseScale);
+    const style = { fontSize: `${bodyPx}px`, color: '#cfd8ff', align: 'center', wordWrap: { width: columns.rightColW }, lineSpacing: 5 };
+    const budget = PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns);
+    standStill(scene, chromeBlock, columns, rightY + TUTORIAL_PICTURE_H, () => pages.map(({ body }) => ({ lines: [{ text: body, px: bodyPx, gap: 0, leading: 5 }] })));
     const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
     const body = tr(page.body);
-    const { rowH } = listRowHeight(scene);
-    let bodyPages = pagesOfSentences(probe, body, budget - TUTORIAL_PICTURE_H);
-    if (bodyPages.length > 1) bodyPages = pagesOfSentences(probe, body, budget - rowH, budget - TUTORIAL_PICTURE_H - rowH);
+    const first = budget - TUTORIAL_PICTURE_H;
+    const bodyPages = body.includes('\n\n') ? pagesOfParagraphs(probe, body, first, budget, first) : pagesOfSentences(probe, body, budget, first);
     probe.destroy();
     let textY = rightY;
     if (bodyPage === 0) {
@@ -841,17 +882,19 @@ export function showTutorialTopics(scene: HubScene) {
     const bodyText = scene.add.text(columns.rightColCenterX, textY, composed(bodyPages[bodyPage], page.body), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
     if (bodyPages.length > 1) {
-      // On the same spot on every page of the topic.
-      rightY += budget - rowH + 4;
-      addPageTurns(scene, detailBlock, columns.rightColCenterX - columns.leftColW / 2, rightY, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+      // On the same spot on every page of the topic, in the middle of the row of Close.
+      const { x, height } = besideWayOut(scene, chromeBlock, columns);
+      const turnH = listRowHeight(scene).rowH - 4;
+      rightY = PANE_FLOOR;
+      const turns = addPageTurns(scene, detailBlock, x - columns.leftColW / 2, rightY - (height + turnH) / 2, columns.leftColW, bodyPage, bodyPages.length, (to) => {
         bodyPage = to;
         renderDetail();
       });
-      rightY += rowH - 4 + 14;
-    } else rightY = textY + bodyText.height + 14;
+      turns.forEach(turnsText);
+      columns.foot = turns;
+    } else rightY = textY + bodyText.height;
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -862,31 +905,14 @@ export function showTutorialTopics(scene: HubScene) {
   renderDetail();
 }
 
-const STORY_BODY_LINE_SPACING = 5;
-
-// The one size every Story station chapter is set in: the player's own text
-// size, brought down until every chapter of the arc fits in `budget`, the
-// height the pane has under a chapter's title and picture. Measured over the
-// whole of the station's rows, reached or not, so the size is the same from the first
-// chapter a save can read to the last, and cached for the pane it was measured
-// for and the language it is in: nothing else changes the texts.
-const storyBodyPxCache = new Map<string, number>();
-function storyBodyPx(scene: Phaser.Scene, rows: StoryLogRow[], width: number, budget: number): number {
-  const nominal = Math.round(12 * fontScale(scene));
-  const key = `${language()}:${nominal}:${width}:${budget}:${rows.length}`;
-  const cached = storyBodyPxCache.get(key);
-  if (cached !== undefined) return cached;
-  const probe = measureOnly(scene.add.text(0, 0, '', { fontSize: `${nominal}px`, align: 'center', wordWrap: { width }, lineSpacing: STORY_BODY_LINE_SPACING })).setVisible(false);
-  let px = nominal;
-  for (const body of rows.flatMap((row) => row.versions?.filter((v) => !v.list).map((v) => v.body) ?? row.entry.body)) {
-    probe.setFontSize(`${px}px`);
-    fitProseToBudget(probe, [body], budget);
-    px = Math.min(px, parseInt(String(probe.style.fontSize), 10));
-  }
-  probe.destroy();
-  storyBodyPxCache.set(key, px);
-  return px;
-}
+// Close enough that most chapters stand on one page at 15px over the row of Close, also where
+// that row is as high as a finger.
+const STORY_BODY_LINE_SPACING = 3;
+// What stands free over and under the picture of a chapter.
+const STORY_PLATE_GAP = 8;
+// The one size every Story station chapter is set in at the "Normal" and "Large" presets. Most
+// chapters stand whole under their picture at it, and a longer one goes on over a second page.
+const STORY_BODY_PX = 15;
 
 // The Decoherence arc, re-readable in the order a playthrough delivers it
 // (data/storyLog.ts's `storyLogIndex`) -- the same list+detail layout the
@@ -919,7 +945,7 @@ export function showStoryLog(scene: HubScene) {
   const chromeBlock = scene.add.container(0, 0);
   container.add(chromeBlock);
 
-  // The panel's own title, its hint and the chapter title are capped at the
+  // The panel's own title and the chapter title are capped at the
   // 1.5x preset, the cap the story screens in play use for their prose. The
   // right column holds a fixed picture and a whole chapter, so what these
   // lines take at the 2x "Large" preset would come straight out of the
@@ -933,15 +959,8 @@ export function showStoryLog(scene: HubScene) {
   container.add(title);
   y += title.height + 6;
 
-  // On a handheld the line's room goes to the chapter's text.
-  if (isHandheldDevice()) y += 4;
-  else {
-    const hint = scene.add
-      .text(CANVAS_W / 2, y, 'Pick a chapter to read it.', { fontSize: `${Math.round(11 * chromeScale)}px`, color: REFERENCE_BLUE_GREY_HEX })
-      .setOrigin(0.5, 0);
-    container.add(hint);
-    y += hint.height + 10;
-  }
+  // No line says to pick a chapter: its room goes to the chapter's text.
+  y += 4;
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
   const columns = listDetailColumns(panelLeft);
@@ -957,6 +976,7 @@ export function showStoryLog(scene: HubScene) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items,
     idFor: (it) => it.id,
     labelFor: (it) => (it.row.empty ? '' : `${it.row.entry.number} ${it.row.reached ? it.row.entry.listLabel ?? tr(it.row.entry.title) : '???'}`),
@@ -971,11 +991,14 @@ export function showStoryLog(scene: HubScene) {
     onSelect: (it) => {
       scene.storySelectedIndex = Number(it.id);
       selected = it.id;
+      bodyPage = 0;
       listResult.setSelectedId(it.id);
       renderDetail();
     },
   });
   scene.storyPage = listResult.page;
+  // Which page of the chosen chapter is shown.
+  let bodyPage = 0;
 
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
@@ -998,11 +1021,12 @@ export function showStoryLog(scene: HubScene) {
     if (versions && row.reached)
       edition()?.addPageTabs(scene, detailBlock, versions, shown!.version, (picked) => {
         shown = { id: selected, version: picked };
+        bodyPage = 0;
         renderDetail();
       });
     let rightY = columnsTop;
 
-    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, row.reached ? entry.title : '???', Math.round(15 * chromeScale)) + 10;
+    rightY += addOneLineTitle(scene, detailBlock, columns, rightY, row.reached ? entry.title : '???', Math.round(15 * chromeScale)) + STORY_PLATE_GAP;
 
     // The chapter's picture (art/storyPlates/), a fixed block whatever the
     // text size, between the title and the text. A masked chapter shows none:
@@ -1011,33 +1035,42 @@ export function showStoryLog(scene: HubScene) {
     if (plate) {
       plate.setPosition(Math.round(columns.rightColCenterX - STORY_PLATE_W / 2), Math.round(rightY));
       detailBlock.add(plate);
-      rightY += STORY_PLATE_H + 10;
+      rightY += STORY_PLATE_H + STORY_PLATE_GAP;
     }
 
-    // Every chapter is set in one size: the largest at which the longest
-    // chapter of the whole arc fits under a picture (`storyBodyPx`), so
-    // paging through the list never changes the size of the type. The body
-    // is still run through the shrink-only fit, as the guard for a chapter that outgrows its
-    // room: this panel's only button is the list column's shared "Close,"
-    // so a chapter has to fit where it stands. An unreached chapter
-    // shows one short line in place of its body -- a masked row's pane owes
-    // the player the fact that there is more road, not a pane of question
-    // marks (the same treatment Bloch's own table gives an unvisited world).
-    const bodyBudget = CANVAS_H - 16 - 14 - 14 - rightY;
-    const bodyStyle = {
-      fontSize: `${storyBodyPx(scene, rows, columns.rightColW, plate ? bodyBudget : bodyBudget - STORY_PLATE_H - 10)}px`,
+    // A chapter that does not fit under its picture at the one size of them all goes on
+    // over a further page with the same picture, turned by the arrows of a list in
+    // the row of Close. An unreached chapter shows one short line in place of its
+    // body -- a masked row's pane owes the player the fact that there is more road, not a
+    // pane of question marks (the same treatment Bloch's own table gives an unvisited world).
+    const budget = PANE_FLOOR - rightY - wayOutRoom(scene, chromeBlock, columns);
+    const source = reached ? entry.body : 'You have not walked this far down the road yet.';
+    const style = {
+      fontSize: `${Math.min(Math.round(12 * fontScale(scene)), STORY_BODY_PX)}px`,
       color: '#cfd8ff',
       align: 'center',
       wordWrap: { width: columns.rightColW },
       lineSpacing: STORY_BODY_LINE_SPACING,
     };
-    const bodyText = scene.add.text(columns.rightColCenterX, rightY, '', bodyStyle).setOrigin(0.5, 0);
+    const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
+    const bodyPages = pagesOfParagraphs(probe, tr(source), budget, budget);
+    probe.destroy();
+    const bodyText = scene.add.text(columns.rightColCenterX, rightY, composed(bodyPages[bodyPage], source), style).setOrigin(0.5, 0);
     detailBlock.add(bodyText);
-    fitProseToBudget(bodyText, [reached ? entry.body : 'You have not walked this far down the road yet.'], bodyBudget);
-    rightY += bodyText.height + 14;
+    if (bodyPages.length > 1) {
+      // On the same spot on every page of the chapter, in the middle of the row of Close.
+      const { x, height } = besideWayOut(scene, chromeBlock, columns);
+      const turnH = listRowHeight(scene).rowH - 4;
+      rightY = PANE_FLOOR;
+      const turns = addPageTurns(scene, detailBlock, x - columns.leftColW / 2, rightY - (height + turnH) / 2, columns.leftColW, bodyPage, bodyPages.length, (to) => {
+        bodyPage = to;
+        renderDetail();
+      });
+      turns.forEach(turnsText);
+      columns.foot = turns;
+    } else rightY += bodyText.height;
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Close', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;
@@ -1341,7 +1374,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Story Screens',
-      when: 'The lore, taunts and beats between worlds. Immediately.',
+      when: 'The story between the worlds, and what a golem says before its battle. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === storyScreens,
@@ -1361,7 +1394,7 @@ export function showSettingsPanel(scene: HubScene) {
     {
       category: 'story',
       label: 'Tutorial Tips',
-      when: 'The popups explaining a feature. Immediately.',
+      when: 'The tips that come when something is new to you. Immediately.',
       options: ON_OFF_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === tips,
@@ -1438,8 +1471,8 @@ export function showSettingsPanel(scene: HubScene) {
     y = Math.max(when.y + when.height, cy + lineHeight) + 12;
   });
 
-  const closeBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Close', () => scene.closeDialogue(), 260);
-  y += closeBtn.height + 8;
+  const closeBtn = toCorner(scene.addDialogueButtonAt(container, 0, y, 'Close', () => scene.closeDialogue()), panelWidth);
+  y += closeBtn.height + 14;
 
   const panelTop = top - LAB_TITLE_PAD;
   const panelHeight = y - panelTop;
@@ -1518,7 +1551,7 @@ export function showTitleScreenPanel(scene: HubScene) {
   makePrimary(goBtn);
   y += goBtn.height + 6;
 
-  const stayBtn = scene.addDialogueButtonAt(container, CANVAS_W / 2, y, 'Stay in the Lab', () => scene.closeDialogue(), 300);
+  const stayBtn = toCorner(scene.addDialogueButtonAt(container, 0, y, 'Stay in the Lab', () => scene.closeDialogue(), 300), panelWidth);
   y += stayBtn.height + 14;
 
   const panelHeight = y - top;

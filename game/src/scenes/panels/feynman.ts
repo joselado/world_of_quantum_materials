@@ -41,7 +41,12 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  DETAIL_STAGE_H,
+  heightOf,
+  nameLine,
+  noteLine,
+  standStill,
   renderMoveDetailHeader,
   renderSelfBuffMoveDetailHeader,
   renderStatusAndConfirm,
@@ -149,12 +154,11 @@ function renderMoveLevelList(
       })
       .setOrigin(0.5, 0);
     container.add(text);
-    // No columns render in this branch, so there is no left column to put
-    // the Farewell button in -- it takes a full-width footer row instead.
-    return scene.renderFarewellFooter(container, y + text.height + 8);
+    // No columns render in this branch, so Farewell has a row of its own.
+    return scene.renderFarewellFooter(container, y + text.height + 8) + 6;
   }
 
-  const columns = listDetailColumns((CANVAS_W - panelWidth) / 2);
+  const columns = listDetailColumns((CANVAS_W - panelWidth) / 2, 'Farewell');
   const columnsTop = y;
 
   const preview = scene.feynmanPreview && MOVES[scene.feynmanPreview] ? scene.feynmanPreview : null;
@@ -166,6 +170,7 @@ function renderMoveLevelList(
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items: moves,
     idFor: (move) => move.id,
     labelFor: (move) => carriedMoveRowLabel(scene, move.id),
@@ -193,6 +198,33 @@ function renderMoveLevelList(
   const unlocked = getUnlockedMoveLevel(scene.game.registry, move.id);
   const carried = getMoveLevel(scene.game.registry, move.id) as MoveLevel;
   const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
+
+  // What the foot of the pane says about a move and the level above its own.
+  const footOf = (id: string) => {
+    const reached = getUnlockedMoveLevel(scene.game.registry, id);
+    const next = Math.min(3, reached + 1) as 1 | 2 | 3;
+    const cost = feynmanLevelCost(MOVES[id], next);
+    if (reached >= 3) return { next, cost, status: say('Already at "{level}", the highest correction I can draw.', { level: MOVE_LEVEL_NAMES[3] }) };
+    const cloud = KONDO_CLOUD_BY_MOVE[id];
+    const worth = (level: MoveLevel) => (cloud ? percentage(cloudStrength(cloud, level)) : Math.round(MOVES[id].power * MOVE_LEVEL_MULTIPLIERS[level]));
+    const [ofAnAttack, ofACloud] = outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : [LEVEL_OF_AN_ATTACK, LEVEL_OF_A_CLOUD];
+    const status = say(cloud ? ofACloud : ofAnAttack, {
+      now: worth(getMoveLevel(scene.game.registry, id) as MoveLevel),
+      then: worth(next),
+      level: MOVE_LEVEL_NAMES[next],
+      streak: MOVE_LEVEL_STREAKS[next],
+      cost,
+    });
+    return { next, cost, status, label: say('Level to "{level}"', { level: MOVE_LEVEL_NAMES[next] }) };
+  };
+  standStill(scene, container, columns, columnsTop + DETAIL_STAGE_H, () => {
+    const levelsH = heightOf(scene, (probe) => renderCarriedLevelRow(scene, probe, () => {}, 3, 0, columns.rightColCenterX, 0, columns.rightColW));
+    return moves.map(({ id }) => ({
+      ...footOf(id),
+      lines: [nameLine(scene, moveDisplayName(scene.game.registry, id)), ...(outcome && id === move.id ? [noteLine(scene, outcome, 2)] : [])],
+      more: getUnlockedMoveLevel(scene.game.registry, id) > 0 ? levelsH : 0,
+    }));
+  });
 
   let rightY = columnsTop;
   // Feynman's list carries every move the player owns, so the pane opens the
@@ -246,47 +278,17 @@ function renderMoveLevelList(
     rightY += outcomeText.height + 2;
   }
 
-  if (unlocked >= 3) {
-    rightY = renderStatusAndConfirm({
-      scene,
-      container,
-      centerX: columns.rightColCenterX,
-      y: rightY,
-      colW: columns.rightColW,
-      status: say('Already at "{level}", the highest correction I can draw.', { level: MOVE_LEVEL_NAMES[3] }),
-    });
-  } else {
-    const nextLevel = (unlocked + 1) as 1 | 2 | 3;
-    const cost = feynmanLevelCost(move, nextLevel);
-    const streak = MOVE_LEVEL_STREAKS[nextLevel];
-    const cloud = KONDO_CLOUD_BY_MOVE[move.id];
-    const worth = (level: MoveLevel) => (cloud ? percentage(cloudStrength(cloud, level)) : Math.round(move.power * MOVE_LEVEL_MULTIPLIERS[level]));
-    const [ofAnAttack, ofACloud] = outcome ? [NEXT_OF_AN_ATTACK, NEXT_OF_A_CLOUD] : [LEVEL_OF_AN_ATTACK, LEVEL_OF_A_CLOUD];
-    rightY = renderStatusAndConfirm({
-      scene,
-      container,
-      centerX: columns.rightColCenterX,
-      y: rightY,
-      colW: columns.rightColW,
-      status: say(cloud ? ofACloud : ofAnAttack, {
-        now: worth(carried),
-        then: worth(nextLevel),
-        level: MOVE_LEVEL_NAMES[nextLevel],
-        streak,
-        cost,
-      }),
-      confirm: {
-        label: say('Level to "{level}"', { level: MOVE_LEVEL_NAMES[nextLevel] }),
-        onClick: () => startLevelUp(scene, move, nextLevel, cost),
-        dimmed: tokens < cost,
-      },
-    });
-  }
+  const now = footOf(move.id);
+  rightY = renderStatusAndConfirm({
+    scene,
+    container,
+    columns,
+    y: rightY,
+    status: now.status,
+    confirm: now.label ? { label: now.label, onClick: () => startLevelUp(scene, move, now.next, now.cost), dimmed: tokens < now.cost } : undefined,
+  });
 
-  const leftBottom = renderListColumnFooter(scene, container, columns, listResult.bottom + 10, 'Farewell', () =>
-    scene.closeDialogue()
-  );
-  const columnsBottom = Math.max(leftBottom, rightY);
+  const columnsBottom = renderWayOut(scene, container, columns, listResult.bottom, rightY, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }

@@ -121,7 +121,7 @@ function original({ M, balance, dex, lore, moveLore, quotes, biomes, icons, over
     types: types.map((t) => ({ id: t, name: M.materialTypeLabel(t), color: M.TYPE_LOOK[t].color })),
     recipes: Object.values(crystals).filter((c) => c.hybrid).map((c) => c.name),
     fusion: dex.HYBRID_FUSION_LORE,
-    guardians: overworld.OverworldScene.guardianRoster().map((g) => ({ id: g.id, name: g.name, shortName: g.shortName, world: g.world, blurb: g.blurb, color: g.labelColor, quote: quotes.guardianQuoteFor(g.id, false, 'detailed') })),
+    guardians: overworld.OverworldScene.guardianRoster().map((g) => ({ id: g.id, name: g.name, shortName: g.shortName, world: g.world, blurb: g.blurb, color: g.labelColor, quote: quotes.guardianQuoteFor(g.id, 'detailed') })),
     statCosts: ['quantumness', 'velocity', 'correlation'].map((s) => ({ name: balance.STAT_LABELS[s], first: balance.statUpgradeCost(balance.BASE_STAT, s) })),
   };
 }

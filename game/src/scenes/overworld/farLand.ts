@@ -24,13 +24,12 @@ import type { Relief } from './terrain/relief';
 // A painting as an image, with its texture freed together with it. WebGL
 // draws at the size the game is shown at, which can change while a scene runs,
 // so there a painting always has two texture pixels per game pixel. The Canvas
-// renderer stays at one.
+// renderer stays at one. `k` is for a painting that needs more of them, or fewer.
 //
 // `onGpu` paints on the graphics card, which makes the upload of a whole frame
 // several times cheaper (art/paintedTexture.ts). Its pixels go with a lost
 // graphics context, so it is then painted again when the context comes back.
-export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false } = {}) {
-  const k = scene.renderer.type === Phaser.WEBGL ? 2 : 1;
+export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false, k = scene.renderer.type === Phaser.WEBGL ? 2 : 1 } = {}) {
   const make = () => {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     addPaintedTexture(

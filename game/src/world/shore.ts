@@ -31,6 +31,9 @@ export const SHORE_END = 2;
 const ROAD = 2;
 // How far the land goes on around it, and around every other tile that is walked on.
 const BEACH = 1.7;
+// No part of it is farther from the water than this, so it is all of sand. A fight opens its own
+// clearing there, and one sees the middle of it beside that.
+const CAPE = 2.4;
 
 const norm = (dx: number, dy: number, x: number, y: number, square: number) => (Math.abs(dx / x) ** square + Math.abs(dy / y) ** square) ** (1 / square);
 
@@ -80,7 +83,7 @@ export function southCoast(start: GridPoint): Coast {
       if (Math.abs(dx) > 16) return coast;
       const cape = (1 - norm(dx, dy, HALF.x + 0.5 + BEACH, HALF.y + 0.5 + BEACH, HALF.square)) * (HALF.x + BEACH) + 0.35 * winds(2 * Math.atan2(dy, dx) + 3, 0.6);
       const neck = dy < 0 ? BEACH + ROAD + 0.5 - Math.abs(dx) + 0.3 * winds(y, 4) : -9;
-      return join(join(cape, neck, 2), coast, 3);
+      return join(Math.min(CAPE, join(cape, neck, 2)), coast, 3);
     },
   };
 }

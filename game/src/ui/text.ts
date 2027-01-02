@@ -73,14 +73,46 @@ export function pagesOfSentences(probe: Phaser.GameObjects.Text, shown: string, 
   const pages: string[] = [];
   if (fits(shown)) return [shown];
   let page = '';
-  for (const sentence of shown.match(/.+?[.!?]["”)]*(?=\s+["“(]?\p{Lu}|$)|.+$/gsu) ?? [shown]) {
-    const longer = page ? `${page} ${sentence.trim()}` : sentence.trim();
+  for (const sentence of sentencesOf(shown)) {
+    const longer = page ? `${page} ${sentence}` : sentence;
     if (page && !fits(longer)) {
       pages.push(page);
-      page = sentence.trim();
+      page = sentence;
     } else page = longer;
   }
   return [...pages, page];
+}
+
+const sentencesOf = (shown: string) => (shown.match(/.+?[.!?]["”)]*(?=\s+["“(]?\p{Lu}|$)|.+$/gsu) ?? [shown]).map((sentence) => sentence.trim());
+
+// The same for prose with paragraphs, which has `whole` where it stands on one page and
+// `budget` on each page where it needs more, since the arrows take their row there. Of all
+// ways to cut it into as few pages as possible, it is the one with no page of a single line,
+// then the one that cuts between paragraphs, or between the lines of a list, and then the one
+// with the most even pages. `first` is the room on the first page, where that one has less.
+export function pagesOfParagraphs(probe: Phaser.GameObjects.Text, shown: string, whole: number, budget: number, first = budget): string[] {
+  const height = (text: string) => probe.setText(composed(text, shown)).height;
+  if (height(shown) <= whole) return [shown];
+  // With the room for the dots of an Ä on it (ui/translatedText.ts).
+  const oneLine = 1.5 * height('X');
+  const pieces = shown.split('\n\n').flatMap((paragraph) => {
+    const list = paragraph.includes('\n');
+    return (list ? paragraph.split('\n') : sentencesOf(paragraph)).map((text, i) => ({ text, before: i === 0 ? '\n\n' : list ? '\n' : ' ' }));
+  });
+  // The best pages from each piece to the end, found from the last one back.
+  const best: { cost: number; pages: string[] }[] = [];
+  best[pieces.length] = { cost: 0, pages: [] };
+  for (let from = pieces.length - 1; from >= 0; from--) {
+    let page = '';
+    for (let to = from + 1; to <= pieces.length; to++) {
+      page += (page && pieces[to - 1].before) + pieces[to - 1].text;
+      const h = height(page);
+      if (h > (from ? budget : first) && to > from + 1) break;
+      const cost = 1e9 + (h <= oneLine ? 1e8 : 0) + (pieces[to]?.before === ' ' ? 1e7 : 0) + h * h + best[to].cost;
+      if (!best[from] || cost < best[from].cost) best[from] = { cost, pages: [page, ...best[to].pages] };
+    }
+  }
+  return best[0].pages;
 }
 
 // Makes `text` a Text that is only measured: a change of it gives it its new width and

@@ -1300,7 +1300,7 @@ game/src/
                                    the press from whatever is bound after it (see "Input" below)
     keyLight.ts                   KeyLight -- the light that the arrows move over what the front panel
                                    or the move menu offers, and that Space or Enter presses; the marks
-                                   keepsKeyLight/besideTheRows/passedByKeys/hasOwnKeys/mayGiveNothing
+                                   keepsKeyLight/besideTheRows/passedByKeys/turnsText/hasOwnKeys/mayGiveNothing
                                    (see "The light of the keys" below)
     enemyLine.ts                  enemyLine()/oneLine() -- the name of an enemy behind a line break that
                                    holds only where its offer needs more than one line
@@ -1385,7 +1385,10 @@ game/src/
                                    ahead.ts reads which motif a fight has (motifOn) and where the two
                                    are seen (pictureIn, fightOf), and paints it ahead (paintMotif).
                                    normal.ts has the motif of the normal worlds, golems.ts that of their
-                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds
+                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds.
+                                   net.ts draws a lattice that changes, from bonds, sites and tiles that are laid anew
+                                   in each frame. last.ts uses it before The Adapted, and
+                                   src/ultraquantum/lastMotif.ts before the Core
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1648,7 +1651,8 @@ music keyed to the player's progress, is in the spec and is not built.
   canvas's top-right corner (`fullscreenCorner()` further in, beside a handheld's full screen
   button), if no piece of the panel other than the background comes within
   `COUNTER_CLEARANCE` of it, else the two bottom corners at the counter's own margin from the canvas
-  floor (right, then left), else the same two flush against the floor, else hidden. It shows the
+  floor (right, then left), else the same two flush against the floor, else the first clear height down the
+  panel's right edge (`putInPanel` again), else hidden. It shows the
   icon and the number alone there (`setQumatessenceBrief`), and goes back to its home at the top
   left with the word when the panel closes. Outside the panel its plate is `RIDER_PLATE`, opaque.
   The background is taken to be the largest measurable piece, the one that encloses the rest.
@@ -1688,7 +1692,7 @@ music keyed to the player's progress, is in the spec and is not built.
   Lab's guardian avatars), since a panel rebuilds itself on every click. `listDetail.ts`'s own
   `renderListColumn` (with its optional `badgeFor` row-icon hook)/`renderMoveDetailHeader`/
   `renderSelfBuffMoveDetailHeader`/`renderCloudDetailHeader`/`renderPassiveDetailHeader`/`renderStatusAndConfirm`/
-  `insertColumnDivider`/`renderListColumnFooter`/`destroyPanel` (see the file-tree entry above)
+  `insertColumnDivider`/`renderWayOut`/`drawPane`/`destroyPanel` (see the file-tree entry above)
   is the genuinely multi-caller case, shared today by Dresselhaus/Anderson/Majorana/Noether/Kondo/
   Franklin/Feynman's own
   panels plus HubScene's Qumatex panel (the paginated-left-column shape) and by Landau's/
@@ -1960,7 +1964,9 @@ music keyed to the player's progress, is in the spec and is not built.
   is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
   which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
   frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
-  the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  the program knows each from `outKind` and `outLight`. A motif of a last fight has no picture. It lays its sites and bonds through `net.ts`,
+  from tables that are made once. `waits` is for such a long motif: the clock and the tweens of the fight stand until it opens, a press
+  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
   for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
@@ -2611,7 +2617,8 @@ Up and Down stay in their column in a panel (`COLUMN`) and leave it only where i
   what stands beside the rows, such as the filter of the Qumatex, it goes to what stands in the same place. A
   new panel that rebuilds itself and uses neither calls `keepsKeyLight` itself.
 - `besideTheRows` marks tabs, pages and epochs, which are never the first lit and are not in the way from a list to its
-  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `hasOwnKeys` leaves a panel
+  detail. `passedByKeys` marks the open heading of a list, where a press does nothing. `turnsText` marks
+  the two arrows under a text on several pages, and the light goes from the one to the other where the last page dims it. `hasOwnKeys` leaves a panel
   alone, as the one at the great ring. `mayGiveNothing(plate, fn)` makes the light faint while `fn` is true.
 - In a battle the light remembers the id and the place of its row and comes back with the menu. On another page of the
   menu it takes the row at the same place.
@@ -2632,7 +2639,7 @@ Settings, a station of the Lab or a guardian as it opens, in the Lab and in a wo
  a battle's questions, the menu of the map as it opens, the title screen's erase popup as it opens and as it closes,
 `HubScene.closeDialogue` and `OverworldScene.closeDialogue`, and the `create()` of
 `OverworldScene`, `BattleScene` and `HubScene`. Asked by those panels' own buttons, by
-`renderStatusAndConfirm`'s and `renderListColumnFooter`'s, by every row, heading and page arrow of a
+`renderStatusAndConfirm`'s and `renderWayOut`'s, by every row, heading and page arrow of a
 list (`listDetail.ts`), by the move menu, by the four things that
 can be tapped in a world (the Lab hint, the pass prompt, the guardian prompt, the map at the end of
 World 10) and Space, by the
@@ -2649,7 +2656,7 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
-  goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
+  goes through `notePx(scene, basePx, cap)`, plates that have to be equally wide go through `widen(plate, width)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
   `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
   panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
@@ -2915,8 +2922,8 @@ different one. `battleOver` and `lastOpponentMoveId` are public probe fields for
 
 **Progression is exclusive to the pass.** No panel anywhere offers a progression action:
 leaving a world is something the player walks to and presses at (`confirmGate`). Every guardian
-panel closes with a plain Farewell -- `renderFarewellFooter` for a full-width row,
-`renderListColumnFooter` for the list+detail panels that put it in the left column -- so no
+panel closes with a plain Farewell in its bottom right corner -- `renderWayOut` in the list+detail
+panels, `renderFarewellFooter` in a panel without columns -- so no
 guardian panel can trigger that world's rival fight without the player walking to the pass. A
 future panel needing a progression action still routes it through `confirmGate`'s own paths
 rather than growing a button of its own.
@@ -3273,8 +3280,10 @@ epoch of either road calls the same two functions. All of this is there only whi
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
 about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
-leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
-(`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
+leave the ground out past it and lay the beach, the foam and the shallows
+(`landRows.ts`). `reliefSteps` brings all of the land down to one level at the water (`CoastLine.slope`), and the sheet of the sea
+ends at that level one row behind the last of the coast, so a shore that stood higher would hang over the sky.
+`isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
 without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
 place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
 
@@ -3685,6 +3694,8 @@ The post-game axis (DESIGN.md §2/§3/§6). Everything about it is in four place
   numbers, and with `superpositionMode` set the second is always `MAX_EPOCH`;
   `epochProgressOf(registry, epoch)` returns one epoch's pair, live or stashed;
   `allRivalsFallen(registry, epoch?)` checks every key of `WORLD_NAMES`;
+  `finishedStory()` is the state after all three epochs, which a save of Superposition Mode is
+  born with (`defaultSave(true)`), and `clearedProgress()` one epoch of it;
   `wasEpochCleared(registry, epoch)` also counts an epoch in which a rival was stood up again
   afterwards (`keepClearedEpoch` writes the highest one into `clearedEpoch`, before
   `overlook.ts` stands the rival up);
@@ -3756,13 +3767,16 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryBeat` needs
+first page. A topic of several paragraphs and `showStoryLog`'s pane do the same with
+`pagesOfParagraphs(probe, shown, whole, budget, first)`, which keeps the empty lines,
+prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
+`turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
 to the measured beat and then centering it. See "The between-worlds story beat"/"The
 world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel layout
 numbers. A Text that is only measured, many times and never shown, goes
-through `measureOnly` first, which draws nothing (`storyBodyPx` finds the size of the notebook
-with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
+through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
+notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
 measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
@@ -4021,8 +4035,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   so the widest halo stays inside the stage. Each row carries its passive's
   slot diamonds through `renderListColumn`'s `badgeFor` hook (`art/slotIcons.ts`'s
   `makeSlotPips`, `slotPipsWidth` taken out of the label's fit). Slots are bought from their
-  own row in the left column between the rows and Farewell (`renderSlotRow`, rendered into
-  `chromeBlock` with the footer: the crystal's ladder as `slotMeterStates(used, owned,
+  own row in the left column under the rows (`renderSlotRow`, rendered into
+  `chromeBlock` with the way out: the crystal's ladder as `slotMeterStates(used, owned,
   PASSIVE_MAX_SLOTS)` diamonds beside "Buy slot N (`<cost>`)" for the next rung of
   `PASSIVE_SLOT_COSTS`, dimmed when unaffordable, then a dimmed no-op "All slots owned" tag;
   the label drops to its short form, "Buy (`<cost>`)"/"All owned", when the measured button
@@ -4098,8 +4112,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   An already-maxed move still selects and previews but gets no confirm button (the same
   nothing-to-commit convention Dresselhaus's current form and Bloch's current world use), the
   picker above it still live; an unaffordable one dims the confirm rather than the row. With no unlocked moves at all the panel
-  renders no columns, so it falls back to a full-width `renderFarewellFooter` -- the same
-  no-left-column-to-put-it-in case an empty flat list handles. Confirming deducts the cost
+  renders no columns, and Farewell has a row of its own under the one line of text
+  (`renderFarewellFooter`). Confirming deducts the cost
   immediately (before a single question is asked, and never refunded) and calls `showLevelStreak`, a self-contained recursive question flow (`getQuestion`
   from `data/quiz.ts`, the same visited-world-filtered pool Landau's own single question
   draws from) built the same way `OverworldScene.showEncounter`'s pre-battle quiz and
@@ -4221,7 +4235,7 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   fails, and `tunedMoveDisplayName`/the status line read that same fallback
   rather than the raw saved value, so name and mismatch math can't disagree --
   `tunedMoveDisplayName` reads as "Phonon Lance"/"Phonon Eruption" in that state, the status
-  line's own fallback text reads the bare noun instead ("reverted to Phonon",
+  line's own fallback text reads the bare noun instead ("It carries Phonon for now",
   `quasiparticleLabel`). `ANALYTIC_MOVE_IDS` is identity-by-id (`skyfallBeam`/`groundEruption`
   -- neither move has a distinguishing class of its own to filter on). See
   `BattleScene.showAnalyticQuestion`
@@ -4258,8 +4272,8 @@ above for the `scenes/panels/` file-per-guardian convention every one of them fo
   damage/turn-handoff," above, and `showUltimateQuestions` in "Battle move menu is sectioned,"
   above). A row here can be genuinely unaffordable -- with no class yet
   unlocked for a move and too little qumatessence, that row is a no-op click -- but the picker
-  needs no dedicated escape button of its own for that case: `renderFarewellFooter` is always
-  present below both columns regardless of affordability, so there is no dead-end risk to guard
+  needs no dedicated escape button of its own for that case: Farewell is always
+  present in the corner (`renderWayOut`) regardless of affordability, so there is no dead-end risk to guard
   against (a too-poor player is never left with nothing clickable and `dialogueActive` stuck
   true).
 - **Kondo's self-buff shop** (`scenes/panels/kondo.ts`'s `showKondoPanel`) sells
@@ -4425,10 +4439,10 @@ list+detail scaffolding as `showMovesPanel`: its rows are `builtInPassiveIds(get
 `activePassiveIds` (stale ids dropped), each owner row carrying its slot diamonds through
 `renderListColumn`'s `badgeFor`; under the rows, one meter row per owner
 ("`<PASSIVE_OWNER_LABELS[owner]>` slots" beside `slotMeterStates(passiveSlotsUsed(...),
-passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`, then Close. The
+passiveSlotCount(...), PASSIVE_MAX_SLOTS)`), reserved through `reserveBelow`. The
 detail pane opens with `renderPassiveDetailHeader` (the selected passive's own halo at full
 alpha, or no halo for a built-in one, whose look is the hybrid crystal's own glow), then a
-"Takes N slots" row with its diamonds or "Built into your form, takes no slot.", the
+"Takes N slots" row with its diamonds or "Part of your crystal, takes no slot.", the
 `description`, and where it is switched. A local `addPipRow` lays a text and a diamond group
 out centered as one, for both the meters and the pane's slot row. Row clicks are scoped
 updates (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset by
@@ -4484,7 +4498,11 @@ Mode is just `superpositionMode: false`, no separate field): Superposition Mode 
 testing/exploration aid, not part of normal progression. This same flag also selects which of
 `data/save.ts`'s two independent localStorage slots a given save reads from/writes to (see
 "Save schema" below) -- Story and Superposition progress live in entirely separate files, never
-sharing state. Several things key off `isSuperpositionMode()`:
+sharing state. A save of this mode is born where a finished Story Mode stands: `defaultSave(true)`
+takes the fields of `data/epochs.ts`'s `finishedStory()`, which are the epoch, the progress of all three, `worldLoreSeen` and
+`storyBeatsSeen`. They are given there, with the random impurity, and not in the grant below, which is given anew
+by every scene and would take back a rival that the map stood up again. `tipBodyFor` has a welcome of its own for the
+mode (`SUPERPOSITION_WELCOME`), and both welcomes have the same words on what the Lab is, in a paragraph of their own. Several things key off `isSuperpositionMode()`:
 - `OverworldScene.applySuperpositionUnlocks(registry)` (exported right after `BUILT_WORLDS`,
   registry-only with no scene/world dependency of its own) is the shared "everything is
   already unlocked" grant, called from two places: `HubScene.create()` (which stands every
@@ -4536,7 +4554,7 @@ sharing state. Several things key off `isSuperpositionMode()`:
   `resumeWorld()` -- whatever world `mapState` actually holds -- instead of
   `highestUnlockedWorld()`, falling back to a fresh World 1 (`{ world: 1, regenerate: true }`)
   only when there's nothing to resume. This mode has no frontier world to walk to, since every
-  world is unlocked from the start and `rivalDefeated` is bypassed entirely -- Bloch (standing
+  rival has fallen from the start, and World 1 is where the walk through all of them begins -- Bloch (standing
   at World 2's own middle tile, or clicked as his own avatar in the Lab) is sufficient for
   world-to-world movement on its own regardless of whether this door has ever been used, per
   the candidate-pool point below.
@@ -4587,7 +4605,7 @@ outgrows one page; a topic's own short `listLabel` if `TutorialPage` carries one
 `title` otherwise, since the left column is only `200`px wide and a handful of topic titles
 would otherwise collapse to a near-identical trimmed prefix), the right column shows the
 selected topic's full title, picture and body, on as many pages as it needs (`addPageTurns`, the
-arrows a list has too). Selecting a row is a scoped update (see "A preview click
+arrows a list has too, here as the `columns.foot` beside Close). Selecting a row is a scoped update (see "A preview click
 is a scoped update" below), not a panel rebuild: `renderListColumn`'s own `setSelectedId`
 restyles the row in place and only the detail pane and panel chrome (divider, Close button,
 background) re-render, tracked by `HubScene`'s own `tutorialSelectedIndex` (which topic, by its
@@ -4660,9 +4678,9 @@ authors no story copy of its own.
 **Story plates** (`art/storyPlates/`): the picture that heads each reached chapter in the Story
 station's detail pane, between the title and the text (`showStoryLog` calls
 `makeStoryPlate(scene, entry.plate)` and adds `STORY_PLATE_H` plus a gap to its running `y`, so
-the text's fit budget is whatever the plate leaves; `storyBodyPx` in the same file then picks the
-one body size at which every chapter of `storyLog()` fits that budget, cached per text size, and
-every chapter is set in it). One `PlatePainter` per chapter, keyed by the
+the text's budget is whatever the plate leaves; `pagesOfParagraphs` cuts a chapter that needs more
+into pages, `bodyPage` is the one that is shown, and `addPageTurns` puts the arrows under it. Every
+chapter is set in the one size `STORY_BODY_PX`). One `PlatePainter` per chapter, keyed by the
 chapter's `plate` id: `<world>-history`, `<world>-decoherence`, `<world>-pass`,
 `<world>-release`, World 10's `10-record`/`10-stage2`/`10-stage3`, and `premise`/`ending`/
 `after2`/`after3`. The painters live one file per world (`world1.ts` .. `world10.ts`, each
@@ -4708,9 +4726,10 @@ planted beside the Qumatex button out in the room itself) the title line gets a 
 prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`) planted just to its left.
 Panel height is computed top-down from each
 element's actual measured height (`renderMaterialdexPanel`'s running `y`, same pattern as
-`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before placing the
-shared "Close" footer, with the blurb's own font shrinking in whole-px steps (floor `9`) if a
-long entry would otherwise overflow.
+`hubStations.ts`'s `showStatsPanel`), taking the taller of the two columns before `renderWayOut` places "Close". The blurb is
+wrapped by `aroundWayOut`, whose last lines end before the button, and its font shrinks in
+whole-px steps (floor `9`) where a long entry would otherwise pass `PANE_FLOOR`. The Moves station wraps what it
+says of a carrier the same way, in the middle of the column (`besideWayOut`'s `centred`).
 
 **Plain single-column candidate lists share one pager: `OverworldScene.renderPagedButtons<T>`.**
 Used by Anderson's second step (which move to learn from an already-chosen host) and Feynman's
@@ -4760,9 +4779,7 @@ purely for its paginated-list-plus-detail-pane shape, not for anything crystal/m
 about it. Landau's and Skłodowska-Curie's own panels use it too, with two rows each: a guardian
 with only two things to sell still reads better as a short list plus one full-width pane than as
 two half-width panes side by side, because the pane carries a full animation stage with an inline
-quasiparticle picker under it and half a panel is not wide enough for that. The escape button
-hiding inside the shorter left column is what buys the pane that height (`DETAIL_STAGE_H`
-below).
+quasiparticle picker under it and half a panel is not wide enough for that.
 `renderListColumn<T>`
 is this layout's own left-column pager: a
 single fixed sample-row-height measurement (not `renderPagedButtons`' per-item real-height
@@ -4795,17 +4812,39 @@ wearing a cloud's persistent aura in Kondo's own panel, and wearing a passive's 
 Franklin's panel and the Lab's Abilities station (Qumatex's own detail pane stays a separate
 render since it additionally masks an undiscovered entry and appends a physics blurb). Both move headers take the
 player's real Feynman `MoveLevel` (`getMoveLevel`) so a leveled move previews the same escalating
-multi-trigger cascade a real cast plays. `renderListColumnFooter` puts the panel's own escape button ("Farewell", or "Close" in the Lab)
-in the **left column beneath its rows** rather than in a full-width row under both columns --
-the left column is the shorter of the two here, so a footer inside it costs the panel no
-height, and the budget a full-width footer row would take goes to the detail pane's own art
-block and text instead. It places exactly one button; a panel needing a second escape button
-("Never mind" on Anderson's pending pick) isn't a list+detail layout at that step and uses the
-full-width two-button `renderCancelFarewellFooter` row instead. `DETAIL_STAGE_H` (`104`) and
+multi-trigger cascade a real cast plays.
+
+**The way out of a panel** is the last call of a list+detail panel, `renderWayOut(scene, container,
+columns, leftBottom, rightBottom, onClick)`, which takes where each column ends and gives back
+where the panel's content does. "Farewell" and "Close" stand in the bottom right corner, and "Step
+back" under the rows of the left column. A panel names its word once, in
+`listDetailColumns(panelLeft, wayOut)`, and passes `columns` on: `renderListColumn` keeps a row
+free for a button in the column and none for one in the corner, `renderStatusAndConfirm` lays its
+last line out in the room beside the corner (`besideWayOut()`), leaving what it drew in
+`columns.foot`, and `renderWayOut` sets that foot down to the corner where the list is the longer
+column. A pane that closes without a foot, the stations, leaves `wayOutRoom()` free over
+`PANE_FLOOR` in its own budget.
+**`columns.floor`** is what keeps the lower edge in place while one goes through the rows.
+`renderListColumn` sets it to `PANE_FLOOR` for a list of several pages. For a list on one page the
+panel calls `standStill(scene, container, columns, top, panesOf)`, which measures the words of
+every row (`nameLine`, `noteLine`) with a probe that is never drawn (`measureOnly`) and asks
+`footHeight()` for the longest status with the longest button. So what a pane says is written as small
+functions of the row (`statusOf(id)`, `labelOf(id)`), which the pane and `panesOf` both use. What stands
+in a pane beside its words goes into `more`, and `heightOf()` measures a thing that is only drawn. A row that comes out taller
+all the same moves the corner down once. `drawPane(scene, pane, draw)` is for a pane that can
+outgrow the screen with a button on two lines: `draw(less)` is called a second time with the
+pixels its picture has to give up, and the pane has to be in a container of its own. Bloch's map is
+drawn once for all rows, so that panel asks `footHeight()` before it. Anderson's pending pick is no
+list+detail layout: `renderCancelFarewellFooter` has "Never mind" in the middle and Farewell in the
+corner through `toCorner`, as `renderFarewellFooter` has, and so do Stats, Settings and Title Screen. `component-check`'s
+`__wayOutFaults` measures the corner in every panel, and its `every row` tests that the lower edge stands still, with a full save and with a young one.
+The size of the way out and of the foot it compares with are measured once for the same words, text size and
+language (`remembered`), so a panel that is drawn anew on each press measures no button again.
+
+`DETAIL_STAGE_H` (`104`) and
 `DETAIL_CRYSTAL_SIZE` (`44`) are the art-block height/crystal size the detail-pane openers
 share by default (and Qumatex's own pane); `TUNED_MOVE_STAGE_H` (`144`) is the taller stage
-Landau's and Skłodowska-Curie's tuned-move panes ask for, which their own left column has the
-height to absorb. Both are fixed regardless of the text-size setting ("art, not
+Landau's and Skłodowska-Curie's tuned-move panes ask for. Both are fixed regardless of the text-size setting ("art, not
 text").
 `renderStatusAndConfirm` is the shared tail every one of
 those panes closes with: the cost/status line plus an optional confirm button (omitted where
@@ -4814,13 +4853,13 @@ which answers a press on a dimmed button by a short swell of that line, and of t
 the line names a price, so the press is seen to be refused and the reason is where the eye goes,
 parameterized only over the wording, the dimmed-when-unavailable flag, and two per-panel spacing
 knobs (`statusCap`, Anderson's tighter `1.1`; `gapAfterStatus`, Bloch's tighter `4`) plus
-`maxBottom`, the line the button's bottom edge may not pass, which only Bloch's pane sets (the
-one pane whose height its own content sets rather than the column beside it). Its button
-is drawn at the full dialogue-button size (`13 * fontScale`, what the Farewell button beside it
-reads at) and shrunk in whole-pixel steps until its label fits on one line in the column and,
-where `maxBottom` is given, clears that line, never below `CONFIRM_FLOOR_SCALE` (`1.3`), so a
-short label reads at full size and a long one ("Learn Heavy Fermion Eruption") gives up pixels
-rather than taking a second row. The button takes no press inside the press grace (see "The press
+`maxBottom`, the line the bottom edge of a button with a row of its own may not pass, which only
+the map menu sets. Its button
+is drawn at the full dialogue-button size (`13 * fontScale`, what Farewell beside it
+reads at). Beside the corner a long label ("Learn Heavy Fermion Eruption") has two lines, and the
+button is shrunk only for a word wider than the room. In a row of its own it is shrunk in
+whole-pixel steps until its label fits on one line and, where `maxBottom` is given, clears that
+line. It is never below `CONFIRM_FLOOR_SCALE` (`1.3`). The button takes no press inside the press grace (see "The press
 grace" under "Input"), which a caller arms with `armPressGrace()` once its rebuilt panel is up. A
 caller arms it where its commit leaves another button in the same place, since the
 second press of a double click would land on that one: Franklin's four, Kondo's Learn, Feynman's
@@ -4832,7 +4871,7 @@ streak. Noether's stat points do not arm it, so they can be bought in quick succ
 Majorana's, Kondo's and Bloch's panels, and in the Lab's own Tutorial station -- follow this in
 any new list+detail panel. Each of the five guardian panels opens by building its avatar/intro/
 list rows once into the panel container, plus two sub-containers: a `chromeBlock` added *first*
-(so the divider, footer and panel background inside it render beneath everything added after)
+(so the divider, the way out and the panel background inside it render beneath everything added after)
 and a `detailBlock` for the right-hand pane; Tutorial's own `showTutorialTopics` follows the
 same `chromeBlock`/`detailBlock` split, just with a heading/hint line in place of a guardian
 avatar and intro quote. Clicking a row calls `renderListColumn`'s own `setSelectedId` (restyles the two
@@ -4893,7 +4932,10 @@ guardian panels above.
   takes the camera of a frame. `quantumSky.ts` (with
   `paintAurora`) and `hillLight.ts` paint once. `mapLook.ts` is the look of the country on the
   map (`CountryLook` in `art/qumatuomiPaint.ts`), and `titlePicture.ts` paints the sky and the lower half of the
-  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. What the CPU
+  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. It also paints what
+  stands between the words, which `redrawContent` lays out anew each time: `paintTitleLine` (the line under the name, one
+  image whose `name` is what it says) and `paintWordsShade`. `TITLE_LOOK` holds what `TitleScene` takes from the
+  picture for what it draws itself. What the CPU
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.
@@ -4971,7 +5013,8 @@ guardian panels above.
   `ultraquantum/story.ts` (`startLastFight` chooses the long or the short one). `adaptedMet` in the registry is not saved, and another
   mode or a new run removes it (`TitleScene`), so The Adapted says everything once for each run each time that the game is opened.
 - `notebook.ts` puts the pages of the edition behind those of `data/storyLog.ts`, and `numbered` there gives each chapter its number. A row can have `versions`
-  (tabs, `pageTabs.ts`) or be `empty`. `plates.ts` paints their pictures.
+  (tabs, `pageTabs.ts`) or be `empty`. The talk before the last fight is cut into chapters by `TALK_PAGES` (`story.ts`), and
+  `startLastFight` marks it told whether it plays or not. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
   open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
@@ -5118,9 +5161,9 @@ fight rather than cached, so a change applies to the very next battle),
 category: whether the contextual tips and the story screens stop play. Off suppresses the
 screen only -- each trigger still marks `tutorialTipsSeen`/`worldLoreSeen`/`storyBeatsSeen` on the
 way past, so the Tutorial and Story stations unmask on the same schedule either way and hold the skipped
-text. `storyScreensEnabled` is the one field whose default depends on the slot, which is why
+text. `storyScreensEnabled` is the one setting whose default depends on the slot, which is why
 `defaultSave(superposition)` takes the flag: on in Story Mode, off in Superposition Mode, where
-there is no road to walk), `storyLength: StoryLength` (same category's Text Length row, Brief or
+the story has been told), `storyLength: StoryLength` (same category's Text Length row, Brief or
 Detailed story screens and tip popups, read at the moment a screen opens),
 `kondoActiveMove: string | null` (which of
 `data/materials.ts`'s `KONDO_MOVE_IDS` is currently
@@ -5171,8 +5214,8 @@ earlier fields covered under Registry-then-persist above. `defaultSave(superposi
 `persistFromRegistry()` are the two places that need touching together for any future field, and
 `loadSave()`'s `{ ...defaultSave(superposition), ...saved }` spread keeps a save predating that
 field compatible for free -- it just gets the default. `defaultSave` takes the slot it is
-building for because one field's default differs between the two (`storyScreensEnabled`, see
-above); everything else it returns is slot-independent.
+building for: a save of Superposition Mode differs in `storyScreensEnabled`, in its random
+`andersonDopant` and in the finished road it begins with (see above).
 
 **Renaming or restructuring a field that holds real progress is a different case** from adding
 a new one -- the spread above can't carry an old value across to a new key on its own, and
@@ -5184,14 +5227,19 @@ entry patches a raw parsed save forward by one schema version (`MIGRATIONS[i]`: 
 only bump needed); `persistFromRegistry()` stamps that current version onto every save it
 writes. A save stamped below `SCHEMA_BASELINE`, or carrying no stamp at all, is clamped up to
 the baseline and replays every migration from there. The array holds
-four entries. The first renames
+five entries. The first renames
 three of Kondo's move ids (his three screening clouds) across `unlockedMoves`/`kondoActiveMove`/`moveLevels`, keeping the
 moves a player bought, which one they had active and the tiers they had put into them. The second
 turns the single passive per owner (`activePassiveByOwner`) into the list of the bought slots
 (`activePassivesByOwner`), with the one slot its holding implied. The third fills
 `storyBeatsSeen` with the worlds whose rival has fallen in any epoch and whose next world's lore
 is in `worldLoreSeen`, so an older save is not told every release behind it again. The fourth
-reads the mark `lastEpochCleared` as `clearedEpoch` 3. A migration is
+reads the mark `lastEpochCleared` as `clearedEpoch` 3. The fifth brings a save of Superposition Mode
+to the state of `finishedStory()`, and `loadSave()` tells it the slot by writing `superpositionMode` into the raw save first. It keeps
+the epoch of a player who has changed it (a second entry in `epochProgress`) or has stood a rival up again
+(`clearedEpoch`), the rivals standing in that cleared epoch, and the unread texts of a save with
+`storyScreensEnabled` on. It works on the original road, which waits in `ultraquantum.away` where the save has no
+`aside` (`src/ultraquantum/oneRun.ts`) and the ultraquantum one is walked. A migration is
 appended, never edited in place, once shipped -- a save could be sitting at any past version.
 This is separate from `loadSave()`'s other safety nets (dropping any field whose stored value is
 not the kind of value its default is, `ofTheSameShape`, so one damaged field costs that field and

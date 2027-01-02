@@ -1,11 +1,17 @@
 # Quasiparticles & moves
 
-Every move is named after a real quasiparticle or excitation, never a generic
-"attack type." A crystal can only ever learn moves its own physics actually
-supports. A plain band insulator has no magnetic order, so it never gets a
-magnon move. Move power climbs with how exotic the underlying physics is. An
-ordinary lattice vibration sits at the bottom, a topological or non-Abelian
-excitation at the top.
+Your moves are the attacks and the clouds that you can use in a battle. An
+attack throws a quasiparticle and deals damage, and every attack is named after
+a real quasiparticle or excitation. Phonon Beam is an attack, for example, and
+it throws a phonon. A cloud is a move that you raise around yourself, and it
+deals no damage.
+
+A crystal can only use the attacks that its own physics supports, or the physics
+of an impurity that it carries. A plain band insulator has no magnetic order, so
+it never gets a magnon attack. The power of an attack climbs with how exotic its
+physics is. An ordinary lattice vibration is at the bottom, and a topological or
+non-Abelian excitation at the top. Every crystal has a lattice that can ring, so
+the phonon is yours from the first moment.
 
 <img src="../screenshots/docs-quasiparticles-movemenu.png" width="300" alt="The in-battle move menu, paged between ordinary attacks and other move kinds">
 
@@ -33,10 +39,11 @@ excitation at the top.
 
 ## Which crystal types can host which quasiparticles
 
-This is the game's only type-interaction rule. If the defender's own type
-cannot host the attacking move's quasiparticle at all, the hit lands at
-**double damage**. That is the whole rule, with no separate strong/weak chart
-on top of it.
+Every crystal has a type, and the type decides which quasiparticles it can host.
+This is also the only rule between types in a battle. When the crystal that is
+hit cannot host the quasiparticle of the attack, the hit lands at **double
+damage**. When it can, the damage is the ordinary one. There is no other chart
+of strong and weak types.
 
 <!-- GENERATED:COMPATIBILITY_TABLE START -->
 | Crystal type | Quasiparticles it can host |
@@ -57,72 +64,69 @@ on top of it.
 | Superconductor | Electron, Higgs, Phonon |
 <!-- GENERATED:COMPATIBILITY_TABLE END -->
 
-World 1 goes easy on you while you are starting out. As long as your Energy,
-Momentum and Lifetime are all still below 5, every opponent there, the wild
-crystals and the world's rival alike, attacks only with Phonon Beam. Every
-crystal type hosts phonons, so nothing World 1 throws at you can land at double
-damage, which makes it a safe place to learn the rule before it starts cutting
-both ways. Once any one of your three stats reaches 5, World 1 fights with its
-full moveset too, and from World 2 on opponents always do.
+World 1 is gentle with you while you are new. As long as your Energy, Momentum
+and Lifetime are all below 5, every opponent there attacks only with Phonon
+Beam, the wild crystals and the rival alike. Every crystal type hosts phonons,
+so nothing in World 1 can hit you at double damage. You have time to learn the
+rule before it works against you. Once one of your three stats reaches 5, World
+1 fights with all its attacks too, and from World 2 on opponents always do.
 
 ## Watching your own moves
 
-The Lab's Moves station lists everything you can currently swing and plays it
-for you. Pick a move and its real battle effect loops on a small stage, at
-whatever level you carry it at, over a line saying which quasiparticle it
-throws and how hard it lands, and a short piece on what that quasiparticle
-actually is in physics (a couple of lines on the Brief Text Length setting, the
-full paragraph on Detailed). Kondo's screening cloud is shown the way it is
-actually used, rising on your own crystal rather than thrown at anyone.
+The Moves station of the Lab lists every move that you can use at the moment,
+and plays it for you. Pick one, and its real battle effect runs on a small
+stage, at the level that you have chosen for it. A line says which quasiparticle
+it throws and how hard it lands. Under it stands what this quasiparticle is in
+physics, in a few lines with the Brief Text Length and as a full paragraph with
+Detailed. A cloud is shown as you use it, rising around your own crystal.
 
 <img src="../screenshots/docs-quasiparticles-moves.png" width="300" alt="The Lab's Moves station, an Ultimate meteor playing on its stage beside what the move carries and what a phonon is">
 
 ## Landau's Analytic moves
 
-Landau (World 4) teaches two moves, a lance and an eruption, that are not in
-the table above, since they are quiz-gated. Using either one asks a
-physics-equation question first. Answer right and it hits for double damage,
-answer wrong and the damage is halved.
+Landau (World 4) teaches two attacks that are not in the table above, a Lance
+and an Eruption. They are called Analytic moves, and each one asks a question
+about an equation before it lands. A right answer makes it hit for double
+damage, and a wrong one halves the damage.
 
-Landau's panel also lets you tune each move to any quasiparticle that your
-*current* form can host, the choice that an ordinary move has already made for
-you. Each move's name always reads "<quasiparticle> Lance"/"<quasiparticle>
-Eruption," defaulting to Phonon Lance/Phonon Eruption until tuned, so they are
-always usable. See [Guardians](guardians.md#landaus-formulas) for how the
-tuning works.
+An ordinary attack always throws the same quasiparticle. For an Analytic move
+you choose it at Landau's panel, among the ones that your crystal can host at
+the moment. This is called tuning. The quasiparticle stands in the name, as in
+Magnon Lance. Before you tune them they are Phonon Lance and Phonon Eruption, so
+you can always use them. See [Guardians](guardians.md#landaus-formulas) for how
+the tuning works.
 
 ## Skłodowska-Curie's Ultimate moves
 
-Skłodowska-Curie (World 10) teaches two more moves outside the table above, a
-meteor and a nova. Each is far more powerful than any ordinary move (power 100,
-ten times an Analytic move's) and gated to match. Landing one takes three
-physics questions in a row, all correct, drawn from a broad pool spanning the
-whole course rather than one world's topic. Miss even one question and the move
-does no damage, and the swing is still spent.
+Skłodowska-Curie (World 10) teaches two more attacks outside the table above, a
+Meteor and a Nova. They are called Ultimate moves, and each has power 100, ten
+times the power of an Analytic move. Before one lands it asks three physics
+questions in a row, from all ten worlds and not from one. All three
+answers have to be right. Miss one, and the move does no damage, and the swing
+is spent.
 
-Like Landau's Analytic moves, each one can be tuned to any quasiparticle that
-your *current* form can host, and always reads "<quasiparticle>
-Meteor"/"<quasiparticle> Nova." Tuning is not a flat purchase here, though.
-Each quasiparticle costs 1000 qumatessence to unlock per move, the first time
-you pick it. After that, retuning back to it is free forever. See
-[Guardians](guardians.md#skłodowska-curies-experiments) for how the panel and
-its prices work.
+You tune an Ultimate move like an Analytic one, and the quasiparticle stands in
+its name, as in Phonon Nova. Here the tuning has a price. Each quasiparticle
+costs 1000 qumatessence to unlock per move, the first time that you pick it, and
+after that retuning back to it is free forever. See
+[Guardians](guardians.md#skłodowska-curies-experiments) for how the panel works.
 
 ## Kondo's clouds
 
-Kondo's five moves sit outside the roster above entirely, since they are clouds
-that you raise around yourself, not attacks. They deal no damage and never
-trigger the quasiparticle-mismatch rule, so there is no compatibility list to
-check. A cloud works from the moment you cast it and for three more rounds,
-until your last swing in the third. Three of them are screening clouds, one for
-spin, one for charge, and one for the order parameter of a broken symmetry. An
-incoming attack lands for half damage if the cloud can couple to its
-quasiparticle, and every other attack lands in full. A cloud of mobile charge
-couples to plasmons and electric dipoles too, although they carry no net charge.
-The other two screen nothing. Restoring Cloud heals you, and Anomalous
-Cloud tips your own chance rolls toward their best outcome. Only one can be
-active at a time. See [Guardians](guardians.md#kondos-clouds) for the list of
-which quasiparticles each screening cloud screens and what the other two do.
+Kondo (World 8) teaches five clouds. A cloud is a move and no attack. It deals
+no damage, so the rule of double damage has nothing to do with it, and any
+crystal can use it. A cloud works from the moment when you use it and for three
+more rounds, until your last swing in the third. Only one can be active at a
+time.
+
+Three of them are screening clouds, one for spin, one for charge, and one for
+the order parameter of a broken symmetry. An attack that comes in deals half
+damage if the cloud can couple to its quasiparticle, and full damage if it
+cannot. A cloud of mobile charge couples to plasmons and electric dipoles too,
+although they carry no net charge. The other two clouds screen nothing.
+Restoring Cloud heals you, and Anomalous Cloud pulls your own chance rolls
+toward their best outcome. See [Guardians](guardians.md#kondos-clouds) for the
+list of what each screening cloud screens and what the other two do.
 
 ## In the Ultraquantum edition
 

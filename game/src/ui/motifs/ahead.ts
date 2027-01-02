@@ -17,9 +17,17 @@ export interface Road {
   isRival?: boolean;
   // Which fight of the edition with one that is no crystal: with a mirage on the road or in the last Lab, or the last one.
   guardian?: 'road' | 'lab' | 'last';
+  world?: number;
+  // With the golem of a portal, which is another one.
+  portal?: string;
 }
+// The Quantum Adapted stands at the end of this world of the original road.
+const LAST_WORLD = 10;
 // In the morning after the ending the worlds have their own colours again, and the motifs of the normal ones.
-export const motifOn = (scene: Phaser.Scene, { light, isRival = false, guardian }: Road) => motifOf(scene, { quantum: guardian === 'last' || (!!light && light !== 'morning'), golem: isRival });
+export function motifOn(scene: Phaser.Scene, { light, isRival = false, guardian, world, portal }: Road) {
+  const quantum = guardian === 'last' || (!!light && light !== 'morning');
+  return motifOf(scene, { quantum, golem: isRival, last: guardian === 'last' || (isRival && !quantum && !portal && world === LAST_WORLD) });
+}
 
 // The name of the picture of the opponent in the panel before a fight.
 export const FOE_PICTURE = 'foe-picture';

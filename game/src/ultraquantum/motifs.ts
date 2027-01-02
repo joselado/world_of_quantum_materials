@@ -6,6 +6,7 @@ import { registerMotif } from '../ui/motifs/motif';
 import type { MotifPipeline } from '../ui/motifs/motif';
 import { cellsOf, spot, tilingOf } from '../ui/motifs/tiling';
 import type { Lattice } from '../ui/motifs/tiling';
+import { registerLastMotif } from './lastMotif';
 import { landRamp } from './look';
 import { flameOf } from './whirl';
 import { WORLD_COLOR } from './worldColor';
@@ -25,6 +26,20 @@ function sheetOf(lattice: Lattice) {
   const { a, b } = tilingOf(lattice);
   return tilingOf(lattice, CELL_PX / Math.sqrt(90 * Math.sqrt(Math.abs(a[0] * b[1] - a[1] * b[0]))));
 }
+
+const AURA = `
+// The streams of an aura around the origin (whirl.ts), three that run in while they turn: how
+// much of its colour there is, and of the white in the middle of a stream.
+vec2 aura(vec2 p, float r, float turn) {
+  // The cosine of three times the angle of the point plus more, without the angle itself.
+  vec2 w = p / max(r, 0.001);
+  float more = 3.0 * turn + 4.2 * log(r + 12.0);
+  float arm = 0.5 + 0.5 * (w.x * (4.0 * w.x * w.x - 3.0) * cos(more) - w.y * (3.0 - 4.0 * w.y * w.y) * sin(more));
+  float far = exp(-r * r / 90000.0);
+  float core = exp(-r / 34.0);
+  arm *= arm;
+  return vec2(0.88 * max(core, far * arm), 0.7 * far * (1.0 - core) * smoothstep(0.8, 1.0, arm));
+}`;
 
 // One cell of the lattice, with a margin of its own pixels around, so that it goes on without a seam where a
 // point falls back into the cell. The red of a point is how near a bond is, the green how near a site, and the
@@ -81,19 +96,7 @@ vec2 cells(vec4 sheet, vec2 p) { return vec2(dot(sheet.xy, p), dot(sheet.zw, p))
 vec3 net(vec2 f) {
   f = (fract(f) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0;
   return picture(f.x, f.y);
-}
-// The streams of an aura around the origin (whirl.ts), three that run in while they turn: how
-// much of its colour there is, and of the white in the middle of a stream.
-vec2 aura(vec2 p, float r, float turn) {
-  // The cosine of three times the angle of the point plus more, without the angle itself.
-  vec2 w = p / max(r, 0.001);
-  float more = 3.0 * turn + 4.2 * log(r + 12.0);
-  float arm = 0.5 + 0.5 * (w.x * (4.0 * w.x * w.x - 3.0) * cos(more) - w.y * (3.0 - 4.0 * w.y * w.y) * sin(more));
-  float far = exp(-r * r / 90000.0);
-  float core = exp(-r / 34.0);
-  arm *= arm;
-  return vec2(0.88 * max(core, far * arm), 0.7 * far * (1.0 - core) * smoothstep(0.8, 1.0, arm));
-}`;
+}${AURA}`;
 
 // What takes a point into the cells of a sheet that is turned by an angle and made smaller by a factor.
 function turnedNet(out: Float32Array, k: number, [xx, xy, yx, yy]: number[], angle: number, size = 1) {
@@ -229,5 +232,6 @@ vec4 look(vec2 at) {
 export function registerMotifs() {
   const sheets = { tones: sheetTones, light: flameOf, net: (lattice: Lattice) => cellsOf(sheetOf(lattice)), paint: paintCell };
   registerMotif('ultra-usual', { ...sheets, closeMs: 340, holdMs: 180, openMs: 440, look: moireLook, each: layTwo });
+  registerLastMotif({ tones: sheetTones, light: flameOf }, AURA);
   registerMotif('ultra-golem', { ...sheets, closeMs: 620, holdMs: 400, openMs: 620, look: stackLook, each: layStack });
 }

@@ -6,10 +6,9 @@ import { composed, tr } from '../i18n';
 import { OverworldScene, type GuardianPanelHost } from '../scenes/OverworldScene';
 import { showBlochHub } from '../scenes/panels/bloch';
 import { renderGuardianHeader } from '../scenes/panels/guardianHeader';
-import { LIST_DETAIL_PANEL_W, destroyPanel, listDetailColumns, renderStatusAndConfirm } from '../scenes/panels/listDetail';
-import { ON_BUTTON, MENU_BORDER, PLATE_BUTTON, STORY_LAVENDER_HEX } from '../ui/theme';
-import { fontPx } from '../ui/text';
-import { forFinger, notePx } from '../ui/touch';
+import { LIST_DETAIL_PANEL_W, destroyPanel, listDetailColumns, renderStatusAndConfirm, renderWayOut } from '../scenes/panels/listDetail';
+import { MENU_BORDER, STORY_LAVENDER_HEX } from '../ui/theme';
+import { notePx } from '../ui/touch';
 import { addPanelFrame } from '../ui/waveFrame';
 import { openLastLab } from './lab';
 import type { PageTab } from './pageTabs';
@@ -62,7 +61,8 @@ function showWayToLab(scene: GuardianPanelHost) {
   let y = renderGuardianHeader(scene, container, { y: TOP, panelWidth: LIST_DETAIL_PANEL_W, avatar: bloch.avatar, quote: composed(`"${tr(line)}"`, `"${line}"`) });
   // Everything stands in the column of the map, under the buttons, so that the travel stays
   // where it is on the pages of the roads.
-  const { leftX, leftColW, rightColCenterX: x, rightColW } = listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2);
+  const columns = listDetailColumns(CANVAS_W / 2 - LIST_DETAIL_PANEL_W / 2, 'Farewell');
+  const { rightColCenterX: x, rightColW } = columns;
   const plate = makeStoryPlate(scene, 'uq-lab');
   if (plate) {
     container.add(plate.setPosition(x - STORY_PLATE_W / 2, y + 4));
@@ -76,20 +76,12 @@ function showWayToLab(scene: GuardianPanelHost) {
   y = renderStatusAndConfirm({
     scene,
     container,
-    centerX: x,
+    columns,
     y: y + said.height + 6,
-    colW: rightColW,
     status: 'The way is free.',
     confirm: { label: 'Travel to the Ultralab', onClick: () => openLastLab(scene) },
   });
-  const farewell = forFinger(
-    scene.add
-      .text(leftX + leftColW / 2, y, 'Farewell', { fontSize: fontPx(scene, 13), color: ON_BUTTON, backgroundColor: PLATE_BUTTON, padding: { x: 10, y: 5 } })
-      .setOrigin(0.5, 1)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => scene.closeDialogue())
-  );
-  container.add(farewell);
+  y = renderWayOut(scene, container, columns, TOP, y, () => scene.closeDialogue());
   const height = y + 14 - TOP;
   container.addAt(addPanelFrame(scene, CANVAS_W / 2, TOP + height / 2, LIST_DETAIL_PANEL_W, height, MENU_BORDER), 0);
 }

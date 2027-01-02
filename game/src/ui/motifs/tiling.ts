@@ -1,3 +1,5 @@
+import type { Steps } from '../../art/steps';
+
 // Plane lattices as geometry: the cell that repeats, the tiles between the bonds, and the sites. Lengths are in
 // units of the first side of the cell, and y goes down.
 
@@ -177,6 +179,62 @@ export function tilingOf(lattice: Lattice, size = 1): Tiling {
       out.site = Math.sqrt(least);
     },
   };
+}
+// All sites and bonds around the origin as far as a point is `inside`, each once, out of the cells that begin `near` there: the two coordinates and the kind of every site, and
+// the two sites that every bond joins.
+export interface Graph {
+  sites: { x: number; y: number; kind: number }[];
+  bonds: [number, number][];
+}
+export function* graphOf(lattice: Lattice, size: number, inside: (x: number, y: number) => boolean, near: (x: number, y: number) => boolean): Steps<Graph> {
+  const net = netOf(lattice);
+  const k = net.unit * size;
+  const sites: Graph['sites'] = [];
+  const bonds: Graph['bonds'] = [];
+  const known = new Map<number, number>();
+  const nameOf = (x: number, y: number) => (Math.round(x) + 4096) * 8192 + Math.round(y) + 4096;
+  const cells: Corner[] = [];
+  for (let i = -24; i <= 24; i++) {
+    for (let j = -24; j <= 24; j++) {
+      const [x, y] = [k * (i * net.a[0] + j * net.b[0]), k * (i * net.a[1] + j * net.b[1])];
+      if (near(x, y)) cells.push([x, y]);
+    }
+  }
+  for (const [cx, cy] of cells)
+    for (const { at, kind } of net.sites) {
+      const [x, y] = [cx + k * at[0], cy + k * at[1]];
+      if (inside(x, y)) known.set(nameOf(x, y), sites.push({ x, y, kind }) - 1);
+    }
+  yield;
+  // Two corners that round to the neighbouring pixel are the same site.
+  const siteAt = (x: number, y: number) => {
+    for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) {
+      const found = known.get(nameOf(x + dx, y + dy));
+      if (found !== undefined) return found;
+    }
+    return -1;
+  };
+  const joined = new Set<number>();
+  const join = (p: number, q: number) => {
+    const name = Math.min(p, q) * 65536 + Math.max(p, q);
+    if (p < 0 || q < 0 || joined.has(name)) return;
+    joined.add(name);
+    bonds.push([p, q]);
+  };
+  for (const [i, [cx, cy]] of cells.entries()) {
+    if (i % 40 === 39) yield;
+    for (const { corners } of net.tiles)
+      corners.forEach(([x, y], i) => {
+        const [u, v] = corners[(i + 1) % corners.length];
+        const [p, q] = [siteAt(cx + k * x, cy + k * y), siteAt(cx + k * u, cy + k * v)];
+        // A side with a site on its middle is two bonds.
+        const half = siteAt(cx + (k * (x + u)) / 2, cy + (k * (y + v)) / 2);
+        if (half < 0) return join(p, q);
+        join(p, half);
+        join(half, q);
+      });
+  }
+  return { sites, bonds };
 }
 // The four numbers that take a point to its place in the cells, as `u = x n[0] + y n[1]` and `v = x n[2] + y n[3]`.
 export function cellsOf({ a, b }: Tiling): [number, number, number, number] {

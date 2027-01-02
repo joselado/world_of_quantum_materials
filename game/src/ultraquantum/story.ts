@@ -40,15 +40,15 @@ export const GIFT: Chapter = {
 // When the last golem of the first and of the second quantum epoch has fallen.
 export const EPOCH_END: Record<1 | 2, Chapter> = {
   1: { id: 'end1', plate: 'uq-end1', title: 'The first time through', paragraphs: ['The pass is open, and for a moment the state does not end. Nine golems let you through, and each of them seemed to know your step. You still feel the fields, the palms and the ice, all in step with you. You thought that the power was yours. It was theirs. Each world lent you a little light, and not one of them is darker for it. How can something be given away and still be whole? Far away a voice answers. "Walk it again. Yes, the glacier too. This time, listen to all of them together."'] },
-  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the fields, to the floes that knock together, to the long swells, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cold and quiet room, and you almost remember the door. The voice was in the song all the time, since your first step in the fields. "Once more," it says, and it is very near now. "Then I will open."'] },
+  2: { id: 'end2', plate: 'uq-end2', title: 'One song', paragraphs: ['You did as the voice said. You listened to the wind in the fields, to the floes that knock together, to the long swells, and somewhere on the way they became one song. Even the golems hummed it, each in its own material. You know this song. You heard it before you had a name, in a cool and quiet room, and you almost remember the door. The voice was in the song all the time, since your first step in the fields. "Once more," it says, and it is very near now. "Then I will open."'] },
 };
 
 // Behind the last pass.
 export const LAST_LAB: Chapter = {
   id: 'lab',
   plate: 'uq-lab',
-  title: 'The Lab behind the last pass',
-  paragraphs: ['Behind the last pass stands a house of glass and light, open like a fan. You have never seen it from outside, but you know the hum. It is the Lab, a small room this morning. Eleven corridors run side by side from one hall, and a line of frost leads to a ring as high as the roof, where all ten worlds are wound into one braid. "We are only how they are remembered," says somebody. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
+  title: 'The house behind the last pass',
+  paragraphs: ['Behind the last pass stands a house of glass and light, open like a fan. You have never seen it, but you know the hum. It is the hum of your small room, and here it fills a whole house. Eleven corridors run side by side from one hall, and a line of frost leads to a ring as high as the roof, where all ten worlds are wound into one braid. "We are only how they are remembered," says somebody. "There was a first night, and each of us keeps a piece of it. You will have to win it."'],
 };
 
 // What a guardian of the last Lab tells when it falls, by world.
@@ -79,7 +79,8 @@ export const LAST_MEETING: Meeting = {
   lines: [
     { says: 'So this is how your steps sound from near.', reply: 'I know your voice.' },
     { says: 'I called you from the dark, and you walked the whole road again. I never told you how glad I was.', reply: 'Who were the ten on my road?' },
-    { says: 'They were my gift, the ones who stood around me on the first night, as I remember them.', reply: 'Why did you not look at me?' },
+    { says: 'They were my gift, the ones who stood around me on the first night, as I remember them.', reply: 'And the Lab?' },
+    { says: 'A cool and quiet room, on my first night. I kept only a faint memory of it, and you carried it with you. You were never far from home. You were always at home.', reply: 'Why did you not look at me?' },
     { says: 'A state like mine ends when it is read too soon. So I kept my eyes closed, and I listened.', reply: 'And now?' },
     { says: 'Now I open them. This is the hardest thing that either of us has tried. I hope it takes us a long time.', reply: 'Begin' },
   ],
@@ -88,6 +89,14 @@ export const LAST_AGAIN: Meeting = {
   lines: [{ says: 'You came back. I have thought about you ever since. Once more, and we will understand.', reply: 'Begin' }],
 };
 export const MEETING_TOLD = 'meeting';
+// The same talk in the notebook, on pages as long as the others. A page ends where she has
+// answered, after that many of her lines, and the last reply is left out, since it only
+// begins the fight. `label` is its name in the narrow list.
+export const TALK_PAGES = [
+  { title: 'The Voice from Near', label: 'The Voice', to: 2 },
+  { title: 'The Ten and the Lab', label: 'The Lab', to: 4 },
+  { title: 'With Eyes Closed', label: 'Closed Eyes', to: 6 },
+];
 export const SECOND_STAGE: Chapter = {
   id: 'stage2',
   plate: 'uq-stage2',

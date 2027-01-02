@@ -1,13 +1,14 @@
 # Crystals
 
-Every wild encounter is named after a real compound (or, for World 10's
-heterostructures, a credibly engineered one) rather than a generic monster. A
-crystal's type fixes its look and which quasiparticles it can host (see
-[Quasiparticles & moves](quasiparticles.md)). Each world draws from its own
-course topic, though a few compounds show up in more than one world when the
-same real material is relevant to both. World 9 is the exception. Alongside its
-own defect compounds listed below, every non-hybrid crystal from Worlds 1-8
-turns up there too, so any type can appear.
+The wild crystals live on the road of every world, and each one is a real
+compound with a name of its own. In World 10 they are heterostructures, and
+there some are not made yet but can credibly be engineered. The type of a
+crystal decides its look and which quasiparticles it can host (see
+[Quasiparticles & moves](quasiparticles.md)). Each world has the crystals of its
+own topic, and a few compounds live in more than one world, when the same
+material matters to both. World 9 is the exception. Beside its own defect
+compounds listed below, every crystal from Worlds 1 to 8 turns up there too, so
+any type can appear.
 
 <img src="../screenshots/docs-crystals-encounter.png" width="300" alt="A wild Yttrium Iron Garnet asks a physics question mid-encounter">
 
@@ -146,38 +147,44 @@ turns up there too, so any type can appear.
 
 ## World rivals
 
-Each world's rival is the one encounter that actually gates progress. Beat it,
-and the way to the next world opens.
+The rival of each world is the one that decides whether you go on. Beat it, and
+the way to the next world opens. You can pass a wild crystal without a fight,
+and a rival you cannot.
 
-World 9 and World 10's rivals are both missing from the table below, because neither
-has a fixed type. Every other rival is named for a real compound's
+The rivals of World 9 and World 10 are missing from the table of rivals, because
+neither has a fixed type. Every other rival is named for a real compound in
 *polycrystalline* form, a solid made of many crystal grains. The golem is built
-from those grains, each one a crystal of that compound, and a dark aura holds
-them together.
+from these grains, each one a crystal of that compound, and a dark aura holds
+them together. They have held out for a very long time, so listen to them before
+you fight.
 
-World 9's rival is a golem like the others, but the Defective Volcano is patched
-together from every world before them, so which compound it is, and with it its
-type, is rolled at random every time you reach World 9, and stays fixed only
-for that visit. It fights with that compound's own signature quasiparticle,
-decohered like that of the golems from World 3 on, plus Phonon Beam. Check the rival's name on the
-goal tile before you commit to a form.
+World 9's rival is a golem like the others, but its compound is another one each
+time. The Defective Volcano is patched together from every world before it, and
+so the compound, and with it the type, is drawn at random every time that you
+reach World 9. It stays fixed for that visit. The golem throws Phonon Beam and
+the attack that its compound is known for, in the decohered form that the golems
+from World 3 on have. It has the same quasiparticle and the same power as the
+usual one. Its name stands at the pass, so read it before you decide which
+crystal to be.
 
 <!-- SPOILER START -->
-World 10's rival, The Adapted, is "a model of you". It starts the fight
-mirroring whichever type you are currently wearing, then reshapes itself every
-time you land a hit, always taking on the type and look of a real compound that
-hosts whatever quasiparticle you just attacked with, so repeating the
-same attack loses its edge, while varying your moves keeps it guessing. The
-battle log names the compound it has just become, but The Adapted keeps its own
-name through every form. Bring its bar to zero and the fight goes on. It comes
-apart into The Model of You, a network in the shape of your own crystal that
-wears your type for good and throws only the ordinary moves you have learned (none
-of your levels, passives, clouds or doping), on a bar the size of your own.
+World 10's rival, The Adapted, is "a model of you", and you meet it in three
+forms. The first one starts with the type of the crystal that you are at the
+moment. Every time you land a hit it reshapes itself into a real compound that
+can host the quasiparticle you have just thrown. So the same attack loses its
+edge when you repeat it, and a change of attacks keeps it guessing. The battle
+log names the compound that it has become, but The Adapted keeps its own name.
+
+Bring its bar to zero, and the battle goes on. It comes apart into The Model of
+You, a network in the shape of your own crystal. This one wears your type for
+good and throws only the ordinary attacks that you have learned, with none of
+your levels, passives, clouds or impurities. Its bar is as large as your own.
+
 When that falls comes The Quantum Adapted, a lit smoke that answers as a
-different real compound every round, named in the log before you pick, and
-throws whichever ordinary move your own crystal cannot host. Your HP refills
-between the three, and losing at any of them starts the next attempt from the
-first.
+different real compound every round. The log names it before you choose, and it
+throws an ordinary attack whose quasiparticle your own crystal cannot host. Your
+HP is filled again between the three. If you lose at any of them, the next try
+starts from the first.
 <!-- SPOILER END -->
 
 <!-- GENERATED:RIVALS_TABLE START -->
@@ -200,6 +207,6 @@ ultraquantum state, and the golems of the passes are the same too.
 See [The Ultraquantum edition](ultraquantum.md) for how they fight and what they
 leave behind.
 
-See [Hybrids](hybrids.md) for the fused materials that sit alongside these,
-and [Guardians](guardians.md) for how Dresselhaus, Majorana, and Anderson
-each let you borrow another crystal's physics.
+See [Hybrids](hybrids.md) for the crystals that are fused from two others, and
+[Guardians](guardians.md) for how Dresselhaus, Majorana and Anderson let you use
+the physics of another crystal.

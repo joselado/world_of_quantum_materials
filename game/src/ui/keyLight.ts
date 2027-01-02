@@ -43,6 +43,7 @@ const ASIDE = 'keyLightAside';
 const OWN_KEYS = 'keyLightOwnKeys';
 const GIVES_NOTHING = 'keyLightGivesNothing';
 const PASSED_BY = 'keyLightPassedBy';
+const TURNS_TEXT = 'keyLightTurnsText';
 
 // Marks a panel that draws itself anew when something in it is pressed, as the lists of the
 // guardians do. The light then goes over to the new one.
@@ -52,6 +53,9 @@ export const keepsKeyLight = (panel: Phaser.GameObjects.Container) => panel.setD
 export const besideTheRows = <T extends Phaser.GameObjects.GameObject>(plate: T): T => plate.setData(ASIDE, true) as T;
 // Marks a plate that the light passes by, since a press on it never does anything.
 export const passedByKeys = (plate: Phaser.GameObjects.GameObject) => plate.setData(PASSED_BY, true);
+// Marks the arrows under a text that goes on over further pages. Where the last page dims the
+// one that was pressed, the light goes over to the other one, and never to an arrow of the list.
+export const turnsText = (plate: Phaser.GameObjects.GameObject) => plate.setData(TURNS_TEXT, true);
 // Marks a panel with keys of its own.
 export const hasOwnKeys = (panel: Phaser.GameObjects.Container) => panel.setData(OWN_KEYS, true);
 // `nothing` says whether a press on the plate would give nothing at the moment.
@@ -149,6 +153,7 @@ export class KeyLight {
   private comesBack = false;
   private label = '';
   private aside = false;
+  private turns = false;
   private at?: Box;
   private row?: { name: string; index: number };
   private ring?: PanelFrame;
@@ -215,6 +220,7 @@ export class KeyLight {
     this.comesBack = !!panel?.getData(SAME_PANEL);
     this.label = labelOf(target);
     this.aside = !!target.getData(ASIDE);
+    this.turns = !!target.getData(TURNS_TEXT);
     if (!panel) {
       const name = this.options.rowOf?.(target);
       if (name !== undefined) this.row = { name, index: this.options.menu!()!.indexOf(target) };
@@ -256,6 +262,8 @@ export class KeyLight {
   // was just bought, else what stands nearest.
   private again(targets: Target[], at: Box): Target | undefined {
     const near = (some: Target[]) => some.map((t) => ({ t, b: boxOf(t) })).sort((a, b) => Math.hypot(a.b.x - at.x, a.b.y - at.y) - Math.hypot(b.b.x - at.x, b.b.y - at.y))[0]?.t;
+    const turn = this.turns ? near(targets.filter((t) => t.getData(TURNS_TEXT))) : undefined;
+    if (turn) return turn;
     const beside = this.aside ? near(targets.filter((t) => t.getData(ASIDE))) : undefined;
     return near(targets.filter((t) => labelOf(t) === this.label)) ?? beside ?? near(targets.filter((t) => isChosen(t) && !t.getData(ASIDE))) ?? near(targets);
   }

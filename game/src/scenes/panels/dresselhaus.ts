@@ -19,7 +19,10 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  DETAIL_STAGE_H,
+  nameLine,
+  standStill,
   renderDetailCrystalHeader,
   renderStatusAndConfirm,
 } from './listDetail';
@@ -104,7 +107,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     : [PLAYER_MATERIAL, ...scene.getDefeatedMaterials().filter((m) => !isHybridMaterial(m.name))];
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   // Opens on the first form the player is not wearing, so on something to
@@ -118,6 +121,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items: candidates,
     idFor: (c) => c.name,
     labelFor: (c) => c.name,
@@ -137,6 +141,27 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
   });
   scene.dresselhausPage = listResult.page;
 
+  const unlockedCrystals = (scene.game.registry.get('dresselhausUnlockedCrystals') as string[]) ?? [];
+  const isOwned = (name: string) => superposition || name === PLAYER_MATERIAL.name || unlockedCrystals.includes(name);
+  const statusOf = (name: string) =>
+    name === scene.playerMaterial.name
+      ? candidates.length > 1
+        ? 'This is you now.'
+        : 'This is you now. Crystals that you defeat join this list.'
+      : name === PLAYER_MATERIAL.name
+      ? 'Your first crystal, always free to become.'
+      : isOwned(name)
+      ? 'Already unlocked, free to become.'
+      : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST });
+  const become = (name: string) => say('Become {name}', { name });
+  standStill(
+    scene,
+    container,
+    columns,
+    columnsTop + DETAIL_STAGE_H,
+    () => candidates.map((c) => ({ lines: [nameLine(scene, c.name)], status: statusOf(c.name), label: c.name === scene.playerMaterial.name ? undefined : become(c.name) }))
+  );
+
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
@@ -150,9 +175,7 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
     if (previewMaterial) {
       rightY = renderDetailCrystalHeader(scene, detailBlock, previewMaterial, columns.rightColCenterX, rightY, columns.rightColW);
 
-      const unlockedCrystals = (scene.game.registry.get('dresselhausUnlockedCrystals') as string[]) ?? [];
-      const isStartingForm = previewMaterial.name === PLAYER_MATERIAL.name;
-      const isUnlocked = superposition || isStartingForm || unlockedCrystals.includes(previewMaterial.name);
+      const isUnlocked = isOwned(previewMaterial.name);
       const isCurrent = scene.playerMaterial.name === previewMaterial.name;
       const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
       const affordable = isUnlocked || tokens >= DRESSELHAUS_TRANSMUTE_COST;
@@ -160,30 +183,20 @@ export function showDresselhausPanel(scene: GuardianPanelHost) {
       rightY = renderStatusAndConfirm({
         scene,
         container: detailBlock,
-        centerX: columns.rightColCenterX,
+        columns,
         y: rightY,
-        colW: columns.rightColW,
-        status: isCurrent
-          ? candidates.length > 1
-            ? 'This is your current form.'
-            : 'Your current form. Materials you defeat join this list.'
-          : isStartingForm
-          ? 'Your starting form, always free to become.'
-          : isUnlocked
-          ? 'Already unlocked, free to become.'
-          : say('Costs {cost} qumatessence to unlock (one-time, free after).', { cost: DRESSELHAUS_TRANSMUTE_COST }),
+        status: statusOf(previewMaterial.name),
         confirm: isCurrent
           ? undefined
           : {
-              label: say('Become {name}', { name: previewMaterial.name }),
+              label: become(previewMaterial.name),
               onClick: () => transmuteInto(scene, previewMaterial.name, isUnlocked, unlockedCrystals),
               dimmed: !affordable,
             },
       });
     }
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     finishPanel(columnsBottom + 14, chromeBlock);
   };

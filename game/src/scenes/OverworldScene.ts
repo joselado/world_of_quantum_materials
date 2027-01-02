@@ -148,7 +148,7 @@ import { showAndersonPanel } from './panels/anderson';
 import { showFranklinPanel } from './panels/franklin';
 import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
-import { PAGE_OF_SELECTED } from './panels/listDetail';
+import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { stillness } from '../ui/motion';
 import { FOE_PICTURE, paintMotifAhead, pictureIn } from '../ui/motifs/ahead';
@@ -1116,7 +1116,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       labelColor: '#8fe8ff',
       strokeColor: 0x4adde0,
       quote: 'Every quantum material is a superposition of the worlds it has touched.',
-      blurb: "Teleports you between worlds you've visited.",
+      blurb: 'Takes you to any world that you have visited.',
       avatar: makeBlochAvatar,
       tile: 'middle',
       open: (s) => showBlochHub(s),
@@ -1141,7 +1141,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0x6a7fff,
       quote:
         'Switch on a field across the plane and every electron orbit closes. The smooth band breaks into flat levels, one fixed quantum of energy apart, with nothing in between. Learn a move from me and every strike will ask you that physics before it lands.',
-      blurb: 'Teaches two quiz-gated Analytic moves.',
+      blurb: 'Teaches two Analytic moves, attacks that ask a question.',
       avatar: makeLandauAvatar,
       tile: 'middle',
       open: (s) => showLandauPanel(s),
@@ -1215,7 +1215,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       strokeColor: 0xc9d84a,
       quote:
         'I lead this circle of guardians, and here is our last lesson. Answer three questions in a row on everything you have learned, and your crystal will strike with a force none of the others can match.',
-      blurb: 'Teaches two quiz-gated Ultimate moves.',
+      blurb: 'Teaches two Ultimate moves, attacks that ask three questions.',
       avatar: makeSklodowskaCurieAvatar,
       tile: 'middle',
       open: (s) => showSklodowskaCuriePanel(s),
@@ -3006,7 +3006,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.isRivalDefeated()) return;
     const boss = this.getWorldRival();
     if (!boss) return;
-    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light });
+    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light, world: this.world });
     const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
     this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, { learned, light: this.golemLight(boss), ms: BOSS_AHEAD_MS }) };
     this.bringBoss();
@@ -3562,7 +3562,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // Works the arena out while a panel that may end in a fight is read.
   private readyFight(isRival = false) {
-    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light });
+    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light, world: this.world });
   }
 
   // The row the walk through this world begins on.
@@ -4450,25 +4450,23 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // A guardian panel only ever needs a way to close. Leaving a world is a
   // thing the player walks to and presses at (confirmGate), never a button
   // inside a shop, so no guardian's panel carries one.
-  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number): number {
-    const btn = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, 'Farewell', () => this.closeDialogue(), 260);
+  renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number, panelWidth?: number): number {
+    const btn = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => this.closeDialogue()), panelWidth);
     return footerY + btn.height;
   }
 
   // Two-button variant for a guardian panel with a pending two-step pick
   // (Majorana's first-crystal choice, Anderson's dope-in choice) --
-  // `cancelLabel`'s handler backs out of just the pending pick, Farewell
-  // backs out of the whole panel, side by side in one row rather than
-  // stacking two
-  // separate footer rows.
+  // `cancelLabel`'s handler backs out of just the pending pick, in the middle
+  // of the panel, and Farewell backs out of the whole panel, in its corner.
   renderCancelFarewellFooter(
     container: Phaser.GameObjects.Container,
     footerY: number,
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }));
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -4770,8 +4768,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     container.add(note);
     y += note.height + 16;
 
-    y = this.renderFarewellFooter(container, y);
-    y += 12;
+    y = this.renderFarewellFooter(container, y, panelWidth);
+    y += 14;
 
     const panelHeight = y - top;
     const panel = addPanelFrame(this, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);
@@ -4835,7 +4833,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.reachedGoal || y > this.goalTile.y + 1) return;
     this.reachedGoal = true;
     this.saveMapState();
-    this.showTutorialTip('goal');
+    // It is about the golem in the pass, so it waits for a world where one stands.
+    if (!this.isRivalDefeated()) this.showTutorialTip('goal');
   }
 
   // The far-edge line belongs to the far edge. It is a caption on a place, so

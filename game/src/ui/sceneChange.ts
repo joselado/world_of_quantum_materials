@@ -5,16 +5,18 @@ import { dropOldPictures } from '../art/keptPictures';
 import { fightOf, motifOn } from './motifs/ahead';
 import { stillness } from './motion';
 import type { Seen } from './motifs/ahead';
-import { closeMotif, openMotif } from './motifs/motif';
+import { closeMotif, openMotif, staysCalm } from './motifs/motif';
 import './motifs/normal';
 import './motifs/golems';
+import './motifs/last';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
 // done. A walk through a door is a short fade to the dark of the
 // night sky. A battle breaks in with a motif (ui/motifs/), a lattice that closes over what is on the
 // screen and opens over the fight. Where the graphics card draws nothing, and for the way out of a show, it is a front of
-// rhombic facets, sweeping across from the lower left. Where little motion is asked for, every change is the fade.
+// rhombic facets, sweeping across from the lower left. Where little motion is asked for, every change is the fade, and
+// the motif of a last fight is a still picture that fades in and out.
 //
 // Only a change asked for through `changeScene` leaves a cover to lift, so a
 // scene started any other way (a check script's jump, the first Title) is
@@ -59,7 +61,6 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
   if (leaving.has(scene)) return;
   leaving.add(scene);
   if (cover !== 'fade') playEncounterSfx();
-  if (stillness()) cover = 'fade';
   scene.input.enabled = false;
   if (scene.input.keyboard) {
     scene.input.keyboard.resetKeys();
@@ -72,7 +73,9 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     if (scene.input.keyboard) scene.input.keyboard.enabled = true;
   });
   const battle = data as Parameters<typeof fightOf>[1];
-  const motif = key === 'Battle' && cover === 'facets' ? motifOn(scene, battle) : null;
+  const asked = key === 'Battle' && cover === 'facets' ? motifOn(scene, battle) : null;
+  const motif = asked && (!stillness() || staysCalm(asked)) ? asked : null;
+  if (stillness()) cover = 'fade';
   const fight = motif ? fightOf(scene, battle, left) : null;
   const start = () => {
     scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (motif ? openMotif(next, motif, COVER_DEPTH, fight!) : play(next, cover, LIFT_MS[cover], 1, 0)));

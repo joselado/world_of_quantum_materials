@@ -80,6 +80,9 @@ these catch most of it:
 - **Renamed worlds, guardians, stats, moves.** Grep the old name across
   `README.md` and `docs/`. Expect legitimate survivors: a physicist's name in a
   quiz question is course content, not a stale reference to a guardian.
+- **The voice.** The reader is a quantum material and never a player or a
+  human, and nobody says who is speaking. The rules stay as clear as before
+  (`dev_notes/WORLDS.md`, "Who speaks, and to whom").
 - **Counts.** "six stations", "three rows", "ten worlds" — any number in prose
   is a hostage. Prefer rewording to count-free phrasing over updating the
   number.
