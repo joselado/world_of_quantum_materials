@@ -3926,7 +3926,8 @@ pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens
 kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
 their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
 `spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
-decide visibility from projected depth on the next frame. `surveyRespawnGround` walks the grid once per
+decide visibility from projected depth on the next frame, and to make the label (`makeLabel`) on the first
+frame it is near enough to be read, since most sprites of a world are never read in one visit. `surveyRespawnGround` walks the grid once per
 refill and shuffles the open tiles, and what a tile has to satisfy is asked by the placer, of the few it
 looks at before one fits, since the largest map has thousands of them.
 

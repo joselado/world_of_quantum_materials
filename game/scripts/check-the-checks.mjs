@@ -30,6 +30,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'every name of a world is made as it opens',
+    because: /tiles away is made, and nobody can read it there/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'if (p.scale > LABEL_FROM_SCALE) c.label ??= c.makeLabel?.();',
+    put: 'c.label ??= c.makeLabel?.();',
+    seenBy: '^screen: names in a world',
+  },
+  {
     name: 'a world with a shore builds its land again at each return',
     because: /world 1: its land is built again/,
     file: 'src/world/shore.ts',

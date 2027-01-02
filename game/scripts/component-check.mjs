@@ -3883,8 +3883,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const held = s.qumatessence;
         s.tokenTiles[y][x] = 5;
         s.addTokenSprite(x, y, 5);
-        const { label } = s.tokenSprites[s.tokenSprites.length - 1];
-        const said = label.text;
+        const said = s.tokenSprites[s.tokenSprites.length - 1].makeLabel().text;
         s.maybeCollectToken(x, y);
         if (s.qumatessence - held !== 5 * times || said !== `+${5 * times}`) off.push(`${what}: ${said}, ${s.qumatessence - held} for ${5 * times}`);
       };
@@ -6729,6 +6728,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
           sprite.y = s.camPos.y - away;
           s.updateWorldSprites([sprite]);
           const { label } = sprite;
+          if (!label) {
+            if (shown) problems.push(`text ${size}: a name ${away} tiles away is never made`);
+            sprite.container.destroy();
+            continue;
+          }
+          if (!shown) problems.push(`text ${size}: a name ${away} tiles away is made, and nobody can read it there`);
           const drawn = parseFloat(label.style.fontSize) * label.scaleX;
           const seen = label.visible && label.alpha > 0.5;
           if (seen !== shown) problems.push(`text ${size}: a name ${away} tiles away is ${seen ? 'shown' : 'not shown'}`);
@@ -12833,7 +12838,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const [one] = sprites.splice(Math.floor(Math.random() * sprites.length), 1);
           tiles[one.y][one.x] = tiles === s.encounterTiles ? null : 0;
           one.container.destroy();
-          one.label.destroy();
+          one.label?.destroy();
         };
         let measured = 0;
         const width = s.walkableRunWidth;
