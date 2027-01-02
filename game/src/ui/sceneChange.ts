@@ -5,7 +5,7 @@ import { dropOldPictures } from '../art/keptPictures';
 import { fightOf, motifOn } from './motifs/ahead';
 import { stillness } from './motion';
 import type { Seen } from './motifs/ahead';
-import { closeMotif, openMotif, staysCalm } from './motifs/motif';
+import { canShow, closeMotif, openMotif, staysCalm } from './motifs/motif';
 import './motifs/normal';
 import './motifs/golems';
 import './motifs/last';
@@ -74,7 +74,7 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
   });
   const battle = data as Parameters<typeof fightOf>[1];
   const asked = key === 'Battle' && cover === 'facets' ? motifOn(scene, battle) : null;
-  const motif = asked && (!stillness() || staysCalm(asked)) ? asked : null;
+  const motif = asked && (!stillness() || staysCalm(asked)) && canShow(scene, asked) ? asked : null;
   if (stillness()) cover = 'fade';
   const fight = motif ? fightOf(scene, battle, left) : null;
   const start = () => {

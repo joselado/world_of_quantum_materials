@@ -79,8 +79,11 @@ export function motifOf({ game }: Phaser.Scene, { quantum, golem, last }: MotifK
   return game.renderer.type === Phaser.WEBGL && motifs.has(name) ? name : null;
 }
 const keyOf = (name: string) => `motif-${name}`;
-// What the picture of a motif was last painted for.
-const paintedFor = new Map<string, Lattice>();
+const pictureOf = (name: string, lattice: Lattice) => `${keyOf(name)}-${lattice}`;
+// The pictures for the next fight that are there, and the one of each motif that is being painted. The panel paints it a little
+// in every frame, and a press before it is ready goes on with the same work, so that none is painted twice.
+const painted = new Set<string>();
+const painting = new Map<string, { lattice: Lattice; work: Steps<HTMLCanvasElement> }>();
 
 // The lattice of the next motif is drawn when one opens, so that its picture can be painted before the fight.
 // None comes twice in a row. The draw has a source of its own, since each number taken from Math.random shifts
@@ -208,26 +211,41 @@ const WHOLE = new Float32Array([0, 0, 0, CANVAS_H, CANVAS_W, CANVAS_H]);
 const WHOLE_TOO = new Float32Array([0, 0, CANVAS_W, CANVAS_H, CANVAS_W, 0]);
 const byte = (v: number) => Math.max(0, Math.min(255, (255 * v) | 0));
 const partsOf = (color: number) => [((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255];
-function pipelineOf({ game }: Phaser.Scene, name: string): MotifPipeline {
+// The program of a motif. Null while the card has lost what the game gave it, since none can be made then.
+function pipelineOf({ game }: Phaser.Scene, name: string): MotifPipeline | null {
   const { pipelines } = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
   const key = keyOf(name);
-  if (!pipelines.has(key)) pipelines.add(key, new MotifPipeline({ game, vertShader: VERTEX, fragShader: fragmentOf(motifs.get(name)!.look) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  if (!pipelines.has(key)) {
+    try {
+      pipelines.add(key, new MotifPipeline({ game, vertShader: VERTEX, fragShader: fragmentOf(motifs.get(name)!.look) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+    } catch {
+      // Phaser keeps one that failed.
+      pipelines.remove(key);
+      return null;
+    }
+  }
   return pipelines.get(key) as MotifPipeline;
 }
+export const canShow = (scene: Phaser.Scene, name: string) => !!pipelineOf(scene, name);
 
 // Paints the picture for the next lattice and makes the program, a little in each step.
 export function* motifSteps(scene: Phaser.Scene, name: string | null): Steps<void> {
   if (!name) return;
-  const key = keyOf(name);
   pipelineOf(scene, name);
   yield;
-  if (paintedFor.get(name) === coming && scene.textures.exists(key)) return;
-  const lattice = coming;
-  const canvas = yield* motifs.get(name)!.paint(lattice);
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  addCanvasTexture(scene.textures, key, canvas);
-  paintedFor.set(name, lattice);
-  yield;
+  while (!scene.textures.exists(pictureOf(name, coming))) {
+    const lattice = coming;
+    let picture = painting.get(name);
+    if (picture?.lattice !== lattice) painting.set(name, (picture = { lattice, work: motifs.get(name)!.paint(lattice) }));
+    const step = picture.work.next();
+    if (step.done) {
+      painting.delete(name);
+      const key = pictureOf(name, lattice);
+      addCanvasTexture(scene.textures, key, step.value);
+      painted.add(key);
+    }
+    yield;
+  }
 }
 
 // How long a long motif stays where little motion is asked for.
@@ -238,7 +256,7 @@ const LONGEST_MS = 50;
 
 function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, fight: Fight) {
   allOf(motifSteps(scene, name));
-  const pipeline = pipelineOf(scene, name);
+  const pipeline = pipelineOf(scene, name)!;
   const { plates, net, more, each, tones, light = (color: number) => color } = motifs.get(name)!;
   const [a, b, lit] = tones(fight.world).map(partsOf);
   pipeline.colors = { uA: a, uB: b, uLight: lit, uOwn: partsOf(light(fight.own)), uFoe: partsOf(light(fight.color)), ...more?.(coming) };
@@ -251,7 +269,7 @@ function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, f
   const layPieces = plates?.(coming, opens ? fight.foeTo : fight.foeFrom);
   pipeline.plates = layPieces && (() => layPieces(pipeline));
   if (net) pipeline.net = net(coming);
-  const quad = scene.add.image(0, 0, keyOf(name)).setOrigin(0).setScrollFactor(0).setDepth(depth).setPipeline(pipeline);
+  const quad = scene.add.image(0, 0, pictureOf(name, coming)).setOrigin(0).setScrollFactor(0).setDepth(depth).setPipeline(pipeline);
   return { pipeline, quad };
 }
 
@@ -292,6 +310,12 @@ function listenForPress() {
 
 export function openMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight) {
   const { pipeline, quad } = lay(scene, name, true, depth, fight);
+  // The next one has another lattice, so the pictures of this one go, and the one that is shown goes with its quad.
+  const { textures } = scene;
+  const shown = pictureOf(name, coming);
+  painted.forEach((key) => key !== shown && textures.remove(key));
+  painted.clear();
+  painting.clear();
   coming = drawnAfter(coming);
   const { openMs, waits = false, holdMs: whole = 0 } = motifs.get(name)!;
   const holdMs = pipeline.calm ? Math.min(CALM_MS, whole) : whole;
@@ -327,6 +351,7 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
     if (waits) deafen();
     if (waiting) stand(false);
     if (holdMs) listen(true);
+    textures.remove(shown);
   });
 }
 

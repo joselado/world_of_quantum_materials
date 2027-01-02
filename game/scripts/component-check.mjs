@@ -3912,7 +3912,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           step();
           if (g.scene.isActive('Battle')) break;
           const cover = motifOf(s);
-          name ??= cover?.texture.key;
+          name ??= cover?.pipeline.name;
           last = (!still || long) && cover?.pipeline.run === 1 ? open(s) : null;
           if (last) return { problems: [`only ${(100 * (1 - last)).toFixed(1)} % of the frame is covered by the closed motif`] };
           // The scene is taken down behind the closed cover.
@@ -3994,25 +3994,32 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return { problems, up: up.length };
     }, still);
 
+  // The title of either game on a page of its own, with everything told that would stand before a fight.
+  async function titleForMotifs(quantum) {
+    await page.goto(quantum ? `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum` : GAME_URL);
+    if (!(await waitScene('Title', 60000))) return false;
+    await page.evaluate(async (quantum) => {
+      const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+      const r = window.__game.registry;
+      if (quantum) {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
+        const { CHAMBER } = await import('/src/ultraquantum/story.ts');
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('rivalDefeated', {});
+        r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], passed: [], fallen: [], told: ['gift', 'lab', CHAMBER.id], tips: ALL_TIPS });
+      }
+      r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+      r.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    }, quantum);
+    return true;
+  }
+
   async function testMotif(quantum) {
     const desk = page;
     await wirePage();
     try {
-      await page.goto(quantum ? `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum` : GAME_URL);
-      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
-      await page.evaluate(async (quantum) => {
-        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
-        const r = window.__game.registry;
-        if (quantum) {
-          const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
-          const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
-          for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
-          r.set('rivalDefeated', {});
-          r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], passed: [], fallen: [], told: ['gift', 'lab'], tips: ALL_TIPS });
-        }
-        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
-        r.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-      }, quantum);
+      if (!(await titleForMotifs(quantum))) return { pass: false, detail: 'the title never opened' };
       const problems = [];
       const seen = [];
       let up = 0;
@@ -4064,27 +4071,158 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The picture of a motif is painted a little in every frame of the panel, and the fight is asked for in any of them. Whoever
+  // needs the picture goes on with the same work: it is painted once, it stays under the motif until the fight is open, and then it
+  // is let go. Each press is made in another frame after the panel opened, at one piece of the work in a frame.
+  const PRESSES = 40;
+  const pressEarly = (who, first) =>
+    page.evaluate(
+      async (who, first, presses) => {
+        const g = window.__game;
+        const s = g.scene.getScene('Overworld');
+        const b = g.scene.getScene('Battle');
+        const { textures } = g;
+        const found = new Map();
+        const clock = performance.now;
+        const date = Date.now;
+        const begun = Date.now();
+        let now = performance.now();
+        g.loop.sleep();
+        const from = now;
+        // Each look at the clock takes half of what the work may have in a frame.
+        performance.now = () => (now += 1.6);
+        Date.now = () => begun + now - from;
+        const step = () => {
+          const t = (now += 1000 / 60);
+          Object.assign(g.loop, { time: t, now: t, delta: 1000 / 60, rawDelta: 1000 / 60 });
+          g.loop.frame++;
+          g.step(t, 1000 / 60);
+        };
+        const isPicture = (key) => key.startsWith('motif-');
+        // Every canvas that the motifs begin to paint on. In the last Lab the motif of the Core is made ready too, on one of another size.
+        const create = document.createElement;
+        let begunOn = [];
+        document.createElement = (kind, ...rest) => {
+          const made = create.call(document, kind, ...rest);
+          if (kind === 'canvas' && new Error().stack.includes('/motifs')) begunOn.push(made);
+          return made;
+        };
+        const ready = () => textures.getTextureKeys().some(isPicture);
+        const motifOf = (scene) => scene.children.list.find((o) => o.texture && isPicture(o.texture.key));
+        const until = (done) => {
+          for (let i = 0; i < 400; i++) {
+            if (done()) return true;
+            step();
+          }
+          return false;
+        };
+        let early = 0;
+        let stands = false;
+        const all = () => ({ early, problems: [...found].map(([what, at]) => `${who}: ${what}, pressed in frame ${at.join(' ')}`) });
+        try {
+          for (let press = 1; press <= presses; press++) {
+            const say = (what) => found.set(what, [...(found.get(what) ?? []), first + press]);
+            try {
+              if (!until(() => g.scene.isActive('Overworld') && !g.scene.isActive('Battle'))) {
+                say('the road does not come back');
+                return all();
+              }
+              if (s['dialogueActive']) s.closeDialogue();
+              for (let i = 0; i < 3; i++) step();
+              begunOn = [];
+              let go;
+              if (who === 'wild') {
+                const wild = { name: 'Herbertsmithite', type: 'quantumSpinLiquid', color: 0x35b99a, variant: 'rhombohedral', moves: ['spinonSwap'] };
+                const { x, y } = s['playerTile'];
+                s['addCrystalSprite'](x, y, wild);
+                s['encounterTiles'][y][x] = wild;
+                s['maybeTriggerEncounter'](x, y);
+                go = () => s['startBattle'](wild, 1);
+              } else if (who === 'golem') {
+                s['showRivalEncounter']();
+                go = () => s['startBattle'](s['getWorldRival'](), 1, true);
+              } else {
+                s['lab'].meet(3, s['fightInLab']);
+                go = () => s['fightInLab'](3);
+              }
+              for (let i = 0; i < first + press; i++) step();
+              if (!ready()) early++;
+              go();
+              if (!until(() => g.scene.isActive('Battle'))) say('the fight never begins');
+              if (!motifOf(b)) say('no motif opens over the fight');
+              const sizes = begunOn.map(({ width, height }) => `${width} x ${height}`);
+              const most = Math.max(0, ...sizes.map((size) => sizes.filter((other) => other === size).length));
+              if (most !== 1) say(`its picture is painted ${most} times`);
+              if (!until(() => !motifOf(b))) say('the motif stays over the fight');
+              if (ready()) say('its picture is kept after the fight has opened');
+            } catch (e) {
+              // The game asks for no further frame after this.
+              stands = true;
+              say(`the game stands still (${e.message})`);
+              return all();
+            }
+            b.scene.start('Overworld', who === 'mirage' ? { lab: true } : { world: 5 });
+            step();
+          }
+          return all();
+        } finally {
+          document.createElement = create;
+          performance.now = clock;
+          Date.now = date;
+          if (!stands) g.loop.wake();
+        }
+      },
+      who,
+      first,
+      PRESSES
+    );
+  async function testEarlyPress(quantum) {
+    const desk = page;
+    await wirePage();
+    try {
+      if (!(await titleForMotifs(quantum))) return { pass: false, detail: 'the title never opened' };
+      const problems = [];
+      const seen = [];
+      // The mirages of the last Lab begin half a second after their panel has opened.
+      for (const [who, first] of quantum ? [['mirage', 30]] : [['wild', 0], ['golem', 0]]) {
+        await jumpToScene('Overworld', who === 'mirage' ? { lab: true } : { world: 5, regenerate: true });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the world never opened' };
+        await settle(6);
+        const got = await pressEarly(who, first);
+        problems.push(...got.problems);
+        if (problems.length) break;
+        if (!got.early) problems.push(`${who}: no press comes before its picture is ready`);
+        seen.push(`${who} ${got.early} of ${PRESSES} before its picture was ready`);
+      }
+      // A motif whose program is not made yet when the card loses everything is left out, and the fight begins without it.
+      if (!quantum && !problems.length) {
+        await jumpToScene('Overworld', { world: 5 });
+        if (!(await waitScene('Overworld'))) return { pass: false, detail: 'the world never opened again' };
+        await settle(6);
+        const there = await createWithoutContext('Battle', () => {
+          const g = window.__game;
+          g.renderer.pipelines.remove('motif-usual');
+          window.__lostExt.loseContext();
+          const s = g.scene.getScene('Overworld');
+          s.startBattle(s.wildPool()[0], 1);
+        });
+        if (!there) problems.push('a fight asked for without the context never begins, where its motif has no program yet');
+      }
+      if (problems.length) return { pass: false, detail: problems.join(' | ') };
+      return { pass: true, detail: `${seen.join(', ')}, each painted once and let go after the fight opened` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // The motif of a last fight: over the whole frame at the change, the fight waits behind it, a key and a
   // finger go past it, and with little motion it is one still picture.
   async function testLastMotif(quantum) {
     const desk = page;
     await wirePage();
     try {
-      await page.goto(quantum ? `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum` : GAME_URL);
-      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
-      await page.evaluate(async (quantum) => {
-        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
-        const r = window.__game.registry;
-        if (quantum) {
-          const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
-          const { ALL_TIPS } = await import('/src/ultraquantum/tips.ts');
-          const { CHAMBER } = await import('/src/ultraquantum/story.ts');
-          for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
-          r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], passed: [], fallen: [], told: ['gift', 'lab', CHAMBER.id], tips: ALL_TIPS });
-        }
-        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
-        r.set('worldLoreSeen', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-      }, quantum);
+      if (!(await titleForMotifs(quantum))) return { pass: false, detail: 'the title never opened' };
       const who = quantum ? 'core' : 'last';
       const problems = [];
       const seen = [];
@@ -14827,6 +14965,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('battle: the arena made ready while the panel is read', testArenaAhead);
   add('battle: the land at its real scale', testArenaScale);
   add('battle: from the panel into the fight and back', () => testMotif(false));
+  add('battle: a press before the motif is painted', () => testEarlyPress(false));
   add('battle: into the last fight', () => testLastMotif(false));
   add('input: Enter to the Lab and back', testEnterToTheLab);
   add('input: World 10 waits for the same crystal', testWorld10Waits);
@@ -14907,6 +15046,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the mountain with the portal', testPortal);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the panel into the fight and back', () => testMotif(true));
+  add('edition: a press before the motif is painted', () => testEarlyPress(true));
   add('edition: into the last fight', () => testLastMotif(true));
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
