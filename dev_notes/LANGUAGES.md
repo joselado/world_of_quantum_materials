@@ -314,6 +314,7 @@ quiet and concrete.
 | vortex | vorteksi |
 | wavefunction, wave vector | aaltofunktio, aaltovektori |
 | winding number | kiertoluku |
+| wisp (of qumatessence) | hattara, never pilvi, which is a cloud of Kondo |
 | Z2 | Z2 |
 | zero mode | nollamoodi |
 | zigzag, armchair | siksak, nojatuoli |

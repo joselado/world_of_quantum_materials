@@ -133,12 +133,12 @@ export const ULTRA_SEGMENTS = {
     }
   },
 
-  // The title without its buttons.
+  // The title without its buttons and the shade behind its small words.
   async 'uq-logo'(rec) {
     await rec.start('Title');
     await rec.run(() => {
       const visit = (o) => {
-        if (o.type === 'Text' && !/WQM Logo/.test(o.style.fontFamily) && o.text !== 'Ultraquantum edition') o.setVisible(false);
+        if ((o.type === 'Text' && !/WQM Logo/.test(o.style.fontFamily)) || o.texture?.key === 'uq-title-words') o.setVisible(false);
         for (const c of o.list ?? []) visit(c);
       };
       window.__game.scene.getScene('Title').children.list.forEach(visit);

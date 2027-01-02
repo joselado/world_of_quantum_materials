@@ -10,8 +10,8 @@
 // station) and stays over one where qumatessence is spent, a guardian's,
 // since such a panel shows no balance of its own (showBalanceOver): there it
 // stands inside the panel's top-right corner while that is clear of what the
-// panel has laid out, and otherwise in a clear corner of the canvas, on an
-// opaque plate.
+// panel has laid out, otherwise in a clear corner of the canvas, on an opaque
+// plate, and last further down at the panel's right edge.
 // One more label can ride the same way: the overworld's way back to the Lab
 // when it is a touchscreen's only one (PanelChrome's `tapTarget`).
 import Phaser from 'phaser';
@@ -182,7 +182,9 @@ export class PanelChrome {
   // Inside the panel first, then the canvas's top-right corner, beside the
   // full screen button of a phone or a tablet, then the two bottom corners, which the
   // hidden HUD leaves empty: at the counter's own margin from the canvas floor, and failing
-  // that flush against it, which is what the tallest panels leave. The
+  // that flush against it, which is what the tallest panels leave. Last it goes
+  // down along the panel's right edge to the first height that is clear, which is
+  // under a long quote. The
   // top-left corner is not a candidate: a guardian's portrait stands there,
   // and it is drawn rather than measurable. A panel that leaves none of
   // these clear takes the counter off rather than wearing it across its own
@@ -210,15 +212,9 @@ export class PanelChrome {
     const h = this.counter.height;
     // Inside the panel's own top-right corner where that is free: there it is
     // part of the panel and needs no plate of its own.
-    if (backdrop >= 0) {
-      const inX = this.boxes[backdrop + 2] - PANEL_CORNER_X;
-      const inY = this.boxes[backdrop + 1] + PANEL_CORNER_Y;
-      if (this.isClear(inX - w, inY, w, h, backdrop)) {
-        if (this.counter.style.backgroundColor !== IN_PANEL_PLATE) this.counter.setBackgroundColor(IN_PANEL_PLATE);
-        this.counter.setPosition(inX - w, inY).setVisible(true);
-        return;
-      }
-    }
+    const inX = backdrop < 0 ? 0 : this.boxes[backdrop + 2] - PANEL_CORNER_X - w;
+    const inY = backdrop < 0 ? 0 : this.boxes[backdrop + 1] + PANEL_CORNER_Y;
+    if (backdrop >= 0 && this.isClear(inX, inY, w, h, backdrop)) return this.putInPanel(inX, inY);
     if (this.counter.style.backgroundColor !== RIDER_PLATE) this.counter.setBackgroundColor(RIDER_PLATE);
     const margin = this.homeX;
     const right = CANVAS_W - margin - w;
@@ -231,7 +227,15 @@ export class PanelChrome {
         return;
       }
     }
+    for (let y = inY; backdrop >= 0 && y + h < this.boxes[backdrop + 3]; y += COUNTER_CLEARANCE) {
+      if (this.isClear(inX, y, w, h, backdrop)) return this.putInPanel(inX, y);
+    }
     this.counter.setVisible(false);
+  }
+
+  private putInPanel(x: number, y: number) {
+    if (this.counter.style.backgroundColor !== IN_PANEL_PLATE) this.counter.setBackgroundColor(IN_PANEL_PLATE);
+    this.counter.setPosition(x, y).setVisible(true);
   }
 
   private collect(node: Phaser.GameObjects.Container) {

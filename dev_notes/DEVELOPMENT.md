@@ -318,6 +318,10 @@ the docs, web addresses, link targets and code are left out.
 Developer messages (`console.*`, a thrown `Error`, `data/integrity.ts`) are left
 out, and comments and `dev_notes/` keep their dashes.
 
+**What the Lab is**: all four texts of its welcome call it a mind palace, "cool and
+quiet" and a place that feels like home, and name no guardian there, "One song" has the same room, and the
+talk before the last fight of the edition answers "And the Lab?" in the same words (`WORLDS.md` sections 4 and 8).
+
 **The hidden edition** (check 21): nothing outside `src/ultraquantum/` and
 `data/edition.ts` imports more than types from the Ultraquantum edition,
 no generated table of `docs/` outside `docs/ultraquantum.md` lists anything of it, every ordering question has
@@ -325,6 +329,10 @@ three different options, and each world has at least six of them. component-chec
 `edition:` tests hold the rest: the switch, one run for both versions, the trial fight,
 the land of the last Lab with its ways in and out and its ring that leads into the last fight, what the guardians sell and what
 it does in a fight, the new attacks with their camera, and the fit of every ordering question.
+
+**The planted faults** (check 22): every fault of `check-the-checks.mjs` still finds its text,
+once, in the file it is planted in. That script takes long and stops on a stale entry, so a line
+of code that was written anew is matched here first.
 
 Run this after any content addition -- pairs naturally with the
 `add-content` skill's own checklist, and is cheap enough to run reflexively
@@ -813,7 +821,9 @@ world with the release before it still owed.
 **The panel tests measure the content.** `lab panels` opens and closes every
 panel at each text size. `every row` selects every row on every page of every
 list and measures the panel again, since the detail pane is laid out for the
-selected row's own text.
+selected row's own text. Its way out has to stand in the corner and the lower edge of the
+panel in one place for all rows of a page. `every row of a young save` does the same where each
+list fits on one page.
 
 **The music test arranges every Modern score and plays the last one.** A voice
 whose notes do not add up is reported on the console, and any console error

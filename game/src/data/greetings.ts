@@ -27,20 +27,20 @@ export const ENCOUNTER_GREETINGS = {
 // A wild crystal is won and not broken: it keeps its order and lets the player pass, since
 // the loss of that order is what the Decoherence does (worldLore.ts).
 export const VICTORY_LINES = {
-  metal: 'The {name} has no gap to hide behind, and it lets you through. Victory!',
-  insulator: 'The {name} keeps its gap and shows you a way around it. Victory!',
-  semiconductor: 'The {name} lends you a carrier, and you cross its gap. Victory!',
-  metallicMagnet: 'The {name} keeps its moments in line and lets you pass with the current. Victory!',
-  insulatingMagnet: 'The {name} turns all its moments together and makes room for you. Victory!',
-  quantumSpinLiquid: 'The {name} still does not settle down, but it lets you pass. Victory!',
-  kondoHeavyFermion: 'The {name} steps aside, slowly, as heavy things do. Victory!',
-  superconductor: 'The {name} offers you no resistance at all. Victory!',
-  chernSuperconductor: 'The {name} lets you pass along its edge, and the braid stays tied. Victory!',
-  chernInsulator: 'The {name} shows you the way along its edge, and it goes in one direction only. Victory!',
-  quantumSpinHall: 'The {name} lets you run along its edge, and nothing throws you back. Victory!',
-  fractionalChern: 'The {name} keeps its fractions and lets you through in one piece. Victory!',
-  ferroelectric: 'The {name} turns its polarization and points the way for you. Victory!',
-  multiferroic: 'The {name} turns its spins and its polarization together, out of your way. Victory!',
+  metal: 'The {name} has no gap to hide behind, and it lets you through.',
+  insulator: 'The {name} keeps its gap and shows you a way around it.',
+  semiconductor: 'The {name} lends you a carrier, and you cross its gap.',
+  metallicMagnet: 'The {name} keeps its moments in line and lets you pass with the current.',
+  insulatingMagnet: 'The {name} turns all its moments together and makes room for you.',
+  quantumSpinLiquid: 'The {name} still does not settle down, but it lets you pass.',
+  kondoHeavyFermion: 'The {name} steps aside, slowly, as heavy things do.',
+  superconductor: 'The {name} offers you no resistance at all.',
+  chernSuperconductor: 'The {name} lets you pass along its edge, and the braid stays tied.',
+  chernInsulator: 'The {name} shows you the way along its edge, and it goes in one direction only.',
+  quantumSpinHall: 'The {name} lets you run along its edge, and nothing throws you back.',
+  fractionalChern: 'The {name} keeps its fractions and lets you through in one piece.',
+  ferroelectric: 'The {name} turns its polarization and points the way for you.',
+  multiferroic: 'The {name} turns its spins and its polarization together, out of your way.',
 } satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
 // A golem of Worlds 1 to 9 has a line of its own, since its order comes back when it
@@ -55,19 +55,19 @@ const GOLEM_VICTORY_LINES = {
 
 export const DEFEAT_LINES = {
   metal: 'You run out of ordinary tricks first. The {name} wins.',
-  insulator: "The {name}'s gap shrugs off everything you throw at it. Defeat.",
+  insulator: "The {name}'s gap shrugs off everything you throw at it. This battle is lost.",
   semiconductor: 'The {name} outlasts you from behind its own gap.',
   metallicMagnet: "The {name}'s moments stand together, and this time the current is theirs.",
-  insulatingMagnet: "The {name}'s moments hold their line to the end. Defeat.",
+  insulatingMagnet: "The {name}'s moments hold their line to the end. This battle is lost.",
   quantumSpinLiquid: 'The {name} outlasts you without ever settling down.',
-  kondoHeavyFermion: 'The {name} is slow and heavy, and this time you cannot move it. Defeat.',
+  kondoHeavyFermion: 'The {name} is slow and heavy, and this time you cannot move it. This battle is lost.',
   superconductor: 'The {name} freezes you out at zero resistance.',
-  chernSuperconductor: "The {name}'s braided pairs are impossible to untangle. Defeat.",
+  chernSuperconductor: "The {name}'s braided pairs are impossible to untangle. This battle is lost.",
   chernInsulator: 'The {name} circles back around and wins.',
-  quantumSpinHall: "The {name}'s helical edge carries it straight past you. Defeat.",
-  fractionalChern: "The {name}'s fractional pieces slip through every hit. Defeat.",
-  ferroelectric: "The {name} never wavers from its own polarization. Defeat.",
-  multiferroic: 'The {name} locks its polarization to your every move. Defeat.',
+  quantumSpinHall: "The {name}'s helical edge carries it straight past you. This battle is lost.",
+  fractionalChern: "The {name}'s fractional pieces slip through every hit. This battle is lost.",
+  ferroelectric: 'The {name} never wavers from its own polarization. This battle is lost.',
+  multiferroic: 'The {name} locks its polarization to your every move. This battle is lost.',
 } satisfies Record<CourseType, string> as Record<MaterialType, string>;
 
 // Under the physics blurb of a lost fight's summary (BattleScene.showSummary):

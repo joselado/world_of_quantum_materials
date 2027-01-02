@@ -11,7 +11,7 @@ import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, p
 import { FOG_CLOSE, groundFog } from './terrain/color';
 import { skyFoot } from '../../art/skyPainting';
 import { drawnByWebGL } from '../../art/shapes';
-import { SKY, addNextSky, addSky } from './farLand';
+import { addNextSky, addSky } from './farLand';
 import type { WorldLook } from '../../ultraquantum';
 
 // The depth, as a share of the draw distance, where the road last reads clearly
@@ -100,7 +100,7 @@ export interface AtmosphereView extends HazeView {
 export function drawSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null = null): Phaser.GameObjects.Image | null {
   addSky(scene, world, biome, look);
   const next = addNextSky(scene, world, look);
-  if (biome.cloudDrift > 0) scene.add.container(0, 0, SKY_CLOUDS.map(([x, y, shape, scale]) => addCloud(scene, x, y, shape, scale, biome, look?.skyTop, look?.cloudLight))).setName(SKY);
+  if (biome.cloudDrift > 0) scene.add.container(0, 0, SKY_CLOUDS.map(([x, y, shape, scale]) => addCloud(scene, x, y, shape, scale, biome, look?.skyTop, look?.cloudLight)));
   return next;
 }
 

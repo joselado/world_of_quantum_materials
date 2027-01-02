@@ -25,13 +25,12 @@ import type { Relief } from './terrain/relief';
 // A painting as an image, with its texture freed together with it. WebGL
 // draws at the size the game is shown at, which can change while a scene runs,
 // so there a painting always has two texture pixels per game pixel. The Canvas
-// renderer stays at one.
+// renderer stays at one. `k` is for a painting that needs more of them, or fewer.
 //
 // `onGpu` paints on the graphics card, which makes the upload of a whole frame
 // several times cheaper (art/paintedTexture.ts). Its pixels go with a lost
 // graphics context, so it is then painted again when the context comes back.
-export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false } = {}) {
-  const k = scene.renderer.type === Phaser.WEBGL ? 2 : 1;
+export function addPainting(scene: Phaser.Scene, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void, { onGpu = false, k = scene.renderer.type === Phaser.WEBGL ? 2 : 1 } = {}) {
   const make = () => {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     addPaintedTexture(
@@ -64,13 +63,9 @@ export function addPainting(scene: Phaser.Scene, key: string, w: number, h: numb
 const TILE_PX = TILE_SCALE * LANE_PX;
 const SKY_H = SKYLINE_Y + 12;
 
-// The name of every part of the sky, which is as far as ever while the camera goes down into a
-// fight (battle/dive.ts's holdBack).
-export const SKY = 'sky';
-
 export function addSky(scene: Phaser.Scene, world: number, biome: Biome, look: WorldLook | null) {
   const paint = look?.paintSky ?? paintSky;
-  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true })).setName(SKY);
+  return drawPlain(addPainting(scene, 'overworld-sky', CANVAS_W, SKY_H, (ctx) => paint(ctx, { world, biome, x0: 0, x1: CANVAS_W, top: 0, horizonY: SKYLINE_Y }), { onGpu: true }));
 }
 
 // The next world's sky, over the lower part of this one's. The walk brings it in
@@ -91,7 +86,7 @@ export function addNextSky(scene: Phaser.Scene, world: number, look: WorldLook |
     for (const [y, a] of [[0, 0], [0.25, 0.06], [0.5, 0.32], [0.75, 0.76], [1, 1]]) low.addColorStop(y, `rgba(0,0,0,${a})`);
     ctx.fillStyle = low;
     ctx.fillRect(from, 0, to - from, SKY_H);
-  }, { onGpu: true }).setPosition(from, 0).setName(SKY);
+  }, { onGpu: true }).setPosition(from, 0);
 }
 
 const ease = (from: number, to: number, t: number) => {

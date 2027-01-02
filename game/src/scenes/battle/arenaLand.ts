@@ -30,6 +30,8 @@ import type { Neighbours, Relief } from '../overworld/terrain/relief';
 import { forgetRowColors } from '../overworld/terrain/rowColor';
 import type { WorldLook } from '../../ultraquantum';
 import type { TerrainPlan, TerrainView } from '../overworld/terrain/types';
+import { paintMotif } from '../../ui/motifs/ahead';
+import type { Road } from '../../ui/motifs/ahead';
 import { FIELD_W, OPPONENT_POS, PLAYER_POS, SHADOW_DROP } from './hud';
 
 // The land of the arena: the place on the map the fight started in, drawn by the
@@ -493,10 +495,11 @@ function viewOf({ place, camX, camY, source, biome, world, plan }: ArenaGround, 
 // takes what there is of it and works out the rest itself.
 let ready: { place: ArenaPlace; ofWorld: number; ground: ArenaGround | null } | null = null;
 
-export function readyArena(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, look: WorldLook | null, reading: () => boolean) {
+export function readyArena(scene: Phaser.Scene, ofWorld: number, place: ArenaPlace, playerColor: number, look: WorldLook | null, reading: () => boolean, road?: Road) {
   const mine: NonNullable<typeof ready> = { place, ofWorld, ground: null };
   ready = mine;
   const work = (function* (): Steps<void> {
+    if (road) yield* paintMotif(scene, road);
     const ground = yield* groundSteps(scene, ofWorld, place);
     mine.ground = ground;
     if (ground.relief) yield* rowsOf(scene, ground, playerColor, look);

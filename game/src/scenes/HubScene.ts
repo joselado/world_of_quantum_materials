@@ -36,11 +36,16 @@ import {
   DETAIL_STAGE_H,
   LIST_DETAIL_PANEL_W,
   PAGE_OF_SELECTED,
+  PANE_FLOOR,
+  aroundWayOut,
+  besideWayOut,
   destroyPanel,
   listDetailColumns,
   renderListColumn,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  standStill,
+  toCorner,
 } from './panels/listDetail';
 import { makeQumatexMotif, makeRoadMotif, paintRoadMotif, type LandColors } from '../art/labMotifs';
 import { stopMoveEffectPreview } from '../art/moveEffectPreview';
@@ -367,7 +372,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
           // Once the last rival has fallen the ending has been told (OverworldScene's showFinalePanel).
           (epochProgressOf(this.game.registry, getEpoch(this.game.registry)).rivalDefeated[Math.max(...BUILT_WORLDS)]
             ? 'The Decoherence is stabilized, and what you learned stays with you. The worlds are open to walk again.'
-            : 'A Decoherence is spreading through the quantum material worlds. Master each phase of matter to stabilize it.'),
+            : 'A Decoherence is spreading through the quantum material worlds. Learn each phase of matter from inside, and the worlds hold.'),
         // Wrapped narrow enough to stay clear of the guardian clusters
         // standing in the two upper corners (spawnGuardianAvatars).
         { fontSize: fontPx(this, 12), fontStyle: 'italic', color: '#cfd8ff', align: 'center', wordWrap: { width: 420 } }
@@ -747,7 +752,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     // off this tip, and they fill in on the same schedule for a player who
     // asked not to be stopped by it.
     if (!tutorialTipsEnabled(this.game.registry)) return;
-    showTipPopup(this, TUTORIAL_TIPS.lab.title, [tipBodyFor('lab', storyLength(this.game.registry), this.game.registry)]);
+    showTipPopup(this, TUTORIAL_TIPS.lab.title, tipBodyFor('lab', storyLength(this.game.registry), this.game.registry).split('\n\n'));
   }
 
   private rivalDefeated(): Record<number, boolean> {
@@ -960,7 +965,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // never opened from the Lab) uses this, so it's the only footer variant
   // GuardianPanelHost needs to provide.
   renderFarewellFooter(container: Phaser.GameObjects.Container, footerY: number): number {
-    const btn = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, 'Farewell', () => this.closeDialogue(), 260);
+    const btn = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => this.closeDialogue()));
     return footerY + btn.height;
   }
 
@@ -973,8 +978,8 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     cancelLabel: string,
     onCancel: () => void
   ): number {
-    const a = this.addDialogueButtonAt(container, CANVAS_W / 2 - 118, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
-    const b = this.addDialogueButtonAt(container, CANVAS_W / 2 + 118, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }, 210);
+    const a = this.addDialogueButtonAt(container, CANVAS_W / 2, footerY, cancelLabel, () => { if (!inPressGrace()) onCancel(); }, 210);
+    const b = toCorner(this.addDialogueButtonAt(container, 0, footerY, 'Farewell', () => { if (!inPressGrace()) this.closeDialogue(); }));
     return footerY + Math.max(a.height, b.height);
   }
 
@@ -1247,16 +1252,14 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     const { leftX, leftColW, dividerX, rightColW, rightColCenterX } = columns;
 
     // Left column: as many name rows as fit (renderListColumn, STYLE.md's
-    // "List+detail panels") -- reserves space for this column's own
-    // Prev/Next+page-label row and the panel's shared Close-button footer
-    // whether or not either ends up showing, so a page that happens to fit
-    // exactly doesn't get a taller neighbor once one of them appears.
+    // "List+detail panels"), down to the foot of the panel.
     const listResult = renderListColumn({
       scene: this,
       container,
       x: leftX,
       y: columnsTop,
       width: leftColW,
+      columns,
       items: entries,
       idFor: (e) => e.material.name,
       labelFor: (e) => (e.discovered ? materialDisplayName(e.material) : '???'),
@@ -1312,47 +1315,60 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       container.add(nameText);
       rightY += nameText.height + 8;
 
-      // Blurb length varies a lot (one line for a short entry, half a dozen
-      // for a longer one) -- shrink the font in whole-px steps, floor 9,
-      // rather than letting a long blurb push the panel's shared footer off
-      // the bottom of the canvas.
-      const blurb = discovered
-        ? materialBlurb(material)
-        : 'Not yet discovered. Find and battle this quantum material out in the field to catalog it.';
+      // Blurb length varies a lot, from one line to eight. A long one runs on
+      // beside Close, and shrinks in whole-px steps, floor 9, only where the
+      // panel has no height left for it.
       const scale = fontScale(this);
+      const blurbOf = (e: MaterialdexEntry) =>
+        e.discovered ? materialBlurb(e.material) : 'You have not met this crystal yet. Win a battle against it, and its page opens.';
+      standStill(
+        this,
+        container,
+        columns,
+        columnsTop + DETAIL_STAGE_H,
+        () => entries.map((e) => ({
+          lines: [
+            { text: e.discovered ? materialDisplayName(e.material) : '???', px: Math.round(14 * scale), gap: 8, bold: true },
+            { text: blurbOf(e), px: Math.round(12 * scale), gap: 0, leading: 5 },
+          ],
+        }))
+      );
       let blurbBase = 12;
       const blurbText = this.add
-        .text(rightColCenterX, rightY, blurb, {
+        .text(rightColCenterX, rightY, blurbOf(selectedEntry), {
           fontSize: `${Math.round(blurbBase * scale)}px`,
           color: '#cfd8ff',
           align: 'left',
-          wordWrap: { width: rightColW },
+          wordWrap: { callback: aroundWayOut(columns, besideWayOut(this, container, columns)) },
           lineSpacing: 5,
         })
         .setOrigin(0.5, 0);
       container.add(blurbText);
-      const reservedBelow = 8 + 30 + bottomMargin; // gap + footer-button estimate + margin
-      while (rightY + blurbText.height + reservedBelow > CANVAS_H - 10 && blurbBase > 9) {
+      while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 9) {
         blurbBase -= 1;
         blurbText.setFontSize(`${Math.round(blurbBase * scale)}px`);
       }
       // The longest blurbs at the Large text size still pass the bottom of the
-      // canvas at that floor; closing the lines up is what is left to give.
-      if (rightY + blurbText.height + 8 + bottomMargin > CANVAS_H - 4) blurbText.setLineSpacing(2);
+      // panel at that floor; closing the lines up is what is left to give.
+      if (rightY + blurbText.height > PANE_FLOOR) blurbText.setLineSpacing(2);
       // In a language that takes more words the crystal gives up the rest: it
       // stands smaller, and what is under it moves up.
-      const over = Math.min(rightY + blurbText.height + 8 + bottomMargin - (CANVAS_H - 4), DETAIL_STAGE_H * 0.4);
+      const over = Math.min(rightY + blurbText.height - PANE_FLOOR, DETAIL_STAGE_H * 0.4);
       if (over > 0) {
         crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
         nameText.y -= over;
         blurbText.y -= over;
+        // Fewer of its lines stand beside Close there.
+        blurbText.updateText();
         rightY -= over;
       }
-      rightY += blurbText.height + 8;
+      // Lines that run on beside Close start at the left edge of the column.
+      const foot = besideWayOut(this, container, columns);
+      if (rightY + blurbText.height > PANE_FLOOR - foot.height) blurbText.setX(columns.rightColLeft + blurbText.width / 2);
+      rightY += blurbText.height;
     }
 
-    const leftBottom = renderListColumnFooter(this, container, columns, leftY + 10, 'Close', () => this.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+    const columnsBottom = renderWayOut(this, container, columns, leftY, rightY, () => this.closeDialogue());
     insertColumnDivider(this, container, dividerX, columnsTop, columnsBottom);
 
     const panelTop = top - LAB_TITLE_PAD;

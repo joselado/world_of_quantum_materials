@@ -25,7 +25,7 @@
  "Always along the z axis, fixed by the Hamiltonian": "Aina z-akselin suuntaan, jonka Hamiltonin operaattori määrää",
  "In second quantization, how is the antisymmetry of a many-fermion state enforced?": "Miten monen fermionin tilan antisymmetrisyys taataan toisessa kvantisoinnissa?",
  "By the anticommutation relations the operators themselves obey": "Antikommutaatiorelaatioilla, joita operaattorit itse noudattavat",
- "By antisymmetrizing the wavefunction by hand, term by term": "Antisymmetrisoimalla aaltofunktio käsin, termi kerrallaan",
+ "By antisymmetrizing the wavefunction one term at a time": "Antisymmetrisoimalla aaltofunktio termi kerrallaan",
  "What does first quantization assume that second quantization does not?": "Mitä ensimmäinen kvantisointi olettaa, mutta toinen kvantisointi ei?",
  "That the number of particles is fixed": "Että hiukkasten määrä on kiinteä",
  "That the particles do not interact with each other": "Että hiukkaset eivät vuorovaikuta keskenään",

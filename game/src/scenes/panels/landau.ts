@@ -18,11 +18,16 @@ import {
   PAGE_OF_SELECTED,
   listDetailColumns,
   renderListColumn,
-  renderListColumnFooter,
+  renderWayOut,
+  nameLine,
+  noteLine,
+  standStill,
   powerFact,
   renderFactLine,
   renderMoveDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  type ListDetailColumns,
   renderTreeHeading,
   treeHeadingHeight,
   insertColumnDivider,
@@ -101,10 +106,6 @@ export function showLandauPanel(scene: GuardianPanelHost) {
     quote: guardianQuoteFor('landau', storyLength(scene.game.registry)),
   });
 
-  // Farewell rides inside the left column beneath its rows
-  // (renderListColumnFooter, called from renderAnalyticColumns), not in a full-width row
-  // under both columns -- the left column is the shorter of the two, so a
-  // footer inside it costs the panel no height at all.
   y = renderAnalyticColumns(scene, container, y, panelWidth);
   y += 8;
 
@@ -120,7 +121,7 @@ export function showLandauPanel(scene: GuardianPanelHost) {
 // uses (STYLE.md's "List+detail panels").
 function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, y: number, panelWidth: number): number {
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   const ids = onSale(scene, ANALYTIC_MOVE_IDS);
@@ -151,6 +152,7 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
       x: columns.leftX + TREE_ENTRY_INDENT,
       y: leftY,
       width: columns.leftColW - TREE_ENTRY_INDENT,
+      columns,
       items: classes,
       idFor: (cls) => cls,
       labelFor: (cls) => (cls === assigned ? say('{particle} (current)', { particle: quasiparticleLabel(cls) }) : quasiparticleLabel(cls)),
@@ -173,37 +175,38 @@ function renderAnalyticColumns(scene: GuardianPanelHost, container: Phaser.GameO
     leftY = listResult.bottom;
   });
 
-  const rightBottom = renderAnalyticColumn(scene, container, openId, previewClass, columns.rightColCenterX, columnsTop, columns.rightColW);
-  const leftBottom = renderListColumnFooter(scene, container, columns, leftY + 10, 'Farewell', () => scene.closeDialogue());
-  const columnsBottom = Math.max(leftBottom, rightBottom);
+  const pane = scene.add.container(0, 0);
+  container.add(pane);
+  const rightBottom = drawPane(scene, pane, (less) => renderAnalyticColumn(scene, pane, openId, previewClass, columns, columnsTop, TUNED_MOVE_STAGE_H - less));
+  const columnsBottom = renderWayOut(scene, container, columns, leftY, rightBottom, () => scene.closeDialogue());
   insertColumnDivider(scene, container, columns.dividerX, columnsTop, columnsBottom);
   return columnsBottom + 6;
 }
+
+const STATUS_CAP = 1.15;
 
 function renderAnalyticColumn(
   scene: GuardianPanelHost,
   container: Phaser.GameObjects.Container,
   id: string,
   previewClass: MoveClass,
-  centerX: number,
+  columns: ListDetailColumns,
   y: number,
-  colW: number
+  stageH: number
 ): number {
+  const { rightColCenterX: centerX, rightColW: colW } = columns;
   // The stage and its caption follow the row picked in the column beside
   // them (previewClass), not the move's saved tuning: picking Magnon shows a
   // magnon-coloured lance captioned "Magnon Lance" at once, before anything
   // is bought or retuned, which is what a preview-then-confirm pane is for.
   // The status line below still reads the saved tuning (activeClass).
-  const displayName = moveDisplayName(scene.game.registry, id, previewClass);
+  const nameOf = (cls: MoveClass) => moveDisplayName(scene.game.registry, id, cls);
   const activeClass = getTunedMoveClass(scene.game.registry, id);
   const level = getMoveLevel(scene.game.registry, id);
-  // The stage runs at the taller TUNED_MOVE_STAGE_H rather than the ordinary
-  // detail-pane block: this panel's height is set by its left column, so the
-  // room is already reserved (listDetail.ts).
   let ny = renderMoveDetailHeader(
     scene,
     container,
-    displayName,
+    nameOf(previewClass),
     previewClass,
     ANALYTIC_SHAPES[id],
     centerX,
@@ -211,7 +214,7 @@ function renderAnalyticColumn(
     colW,
     level,
     undefined,
-    TUNED_MOVE_STAGE_H
+    stageH
   );
   ny = renderFactLine(scene, container, powerFact(scene.game.registry, id), centerX, ny, colW) + 4;
 
@@ -225,27 +228,40 @@ function renderAnalyticColumn(
   // state the battle side does not have.
   const assigned = tunedClassOf(scene.game.registry, id);
 
-  const statusLabel = !isLearned
-    ? say('Costs {cost} qumatessence to learn, carried by {particle}.', { cost, particle: quasiparticleLabel(previewClass) })
-    : previewClass === assigned
-    ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
-    : activeClass === assigned
-    ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
-    : say("Tuned to {particle}, reverted to {fallback} (this form can't host it).", {
-        particle: quasiparticleLabel(assigned),
-        fallback: quasiparticleLabel(activeClass),
-      });
+  const statusOf = (cls: MoveClass) =>
+    !isLearned
+      ? say('Costs {cost} qumatessence to learn, carried by {particle}.', { cost, particle: quasiparticleLabel(cls) })
+      : cls === assigned
+      ? say('Already tuned to {particle}.', { particle: quasiparticleLabel(assigned) })
+      : activeClass === assigned
+      ? say('Tuned to {particle}. Retuning is free.', { particle: quasiparticleLabel(assigned) })
+      : say('It carries {fallback} for now, since your crystal cannot host {particle}.', {
+          particle: quasiparticleLabel(assigned),
+          fallback: quasiparticleLabel(activeClass),
+        });
+  // Named for the class being bought, not the move's current tuning (always phonon before it
+  // is learned): the click buys it tuned to that class.
+  const labelOf = (cls: MoveClass) =>
+    isLearned ? say('Tune to {particle}', { particle: quasiparticleLabel(cls) }) : say('Learn {name}', { name: `${quasiparticleLabel(cls)} ${moveShapeName(id)}` });
+  standStill(
+    scene,
+    container,
+    columns,
+    y + TUNED_MOVE_STAGE_H,
+    () =>
+      hostableClasses(scene).map((cls) => ({
+        lines: [nameLine(scene, nameOf(cls)), noteLine(scene, powerFact(scene.game.registry, id), 4)],
+        status: statusOf(cls),
+        label: isLearned && cls === assigned ? undefined : labelOf(cls),
+      })),
+    { statusCap: STATUS_CAP }
+  );
 
   const commit =
     isLearned && previewClass === assigned
       ? undefined
       : {
-          // Named for the class being bought, not the move's current tuning
-          // (always phonon before it is learned): the click buys it tuned to
-          // previewClass.
-          label: isLearned
-            ? say('Tune to {particle}', { particle: quasiparticleLabel(previewClass) })
-            : say('Learn {name}', { name: `${quasiparticleLabel(previewClass)} ${moveShapeName(id)}` }),
+          label: labelOf(previewClass),
           onClick: () => (isLearned ? retuneLandauMove(scene, id, previewClass) : buyLandauMove(scene, id, cost, previewClass)),
           dimmed: !isLearned && tokens < cost,
         };
@@ -253,11 +269,10 @@ function renderAnalyticColumn(
   return renderStatusAndConfirm({
     scene,
     container,
-    centerX,
+    columns,
     y: ny,
-    colW,
-    status: statusLabel,
-    statusCap: 1.15,
+    status: statusOf(previewClass),
+    statusCap: STATUS_CAP,
     confirm: commit,
   });
 }
