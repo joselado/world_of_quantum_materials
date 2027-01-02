@@ -56,9 +56,9 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     s.stepTarget = null;
     s.moving = false;
     // The far country of a new place comes little by little, and while a stretch of it is built
-    // nothing new is seen for some frames.
+    // nothing new is seen for some frames. Most of it is there after the first places.
     let plain = shot('#000000', 0);
-    for (let i = 0, same = 0; i < 200 && same < (y > near ? 12 : 1); i++) {
+    for (let i = 0, same = 0; i < 200 && same < (y >= near ? 12 : 1); i++) {
       const was = plain;
       plain = shot('#000000', 0);
       same = plain.every((v, k) => v === was[k]) ? same + 1 : 0;

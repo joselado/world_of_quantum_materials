@@ -9835,7 +9835,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const [x, y] = [s.end().x, behind === null ? s.startTile.y : s.goalTile.y + behind];
           Object.assign(s.camPos, { x, y });
           s.time.now = 60000;
-          s['drawWorld']();
+          // The far country comes little by little.
+          for (let i = 0; i < 150; i++) s['drawWorld']();
           const things = s.children.list.filter((o) => o.depth > 0 && o.visible);
           for (const o of things) o.setVisible(false);
           // The means of patches of the band where the far country and the sea lie.
