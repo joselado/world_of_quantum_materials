@@ -11,7 +11,7 @@ import { paintQumatuomiSlab, QUMATUOMI_NATIVE_H, QUMATUOMI_NATIVE_W } from '../.
 import { WORLD_POSITIONS } from '../../art/qumatuomiPaint';
 import type { CountryLook } from '../../art/qumatuomiPaint';
 import { fillOval } from '../../art/shapes';
-import { NODE_OUTSIDE, around, nodeAngles } from '../../world/worldsEnd';
+import { NODE_OUTSIDE, SIDES, around, linkBetween, nodeAngles } from '../../world/worldsEnd';
 import type { End } from '../../world/worldsEnd';
 import { CANVAS_H } from '../../config/screen';
 import { TILE_SCALE, frame, projectInto } from './projection';
@@ -109,11 +109,6 @@ function mapTexture(scene: Phaser.Scene, { look, route }: EndPlace): string {
 
 // --- The nodes ----------------------------------------------------------------
 
-// The nodes on the two sides of the roads, from the far one to the near one. Each sends to
-// the ones next to it.
-const SIDES = [[5, 3, 1, 2, 4], [6, 7, 10, 9, 8]];
-// How far outside the clearing the small node halfway between two of them stands.
-const BETWEEN = 4.6;
 // A link is a line of light in a soft shade, which lets it be seen on a pale land: each half
 // as wide as this, in tiles.
 const SHADE = 0x3a2670;
@@ -178,12 +173,8 @@ interface Link {
 const nowhere = (): Seen => ({ x: 0, y: 0, size: 0, alpha: 0 });
 const spare = nowhere();
 
-// A way over these points, with some more between them, since the clearing may hide a part.
-function wayThrough(through: At[], steps: number): Way {
-  const at = through.flatMap((b, i): At[] => {
-    const a = through[i - 1];
-    return a ? Array.from({ length: steps }, (_, k): At => [a[0] + ((k + 1) / steps) * (b[0] - a[0]), a[1] + ((k + 1) / steps) * (b[1] - a[1])]) : [b];
-  });
+// A way over these points.
+function wayOver(at: At[]): Way {
   const across = at.map((_, i): At => {
     const [a, b] = [at[Math.max(0, i - 1)], at[Math.min(at.length - 1, i + 1)]];
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -227,7 +218,7 @@ export class WorldsEnd {
     const angle = nodeAngles(place.end, place.level);
     this.known = place.worlds.map(({ world, color }) => {
       const at = around(place.end, angle[world], NODE_OUTSIDE);
-      const small = [-1, 1].map((k) => wayThrough([at, around(place.end, angle[world] - 7 * k, NODE_OUTSIDE + 1.5 + 0.3 * k)], 1));
+      const small = [-1, 1].map((k) => wayOver([at, around(place.end, angle[world] - 7 * k, NODE_OUTSIDE + 1.5 + 0.3 * k)]));
       const one: Known = { world, color, lit: false, tone: color, small, halo: light(FX_TEX.glow, 0.74), node: light(FX_TEX.orb, 0.76), glow: 0 };
       this.turn(one, place.fallen(world));
       return one;
@@ -236,7 +227,7 @@ export class WorldsEnd {
     this.links = SIDES.flatMap((side, s) =>
       side.slice(1).map((world, i): Link => {
         const [a, b] = [side[i], world];
-        const way = wayThrough([around(place.end, angle[a], NODE_OUTSIDE), around(place.end, between(angle[a], angle[b]), BETWEEN), around(place.end, angle[b], NODE_OUTSIDE)], 4);
+        const way = wayOver(linkBetween(place.end, angle[a], angle[b], place.level));
         return { ends: [of(a), of(b)], way, run: light(FX_TEX.orb, 0.76), halo: light(FX_TEX.glow, 0.74), late: i * RUN + 0.45 * s };
       })
     );
@@ -393,9 +384,4 @@ export class WorldsEnd {
     g.fillStyle(blend(color, 0xffffff, 0.3), seen * alpha);
     fillOval(g, x, y, 0.27 * size, 0.15 * size, 14);
   }
-}
-
-// The angle halfway between two, on the shorter way round.
-function between(a: number, b: number): number {
-  return a + ((((b - a) % 360) + 540) % 360 - 180) / 2;
 }

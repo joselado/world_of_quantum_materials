@@ -61,7 +61,7 @@ const built = isMainThread && await esbuild.build({
       "export { mirroredWorld } from './src/world/generators/world10';",
       "export { GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom } from './src/ultraquantum/portalLand';",
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
-      "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
+      "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, linkBetween, NODE_OUTSIDE, nodeAngles, openEnd, SIDES, withEnd } from './src/world/worldsEnd';",
       "export { SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from './src/world/shore';",
       "export { CoastLine, GREEN, cut } from './src/scenes/overworld/terrain/coast';",
       "export { DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
@@ -77,7 +77,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt, FINLAND_COAST, FINLAND_ISLANDS, generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd, SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore, CoastLine, GREEN, cut } =
+const { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt, FINLAND_COAST, FINLAND_ISLANDS, generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, linkBetween, SIDES, openEnd, withEnd, SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore, CoastLine, GREEN, cut } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -969,7 +969,12 @@ function checkWorldsEnd() {
         if (tiles.some(({ x }) => x === 0 || x === gridW - 1)) fault(`${state}: it runs into the side of the world`);
         if (tiles.some(({ x, y }) => inPool(end, x, y))) fault(`${state}: the map is walked on`);
         // The nodes round the place stand beside all ground, each with room of its own.
-        const nodes = Object.entries(nodeAngles(end, (x, y) => !!land[y]?.[x])).map(([world, angle]) => ({ world, at: around(end, angle, NODE_OUTSIDE) }));
+        const taken = (x, y) => !!land[y]?.[x] || inPool(end, x, y);
+        const angles = nodeAngles(end, taken);
+        for (const side of SIDES) side.slice(1).forEach((world, i) => {
+          if (linkBetween(end, angles[side[i]], angles[world], taken).some(([x, y]) => taken(Math.round(x), Math.round(y)))) fault(`${state}: the link from World ${side[i]} to World ${world} lies on the ground that is walked on`);
+        });
+        const nodes = Object.entries(angles).map(([world, angle]) => ({ world, at: around(end, angle, NODE_OUTSIDE) }));
         for (const { world, at: [x, y] } of nodes) {
           if (land[Math.round(y)]?.[Math.round(x)]) fault(`${state}: the node of World ${world} stands on the ground that is walked on`);
           if (nodes.some((other) => other.world !== world && Math.hypot(other.at[0] - x, other.at[1] - y) < 2)) fault(`${state}: the node of World ${world} touches another one`);

@@ -2670,9 +2670,9 @@ const FAULTS = [
   {
     name: 'a link of the nodes of World 10 crosses the area',
     because: /links lie on the ground/,
-    file: 'src/scenes/overworld/worldsEnd.ts',
-    find: 'const BETWEEN = 4.6;',
-    put: 'const BETWEEN = -3;',
+    file: 'src/world/worldsEnd.ts',
+    find: 'const BOW = 4.6;',
+    put: 'const BOW = -3;',
     seenBy: '^overlook map: reset',
   },
   {
@@ -4226,6 +4226,13 @@ const FAULTS = [
     file: 'src/world/worldsEnd.ts',
     find: 'const POOL = { x: 6,',
     put: 'const POOL = { x: 9,',
+  },
+  {
+    name: 'map: a link at the end of World 10 bows out over the ground',
+    because: /the end of World 10.*the link from World/,
+    file: 'src/world/worldsEnd.ts',
+    find: 'if (!way.some(([x, y]) => open(Math.round(x), Math.round(y)))) return way;',
+    put: 'return way;',
   },
   {
     name: 'map: the place at the end of World 10 is open while its golem stands',
