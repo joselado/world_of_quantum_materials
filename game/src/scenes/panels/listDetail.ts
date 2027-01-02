@@ -91,6 +91,8 @@ export interface ListDetailColumns {
   // goes through the list: the whole height for a list of several pages (renderListColumn),
   // and the tallest pane for a shorter one (standStill).
   floor?: number;
+  // How large the way out is, once it was measured.
+  button?: { width: number; height: number };
   leftX: number;
   leftColW: number;
   dividerX: number;
@@ -590,14 +592,15 @@ export function renderWayOut(
 }
 
 // What a pane without a status line leaves free at its foot for a way out in the corner.
-export function wayOutRoom(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { wayOut }: ListDetailColumns): number {
-  return inCorner(wayOut) ? wayOutSize(scene, container, wayOut).height + 10 : 0;
+export function wayOutRoom(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, columns: ListDetailColumns): number {
+  return inCorner(columns.wayOut) ? wayOutSize(scene, container, columns).height + 10 : 0;
 }
 
 // What is free left of a way out in the corner, for what shares its row: the middle and the
 // width, the width of what stays in the middle of the column, and how tall the button is.
-export function besideWayOut(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { wayOut, rightColLeft, rightColW }: ListDetailColumns) {
-  const { width, height } = wayOutSize(scene, container, wayOut);
+export function besideWayOut(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, columns: ListDetailColumns) {
+  const { rightColLeft, rightColW } = columns;
+  const { width, height } = wayOutSize(scene, container, columns);
   const room = rightColW - width - BESIDE_WAY_OUT;
   return { x: rightColLeft + room / 2, room, centred: rightColW - 2 * (width + BESIDE_WAY_OUT), height };
 }
@@ -625,11 +628,13 @@ export function aroundWayOut(columns: ListDetailColumns, { room, height }: { roo
   };
 }
 
-function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, wayOut: WayOut) {
-  const sample = scene.addDialogueButtonAt(container, -1000, -1000, wayOut, () => {});
-  const { width, height } = sample;
-  sample.destroy();
-  return { width, height };
+function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, columns: ListDetailColumns) {
+  if (!columns.button) {
+    const sample = scene.addDialogueButtonAt(container, -1000, -1000, columns.wayOut, () => {});
+    columns.button = { width: sample.width, height: sample.height };
+    sample.destroy();
+  }
+  return columns.button;
 }
 
 // The way out in the corner of a panel that has no columns.

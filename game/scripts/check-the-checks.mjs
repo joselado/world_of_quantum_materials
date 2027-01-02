@@ -2332,7 +2332,7 @@ const FAULTS = [
   },
   {
     name: 'a button on two lines pushes its panel off the screen',
-    because: /reaches/,
+    because: /bottom \d+ > 480/,
     file: 'src/scenes/panels/listDetail.ts',
     find: 'if (bottom <= PANE_FLOOR) return bottom;',
     put: 'if (bottom > 0) return bottom;',
