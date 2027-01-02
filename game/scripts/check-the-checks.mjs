@@ -2707,6 +2707,14 @@ const FAULTS = [
     seenBy: '^phone: the title',
   },
   {
+    name: 'a long topic of the Tutorial loses its paragraphs',
+    because: /is not its own text/,
+    file: 'src/scenes/panels/hubStations.ts',
+    find: "body.includes('\\n\\n') ? pagesOfParagraphs(probe, body, first, budget, first) : ",
+    put: '',
+    seenBy: '^tutorial: a topic keeps',
+  },
+  {
     name: 'a press without the price has no answer',
     because: /without the price/,
     file: 'src/scenes/panels/listDetail.ts',

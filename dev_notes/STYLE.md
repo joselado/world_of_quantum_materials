@@ -698,8 +698,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   the save has reached (its own short `listLabel` where a topic has one, its full `title`
   otherwise), paginated once the set outgrows one page; the right column shows the selected
   topic's full title, its picture and its body. The body stands at `12 * min(fontScale, 1.5)`px and never shrinks:
-  a topic longer than the pane goes on over further pages, broken between sentences
-  (`ui/text.ts`'s `pagesOfSentences`), with the same two arrows and page number as a list
+  a topic longer than the pane goes on over further pages, broken between paragraphs or sentences
+  (`ui/text.ts`'s `pagesOfParagraphs` and `pagesOfSentences`), with the same two arrows and page number as a list
   (`listDetail.ts`'s `addPageTurns`) at the foot of the pane. Every
   listed topic is visible up front rather than reachable only by paging through the rest, and
   the list grows as the playthrough does -- Story Mode lists only discovered topics, in the

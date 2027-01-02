@@ -2347,6 +2347,44 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // What is read at the map stands over it and never on it, at every text size and text length,
   // and its one large button is the way on: the next epoch where it can be begun, and under it
   // what begins anew and what is kept. Two quick presses begin nothing.
+  // A topic of several paragraphs is cut into pages between them or between sentences, and
+  // what stands on a page is a piece of the text as it is written, with its empty lines.
+  async function testTopicKeepsParagraphs() {
+    await resetRegistryOnly();
+    await jumpToScene('Hub', {});
+    if (!(await waitScene('Hub', 12000))) return { pass: false, detail: 'the Lab never opened' };
+    const walk = await page.evaluate(async () => {
+      const { showTutorialTopics } = await import('/src/scenes/panels/hubStations.ts');
+      const { visibleTutorialPages } = await import('/src/data/tutorial.ts');
+      const { tr } = await import('/src/i18n/index.ts');
+      const { registry, scene } = window.__game;
+      const hub = scene.getScene('Hub');
+      const flat = (list) => list.flatMap((o) => [o, ...(o.list ? flat(o.list) : [])]);
+      const problems = [];
+      let pages = 0;
+      for (const superposition of [false, true])
+        for (const size of [1, 1.5, 2]) {
+          registry.set('superpositionMode', superposition);
+          registry.set('fontScale', size);
+          const topics = visibleTutorialPages(registry);
+          for (const [i, { body, title }] of topics.entries()) {
+            const whole = tr(body);
+            if (!whole.includes('\n\n')) continue;
+            hub.closeDialogue();
+            hub.tutorialSelectedIndex = i;
+            hub.tutorialPage = 0;
+            showTutorialTopics(hub);
+            const read = flat(hub.dialogueContainer.list).filter((o) => typeof o.text === 'string' && !o.input).map((o) => o.text).sort((a, b) => b.length - a.length)[0];
+            pages++;
+            if (!whole.startsWith(read)) problems.push(`${title}${superposition ? ' in Superposition Mode' : ''} at ${size} begins "${read.slice(0, 60)}" and is not its own text`);
+          }
+        }
+      hub.closeDialogue();
+      return { problems, pages };
+    });
+    return { pass: walk.pages > 0 && !walk.problems.length, detail: walk.problems.join('; ') || `${walk.pages} topics of several paragraphs keep their empty lines` };
+  }
+
   async function testOverlookInView() {
     await resetRegistryOnly();
     await page.evaluate(() => {
@@ -14563,6 +14601,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overlook map: a fight beside it', () => testOverlookFight());
   add('overlook map: reset rivals', () => testOverlookReset());
   add('overlook map: begin the next epoch', () => testBeginEpoch());
+  add('tutorial: a topic keeps its paragraphs', testTopicKeepsParagraphs);
   add('overlook map: the map stays in view', testOverlookInView);
   add('phone: the map stays in view', () => onPhone(testOverlookInView));
 

@@ -3767,7 +3767,8 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryLog`'s pane does the same with `pagesOfParagraphs(probe, shown, whole, budget)`, which
+first page. A topic of several paragraphs and `showStoryLog`'s pane do the same with
+`pagesOfParagraphs(probe, shown, whole, budget, first)`, which keeps the empty lines,
 prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
 `turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
