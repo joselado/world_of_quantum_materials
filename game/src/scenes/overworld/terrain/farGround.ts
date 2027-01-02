@@ -68,7 +68,9 @@ interface Country {
   next: number | null;
 }
 const made = new WeakMap<TerrainPlan, Country>();
+// How long it is built on in a frame. The coast takes twice the work of any other land.
 const SLICE_MS = 0.5;
+const COAST_SLICE_MS = 1;
 let ink = new LandWriter();
 // The country drawn last. All of them write with the same ink.
 let drawn: Country | null = null;
@@ -100,7 +102,7 @@ export function drawFarGround(g: Phaser.GameObjects.Graphics, view: TerrainView,
   const [x, y] = [Math.round(view.camX), Math.floor(view.camY)];
   if (of.next !== null || of.laidFor.x !== x || of.laidFor.y !== y) lay(of, view, relief, x, y);
   for (const { piece, from, to } of of.laid) g.addLand(piece, from, to);
-  goOn(of, performance.now() + SLICE_MS);
+  goOn(of, performance.now() + (view.plan.coast?.north ? COAST_SLICE_MS : SLICE_MS));
 }
 
 function countryOf(plan: TerrainPlan): Country {
