@@ -49,7 +49,7 @@ const SHELLS = [
   { count: 44, reach: 1, color: 0x5fb4ff },
 ];
 const TILT = 0.34;
-const TURN_MS = 50000;
+const TURN_MS = 60000;
 // How far the shells turn against each other, and how far each node floats of its own, so that
 // none stands still where its way turns back.
 const AGAINST = 0.16;
@@ -62,9 +62,10 @@ const GATHERED = 1.5;
 const RUN_MS = 760;
 const LINK_MS = 200;
 const LIGHTING_MS = 480;
-// Where a light may rest: in the front half of the net, this far from the heart and not under
-// it, and with its whole crystal beside what stands on the screen and the player's crystal.
-const FRONT = 0.34;
+// Where a light may rest: not far back in the net, this far from the heart and not under
+// it, and with its whole crystal in the picture, beside what stands on the screen and the player's
+// crystal.
+const FRONT = 0.28;
 const HEART_ROOM = 78;
 const ROOM = 20;
 const PLAYER_BOX = { side: 50, above: 72, below: 60 };
@@ -74,8 +75,8 @@ const APART = 125;
 const TOO_NEAR = 66;
 // How far ahead the ways of the nodes are looked at, in steps, and how long before its place
 // is covered a light goes on.
-const AHEAD_MS = 12000;
-const STEP_MS = 400;
+const AHEAD_MS = 18000;
+const STEP_MS = 500;
 const LEAVE_MS = 1500;
 const LOOK_EVERY_MS = 200;
 // A wave goes to the heart and out again in this time, and faster while it decides.
@@ -461,7 +462,7 @@ export class Thought {
       }
     }
     // A new round goes to any of the good ones, and a light that goes on to one that is near.
-    const worth = ({ node, stays, apart }: (typeof all)[number]) => stays / 1000 - Math.max(0, APART - apart) / 8 + (from === this.core ? 4 * Math.random() : -2.5 * wayTo(node).length);
+    const worth = ({ node, stays, apart }: (typeof all)[number]) => stays / 1000 - Math.max(0, APART - apart) / 8 + (from === this.core ? 4 * Math.random() : -2 * wayTo(node).length);
     const [best] = all.filter((one) => one.stays).map((one) => ({ node: one.node, worth: worth(one) })).sort((a, b) => b.worth - a.worth);
     return best ? wayTo(best.node) : null;
   }
@@ -472,7 +473,9 @@ export class Thought {
     const heart = onScreen(this.root.x, this.root.y);
     const you = onScreen(PLAYER_POS.x, PLAYER_POS.y);
     const { side, above, below } = PLAYER_BOX;
-    return [...this.covered(), new Phaser.Geom.Rectangle(you.x - side, you.y - above, 2 * side, above + below)].map((r) => ({ x0: r.x - heart.x - ROOM, x1: r.right - heart.x + ROOM, y0: r.y - heart.y - ROOM, y1: r.bottom - heart.y + ROOM }));
+    const { Rectangle } = Phaser.Geom;
+    const beside = [-FIELD_W, FIELD_W].map((x) => new Rectangle(x, 0, FIELD_W, FIELD_H));
+    return [...this.covered(), ...beside, new Rectangle(you.x - side, you.y - above, 2 * side, above + below)].map((r) => ({ x0: r.x - heart.x - ROOM, x1: r.right - heart.x + ROOM, y0: r.y - heart.y - ROOM, y1: r.bottom - heart.y + ROOM }));
   }
 
   // A light whose node is about to be covered, or to meet the node of another light, goes on.

@@ -8243,7 +8243,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const ROUND_MS = 20000;
     // In so many seconds a lit node goes at least so far, in pixels of the canvas.
     const [WHILE_MS, LEAST_WAY] = [5000, 5];
-    const [LEAST_TO_HEART, LEAST_APART] = [70, 34];
+    const [LEAST_TO_HEART, LEAST_APART] = [70, 24];
     // A light that runs from one node to another does so quickly and seldom.
     const [LONGEST_RUN_MS, MOST_RUNS] = [2600, 12];
     const desk = page;

@@ -4394,11 +4394,11 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
   - Three of its nodes carry a light and strike. They are larger than the others, glow in the colour of the world of
     what they host, colour the links around them and the one to the heart, and have no sign on them. They move,
     tilt and take the waves with the net like every other node, and nothing in the net stands still.
-  - As a round begins the three lights leave the heart and run along the links to their nodes. A lit node is always
-    in the front half of the net, clear of every plate and of the player's crystal, and never in front of the heart
+  - As a round begins the three lights leave the heart and run along the links to their nodes. A lit node is never
+    far back in the net, always clear of every plate and of the player's crystal, and never in front of the heart
     or below it. Before its node comes to such a place, a light runs on along the links to one that is coming to a
-    free place, in about a second and some six times a minute for the three together. So the net turns once in
-    50 s: at a faster turn the lights would run on all the time.
+    free place, in about a second and some eight times a minute for the three together. So the net turns once in
+    a minute: at a faster turn the lights would run on all the time.
   - A light that gathers for an Ultimate is half as large again, beats, and stays with its node over the end of the
     round until it strikes.
   - Its crystals grow as its life goes.
