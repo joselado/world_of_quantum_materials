@@ -6169,6 +6169,60 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: 'two workers stopped and the music came back twice, and nothing is kept while it is off' };
   }
 
+  // The ways on which one comes back to a Modern score. A score that still sounds, because what
+  // was asked for after it was never ready, goes on and does not begin again. In the last Lab
+  // the battle of its wilds is mixed ahead, and during a battle there, of any world, the
+  // score of the Lab is, so that both begin in the frame they are asked for.
+  async function testModernComesBack() {
+    const problems = await page.evaluate(async () => {
+      const { music } = await import('/src/audio/music.ts');
+      const { LAB_SCORE, addLastScores } = await import('/src/ultraquantum/scores.ts');
+      const problems = [];
+      const before = { style: music['style'], wanted: music['wanted'] };
+      const until = async (so, ms) => {
+        const by = performance.now() + ms;
+        while (!so() && performance.now() < by) await new Promise((r) => setTimeout(r, 30));
+        return so();
+      };
+      const sounding = () => music['active'];
+      // One call to the page may take 45 seconds in all, so the first wait in vain ends it.
+      const begins = (key) => until(() => sounding()?.key === key, 20000);
+      const held = (key) => until(() => music['openings'].some((o) => o.key === key && o.stream.ready), 20000);
+      addLastScores();
+      try {
+        music.setStyle('mute');
+        music.setStyle('modern');
+        music.play('overworld:2');
+        if (!(await begins('overworld:2'))) return ['overworld:2 never began'];
+        const first = sounding();
+        music.play('overworld:5');
+        music.play('overworld:2');
+        await until(() => sounding() !== first, 5000);
+        if (sounding() !== first) problems.push('a score that never stopped begins again');
+        if (music['current'] !== 'overworld:2') problems.push(`the engine plays ${music['current']}`);
+
+        music.play(LAB_SCORE);
+        if (!(await begins(LAB_SCORE))) return [...problems, 'the score of the last Lab never began'];
+        if (!(await held('battle:10'))) return [...problems, 'the battle of the wilds of the last Lab is not mixed ahead'];
+        for (const battle of ['battle:10', 'battle:4']) {
+          music.play(battle);
+          if (!(await begins(battle))) return [...problems, `${battle} never began`];
+          if (!(await held(LAB_SCORE))) return [...problems, `the score of the last Lab is not mixed ahead in ${battle}`];
+          music.play(LAB_SCORE);
+          if (sounding()?.key !== LAB_SCORE) problems.push(`the score of the last Lab is not there in the frame after ${battle}`);
+          await begins(LAB_SCORE);
+        }
+      } finally {
+        music.setStyle('mute');
+        music.setStyle(before.style);
+        if (before.wanted) music.play(before.wanted);
+      }
+      return problems;
+    });
+    if (problems.length) return { pass: false, detail: problems.join(' | ') };
+    return { pass: true, detail: 'a score that never stopped goes on, and the last Lab has its music ready on both ways' };
+  }
+
   // What the Modern music may take from the picture. A concert hall stops the main thread
   // while it is built, so no piece may build one in the frame it begins in. Samples that no
   // piece is waiting for are made by one worker, and a piece that is waiting overtakes them.
@@ -14193,6 +14247,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('save: what an older save holds', testStaleFields);
   add('music: every Modern score', testModernScores);
   add('music: a worker that stops', testModernRecovery);
+  add('music: one comes back to a score', testModernComesBack);
   add('music: no click in the Modern music', testModernClicks);
   add('music: it leaves the picture its time', testModernIsLight);
   add('sound: the interface and its volumes', testSounds);

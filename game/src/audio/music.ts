@@ -1533,6 +1533,8 @@ interface Hall {
 // through, and what takes the rest of it out of the graph once it is silent.
 interface Session {
   gain: GainNode;
+  // What a Modern score is mixed by.
+  stream?: StemStream;
   end: () => void;
 }
 interface ClassicSession extends Session {
@@ -1957,6 +1959,12 @@ class MusicEngine {
       return;
     }
     this.readyHalls(ctx);
+    // It still sounds, since the score that was asked for after it has not begun. So it goes on.
+    if (this.active?.modern === modern && !this.active.stream?.lost) {
+      if (!which.startsWith('battle:')) this.left = null;
+      void this.prepare(which);
+      return;
+    }
     // A world whose music a battle interrupted goes on after it from the section it
     // was nearest to, and everything else begins at the beginning: a walk with a
     // battle every half minute would otherwise hear the same opening bars for as long
@@ -2078,7 +2086,7 @@ class MusicEngine {
   private openModern(ctx: BaseAudioContext, score: ModernScore, stream: StemStream, gain: GainNode) {
     const { place, end } = this.modernSession(ctx, score, gain);
     const { sampleRate } = ctx;
-    const session: Session = { gain, end: () => { end(); stream.close(); } };
+    const session: Session = { gain, stream, end: () => { end(); stream.close(); } };
     const feed = (startAt: number): Feed => {
       const first = Math.round(startAt * sampleRate);
       let placed = 0;
