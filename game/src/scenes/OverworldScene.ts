@@ -1419,8 +1419,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // that layer where it has air of its own, and else stays behind the mist and the land.
     if (this.groundAir && !this.horizon?.mist) for (const thing of farThings) this.children.bringToTop(thing);
     this.checkTerrainPlan();
-    this.standingGfx = layer();
+    // The path through the sea lies over the land and behind the ball of the last world.
     this.risen?.raisePath();
+    this.standingGfx = layer();
     addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
@@ -3692,7 +3693,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // consumers that show something *of* it (the aperture, the seam, the haze)
   // each read `open` themselves.
   private gateView(): GateView {
-    const open = this.isRivalDefeated() || this.apart;
+    // The end of the last world keeps the state that one came with, since the save already has
+    // another one while one leaves it.
+    const open = this.hasEnd() ? this.endState !== 'shut' : this.isRivalDefeated() || this.apart;
     return {
       row: this.goalTile.y,
       lane: this.goalTile.x - this.camPos.x,

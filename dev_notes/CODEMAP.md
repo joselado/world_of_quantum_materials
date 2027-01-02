@@ -3271,7 +3271,8 @@ array it was given where nothing changes, because the terrain plan and the kept 
 belongs to the map and what lies beside it, and `edgeOf` is the last row of the land, behind which there is the sea.
 
 `OverworldScene.hasEnd()` says whether this land has the rows, and `endState` is settled in `init()` for the
-whole visit. What it decides is where one can walk (`walkable`) and whether the map is there (`endPlace`). The land that
+whole visit. What it decides is where one can walk (`walkable`), whether the map is there (`endPlace`) and whether the ball is
+(`gateView`'s `open`), since the save may already have the golem standing again while one leaves. The land that
 is drawn is `groundSeen()`, the ground with the place open, also while the golem stands. It is one and the same
 array as long as its content is, so that nothing is built again after a fight or after the golem's fall.
 `plan.passRow` is the row of the pass in it, which the network and the event horizon go by, and `plan.farEdgeRow` the last
@@ -3325,8 +3326,8 @@ drawn by the program of its neighbours (`art/airPipeline.ts`'s `inAir`). At the 
 what stands in the sea, and `skyGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
 ultraquantum road), so these layers, the sea and the picture are one batch. They come before `farGfx`, since all of the land lies
 nearer than that sea. At the south shore it is the one of the
-landmarks on the horizon, which come right before. The path is drawn right under `frameShade` and goes with what
-follows it. Keep this order when something is added there.
+landmarks on the horizon, which come right before. The path is drawn after the land and the air over it and before
+`standingGfx`, which has the ball of the last world. Keep this order when something is added there.
 
 **What rises from it** is `ultraquantum/risen.ts`'s `Risen(scene, place)`, made by `OverworldScene.addRisen()` in the
 edition alone. Its picture is painted once per epoch as far as it stands out of the water (`mountain.ts`'s `paintMountain`, or

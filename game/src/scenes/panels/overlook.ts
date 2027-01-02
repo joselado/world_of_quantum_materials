@@ -75,8 +75,8 @@ import type { BandHost } from './mapBand';
 //
 // Resetting the rival of the world the player is standing in -- which can only
 // be The Adapted, since the map lies in World 10 -- changes that world under
-// their feet: the open place this panel was opened in is there only while The
-// Adapted is beaten. The world is re-entered from its far end
+// their feet: the map this panel was opened at and the way to it are there
+// only while The Adapted is beaten. The world is re-entered from its far end
 // (`advanceToWorld(world, 'goal')`), which puts the player at the pass mouth
 // facing a rival that stands again.
 const MAP_H = 180;
