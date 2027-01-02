@@ -2001,13 +2001,14 @@ class MusicEngine {
 
   // What the game is likely to ask for next in the Modern style: the battle
   // of the world the player walks in, or that world again after its battle,
-  // and the Lab. Their samples are made and their first seconds mixed while the
-  // current score plays, so a battle starts on its music, and those of the worlds
-  // left behind are let go of.
+  // and the Lab. A score with a list of its own (scoresAfter) has that list instead, and a
+  // battle in its land leads back to it, whichever world the battle is of. Their samples
+  // are made and their first seconds mixed while the current score plays, so a battle
+  // starts on its music, and those of the worlds left behind are let go of.
   private async prepare(which: string) {
     const { asked, left } = this;
     const world = which.split(':')[1];
-    const next = scoresAfter(which);
+    const next = scoresAfter(which) ?? (left && scoresAfter(left.key) && [left.key]);
     if (!next && (world !== '1' || which === 'battle:1')) this.worldHeld = world;
     const keys = new Set([...(next ?? [`overworld:${this.worldHeld}`, `battle:${this.worldHeld}`]), 'overworld:1', which]);
     const zones = [...keys].flatMap((key) => zonesOf(modernScore(key)!));
