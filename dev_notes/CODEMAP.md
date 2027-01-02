@@ -4803,6 +4803,8 @@ drawn once for all rows, so that panel asks `footHeight()` before it. Anderson's
 list+detail layout: `renderCancelFarewellFooter` has "Never mind" in the middle and Farewell in the
 corner through `toCorner`, as `renderFarewellFooter` has, and so do Stats, Settings and Title Screen. `component-check`'s
 `__wayOutFaults` measures the corner in every panel, and its `every row` tests that the lower edge stands still, with a full save and with a young one.
+The size of the way out and of the foot it compares with are measured once for the same words, text size and
+language (`remembered`), so a panel that is drawn anew on each press measures no button again.
 
 `DETAIL_STAGE_H` (`104`) and
 `DETAIL_CRYSTAL_SIZE` (`44`) are the art-block height/crystal size the detail-pane openers

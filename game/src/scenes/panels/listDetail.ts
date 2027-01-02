@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { capitals, composed, say, tr } from '../../i18n';
+import { capitals, composed, language, say, tr } from '../../i18n';
 import { makeMoveIcon } from '../../art/moveIcons';
 import { addQumatessenceIcon } from '../../ui/qumatessence';
 import type { GuardianPanelHost } from '../OverworldScene';
@@ -91,8 +91,6 @@ export interface ListDetailColumns {
   // goes through the list: the whole height for a list of several pages (renderListColumn),
   // and the tallest pane for a shorter one (standStill).
   floor?: number;
-  // How large the way out is, once it was measured.
-  button?: { width: number; height: number };
   leftX: number;
   leftColW: number;
   dividerX: number;
@@ -628,13 +626,22 @@ export function aroundWayOut(columns: ListDetailColumns, { room, height }: { roo
   };
 }
 
-function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, columns: ListDetailColumns) {
-  if (!columns.button) {
-    const sample = scene.addDialogueButtonAt(container, -1000, -1000, columns.wayOut, () => {});
-    columns.button = { width: sample.width, height: sample.height };
+// What was measured on a throwaway button or foot, which is the same each time a panel
+// opens or is drawn anew with the same words, text size and language.
+const measured = new Map<string, unknown>();
+function remembered<T>(scene: Phaser.Scene, what: string, measure: () => T): T {
+  const key = `${language()} ${fontScale(scene)} ${isHandheldDevice()} ${what}`;
+  if (!measured.has(key)) measured.set(key, measure());
+  return measured.get(key) as T;
+}
+
+function wayOutSize(scene: GuardianPanelHost, container: Phaser.GameObjects.Container, { wayOut }: ListDetailColumns) {
+  return remembered(scene, wayOut, () => {
+    const sample = scene.addDialogueButtonAt(container, -1000, -1000, wayOut, () => {});
+    const { width, height } = sample;
     sample.destroy();
-  }
-  return columns.button;
+    return { width, height };
+  });
 }
 
 // The way out in the corner of a panel that has no columns.
@@ -971,7 +978,11 @@ export function standStill(
   const sold = panes.filter((pane) => pane.label);
   const status = longest((sold.length ? sold : panes).map((pane) => pane.status));
   const label = longest(sold.map((pane) => pane.label));
-  const end = status ? footHeight({ scene, columns, status, ...foot, confirm: label ? { label, onClick: () => {} } : undefined }) : wayOutRoom(scene, container, columns);
+  const end = status
+    ? remembered(scene, [columns.wayOut, status, label, foot.statusCap, foot.gapAfterStatus].join('|'), () =>
+        footHeight({ scene, columns, status, ...foot, confirm: label ? { label, onClick: () => {} } : undefined })
+      )
+    : wayOutRoom(scene, container, columns);
   columns.floor = Math.min(PANE_FLOOR, Math.ceil(top + words + end));
 }
 
