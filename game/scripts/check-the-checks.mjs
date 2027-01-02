@@ -1312,6 +1312,14 @@ const FAULTS = [
     seenBy: '^text: a label is drawn once',
   },
   {
+    name: 'no wild comes back to a walked world',
+    because: /something stayed away/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: '    while (this.respawnWild(open)) changed = true;\n',
+    put: '',
+    seenBy: '^overworld: a walked world fills up again',
+  },
+  {
     name: 'a wild comes back at the first place that suits it',
     because: /do not fall evenly/,
     file: 'src/scenes/OverworldScene.ts',
