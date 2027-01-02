@@ -75,6 +75,28 @@ export function nodeAngles(end: End, open: (x: number, y: number) => boolean): R
   return Object.fromEntries(Object.entries(ANGLE).map(([world, degrees]) => [world, place(degrees)]));
 }
 
+// The nodes on the two sides of the roads, from the far one to the near one. Each sends to
+// the ones next to it.
+export const SIDES = [[5, 3, 1, 2, 4], [6, 7, 10, 9, 8]];
+// A link from node to node bows out of the clearing, so many tiles at its middle. Where the ground
+// of the world behind the pass is wide, it bows less, so that it lies beside what is walked on.
+const BOW = 4.6;
+const LINK_STEPS = 4;
+export function linkBetween(end: End, a: number, b: number, open: (x: number, y: number) => boolean): [number, number][] {
+  const middle = a + ((((b - a) % 360) + 540) % 360 - 180) / 2;
+  const bowed = (outside: number): [number, number][] => {
+    const [p, q, r] = [around(end, a, NODE_OUTSIDE), around(end, middle, outside), around(end, b, NODE_OUTSIDE)];
+    const on = (from: [number, number], to: [number, number], k: number): [number, number] => [from[0] + (k / LINK_STEPS) * (to[0] - from[0]), from[1] + (k / LINK_STEPS) * (to[1] - from[1])];
+    const steps = Array.from({ length: LINK_STEPS }, (_, k) => k + 1);
+    return [p, ...steps.map((k) => on(p, q, k)), ...steps.map((k) => on(q, r, k))];
+  };
+  for (let outside = BOW; outside > NODE_OUTSIDE; outside -= 0.4) {
+    const way = bowed(outside);
+    if (!way.some(([x, y]) => open(Math.round(x), Math.round(y)))) return way;
+  }
+  return bowed(BOW);
+}
+
 // The state of the place: shut behind the pass, open, or open with the road that leads on.
 export type EndState = 'shut' | 'open' | 'road';
 

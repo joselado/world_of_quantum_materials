@@ -3288,7 +3288,7 @@ visit from `endPlace()` and moved by `follow(view)` in `drawWorld`: a `GroundPic
 `FastGraphics` for all lines, and two small images for each node and each link. They have depths from 0.7 to
 0.76, over the land and under everything that stands on it. The map's picture is painted once for each route
 (`mapTexture`), with the route of the player in it (`EndPlace.route`, the worlds in the order they were visited). `SIDES`
-says which nodes are linked. A `Way` is projected once for all its lines, and only when the camera has moved
+says which nodes are linked, and `linkBetween` how far a link bows out, less where the ground behind the pass is wide. A `Way` is projected once for all its lines, and only when the camera has moved
 (`lay`), which also finds the points that the clearing hides from the eye (`place.level`). Whether a
 world is quiet is asked on each frame (`place.fallen`), so its light goes out as soon as its golem stands.
 Out of sight it all is invisible and costs nothing. A fight near the pass draws it into the arena's picture
