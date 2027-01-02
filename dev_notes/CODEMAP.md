@@ -1957,7 +1957,9 @@ music keyed to the player's progress, is in the spec and is not built.
   `input.keyboard.enabled`.
 - **A motif between the road and a fight** (`ui/motifs/motif.ts`). `motifOf` gives its name from the road and whether
   it is a golem, and `changeScene` with the cover `'facets'` to `'Battle'` lets it close over the screen as it is, builds
-  the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
+  the fight under it, and opens it there. While it closes the screen behind it stands still. `takeFrame`
+  (`ui/framePicture.ts`) copies the last frame on the graphics card into one picture, and only that picture and the motif are
+  drawn (`showOnly`), so that the motif has the frame for itself. A motif gets one number in a frame, how far it is, and its quad lies on the
   corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
   lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
   where no panel comes before. Whoever needs it takes the next step of the same work (`painting` in `motif.ts`), so a press

@@ -1328,6 +1328,14 @@ const FAULTS = [
     seenBy: '^overworld: a walked world fills up',
   },
   {
+    name: 'the Decoherence spreads again in a later epoch',
+    because: /the second epoch begun: the Lab says/,
+    file: 'src/scenes/HubScene.ts',
+    find: 'getEpochUnlocked(this.game.registry) > 1 || ',
+    put: '',
+    seenBy: '^lab: what is said of the Decoherence',
+  },
+  {
     name: 'the whole map is measured for one wild',
     because: /a refill measures \d+ of the/,
     file: 'src/scenes/OverworldScene.ts',

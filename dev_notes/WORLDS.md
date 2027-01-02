@@ -1536,7 +1536,8 @@ last fight (section 8, where the look is still assumed):
   makes them, or the worlds' materials, party to the plan.
 - **It reverses nothing.** The Decoherence stopping is not the light coming
   back, what was learned stays learned, and no world brightens. The ending's
-  cost stands.
+  cost stands. The Decoherence does not spread again either, and the line in the Lab says that it is stabilized in every
+  epoch after the ending.
 - **Epoch 1 never mentions it.** The ending is complete without it; a player
   who never begins a second epoch has the whole story of this game.
 

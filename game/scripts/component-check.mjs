@@ -14242,6 +14242,32 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: seen.join(' and ') };
   }
 
+  // The line of the Lab says that a Decoherence spreads until the ending is told, and never after it.
+  async function testLineOfTheLab() {
+    const all = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((w) => [w, true]));
+    const runs = [
+      ['a new run', { epoch: 1, epochUnlocked: 1, rivalDefeated: {} }, /is spreading/],
+      ['nine golems fallen', { epoch: 1, epochUnlocked: 1, rivalDefeated: { ...all, 10: undefined } }, /is spreading/],
+      ['the ending told', { epoch: 1, epochUnlocked: 1, rivalDefeated: all }, /is stabilized/],
+      ['the second epoch begun', { epoch: 2, epochUnlocked: 2, rivalDefeated: {} }, /is stabilized/],
+      ['the third epoch begun', { epoch: 3, epochUnlocked: 3, rivalDefeated: {} }, /is stabilized/],
+      ['back in the first epoch', { epoch: 1, epochUnlocked: 3, rivalDefeated: {} }, /is stabilized/],
+    ];
+    const problems = [];
+    for (const [what, run, wanted] of runs) {
+      await page.evaluate(async (run) => {
+        await (await import('/src/data/edition.ts')).switchEdition(false);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries({ superpositionMode: false, epochProgress: {}, tutorialTipsEnabled: false, ...run })) r.set(key, value);
+      }, run);
+      await jumpToScene('Hub', {});
+      if (!(await waitScene('Hub'))) return { pass: false, detail: `${what}: the Lab never opened` };
+      const line = await page.evaluate(() => window.__game.scene.getScene('Hub').children.list.map((o) => o.text ?? '').filter((t) => /Decoherence/.test(t)));
+      if (line.length !== 1 || !wanted.test(line[0])) problems.push(`${what}: the Lab says ${JSON.stringify(line)}`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'it spreads until the last golem falls, and is stabilized from then on in every epoch' };
+  }
+
   // The large painted pictures that no scene shows any more are let go as scenes change,
   // and what the last scene used stays (art/keptPictures.ts).
   async function testKeptPictures() {
@@ -15559,6 +15585,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: a world, a battle and a finger', testPhonePlay);
   add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
   add('phone: two quick taps and two fingers', testTapsAndFingers);
+  add('lab: what is said of the Decoherence', testLineOfTheLab);
   add('lab: a list draws its rows once', testRowsDrawnOnce);
   add('phone: every setting under a finger', () => testEverySetting(PHONE));
   add('tablet: every setting under a finger', () => testEverySetting(TABLET));
