@@ -62,10 +62,21 @@ const join = (a: number, b: number, soft: number) => {
   return Math.max(a, b) + (h * h * soft) / 4;
 };
 
+// The coast made last at each end. The land built of a coast is kept from one visit of a world
+// to the next for as long as the coast is the same object (OverworldScene's checkTerrainPlan).
+const made: Record<'south' | 'north', { at: string; coast: Coast } | null> = { south: null, north: null };
+function coastAt(end: 'south' | 'north', numbers: number[], make: () => Coast): Coast {
+  const at = numbers.join();
+  const last = made[end];
+  return last?.at === at ? last.coast : (made[end] = { at, coast: make() }).coast;
+}
+export const southCoast = (start: GridPoint) => coastAt('south', [start.x, start.y], () => capeBefore(start));
+export const northCoast = (end: End) => coastAt('north', [end.x, end.y, end.half.x, end.half.y], () => capeBehind(end));
+
 // The round place lies on a cape. To its left and its right the sea reaches far in, so that
 // one sees it although one looks north, and behind the two bays the coast goes on to both
 // sides. `start` is the tile on which one wakes up.
-export function southCoast(start: GridPoint): Coast {
+function capeBefore(start: GridPoint): Coast {
   const middle = start.y - WAKES;
   const road = middle - MIDDLE;
   // Kept for the next point of the same column.
@@ -90,7 +101,7 @@ export function southCoast(start: GridPoint): Coast {
 
 // Behind the map of the worlds the country ends in a broad cape, and the coast falls back to
 // both sides of it.
-export function northCoast({ x: mx, y: my, half }: End): Coast {
+function capeBehind({ x: mx, y: my, half }: End): Coast {
   const shore = my - half.y - 3.4;
   return {
     from: shore - 4,

@@ -1,4 +1,3 @@
-import { music } from '../audio/music';
 import { fxGraphics, fxImage } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
@@ -12,7 +11,7 @@ import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
 import { Rose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
-import { playFallSfx, playGlorySfx, playMeetingSfx, playRiseSfx, quantumCue } from './sound';
+import { dipScore, playFallSfx, playGlorySfx, playMeetingSfx, playRiseSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // Cataclysm. The light of the whole sky comes down while the light of the ground
@@ -48,7 +47,7 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
   const meetings = Array.from({ length: level + 1 }, (_, i) => FIRST + i * WAVE_MS);
   const last = meetings[level];
   const total = last + FALLOUT_MS;
-  music.duck(total);
+  dipScore(stage, total);
 
   const foot = to.y + GROUND_DROP;
   const [here, there] = [onGround(to.x, foot), onGround(origin.x, origin.y + GROUND_DROP)];
@@ -82,7 +81,7 @@ export function playCataclysm(stage: Stage, { from, to, color, level, onImpact, 
   // closer again while all is still, and far back with the strike.
   moveCamera(scene, to.x - 40, to.y + 50, 1.3, CALL_MS * 0.8);
   playRiseSfx(HOLD_AT);
-  const cue = quantumCue('cataclysm', FIRST);
+  const cue = quantumCue(stage, 'cataclysm', FIRST);
 
   timeline(
     scene,

@@ -2631,7 +2631,7 @@ with a visible far end.
     (`makeBossCrystal` lists what blends normally and what adds in as few runs as it can). The
     painting takes about a tenth of a second at a display scale of 2 and happens when a scene is
     built. The one golem that appears in the middle of a fight, a form of The Adapted, is asked
-    for when its glow begins to rise and painted a few milliseconds a frame (`paintBossAhead`).
+    for at the cast of the attack that sets it off and painted a few milliseconds a frame (`paintBossAhead`).
     The last few atlases are kept, so the map, the gate panel and the battle show the same
     picture. Nothing about the look may move into the frame loop.
   Name label in
@@ -3347,7 +3347,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   labels at Large come down to 17px); every other page renders at the setting's own size.
 - The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
   `!!2x` before it on a mismatch) never wraps. An ultraquantum one has a second line, the price.
-  `btnPx` is checked against every label on the current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  `btnPx` is checked against every label on the current page with a never drawn `Text` in the buttons' own style (`moveButtonStyle`, shared
   with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
   uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
   stack has no room for.
@@ -4221,7 +4221,7 @@ are `DESIGN.md` section 11, and the look of the worlds and their light are `WORL
   row "Swing it at", the quasiparticles under a heading for each attack of Landau and Skłodowska-Curie, the
   active cloud and the active passives, and "Remove" for an impurity.
 - An attack is shown in its ultraquantum animation, looping inside the stage, seen by a camera that stands
-  still (`ultraquantum/smallStage.ts`). The stage is `TUNED_MOVE_STAGE_H` tall. It is
+  still (`ultraquantum/smallStage.ts`). Its sounds play, and the music stays as loud as it is. The stage is `TUNED_MOVE_STAGE_H` tall. It is
   lower where a row of levels or a long text stands under it and at the largest text size, and `DETAIL_STAGE_H` on a
   phone and a tablet, where the button for a finger is higher. The buttons change between the two animations of the same attack, since the row that is chosen stays chosen. A cloud and a passive around the player's crystal, a crystal as
   itself, and an impurity inside the player's crystal.

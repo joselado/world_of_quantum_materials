@@ -208,7 +208,8 @@ export const ENDING_SCORE = 'overworld:ending';
 export function addLastScores() {
   const written = { [LAB_SCORE]: lastLab, 'battle:last1': last1, 'battle:last2': last2, 'battle:last3': last3, [ENDING_SCORE]: ending };
   addModernScores(written, {
-    [LAB_SCORE]: ['battle:last1'],
+    // The wilds of the Lab are those of World 10, with its battle.
+    [LAB_SCORE]: ['battle:last1', 'battle:10'],
     'battle:last1': ['battle:last2', LAB_SCORE],
     'battle:last2': ['battle:last3', LAB_SCORE],
     'battle:last3': [ENDING_SCORE, LAB_SCORE],

@@ -2,12 +2,19 @@ import { landsAfterMs, isUltimateShape } from '../art/attackEffects';
 import { playLanding, playQuantumLaunch, prepareQuantum } from '../audio/cueBank';
 import { music } from '../audio/music';
 import { BREATH_MS, playAttackSfx, type AttackShape } from '../audio/sfx';
+import type { Stage } from './attacks';
+
+// The score goes down under a cast. A demonstration comes again and again for as long as its
+// panel is open, and can end at any moment, so there the score stays as it is.
+export function dipScore(stage: Stage, ms: number, depth?: number) {
+  if (!stage.shown) music.duck(ms, depth);
+}
 
 // The ultraquantum form of an attack is heard as its ordinary one with a layer added
 // (audio/cueBank.ts), and the songs below lie under it. The launch comes as long before
 // the strike as in the ordinary attack, and an Ultimate builds up all of the way to it.
 // `beats` go into the timeline of the attack, and `land` is for each strike.
-export function quantumCue(shape: AttackShape, strike: number): { beats: [number, () => void][]; land: (power?: number) => void } {
+export function quantumCue(stage: Stage, shape: AttackShape, strike: number): { beats: [number, () => void][]; land: (power?: number) => void } {
   const long = isUltimateShape(shape);
   // These two bring the sound of their coming with them.
   const own = long || shape === 'maelstrom' || shape === 'weave';
@@ -15,7 +22,7 @@ export function quantumCue(shape: AttackShape, strike: number): { beats: [number
   if (shape === 'meteor' || shape === 'nova') playAttackSfx(shape, strike);
   return {
     beats: long
-      ? [[strike - BREATH_MS, () => music.duck(2600, 0.06)]]
+      ? [[strike - BREATH_MS, () => dipScore(stage, 2600, 0.06)]]
       : own
       ? []
       : [[Math.max(0, strike - landsAfterMs(shape)), () => playQuantumLaunch(shape)]],
