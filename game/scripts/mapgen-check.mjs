@@ -985,6 +985,8 @@ function checkWorldsEnd() {
         if (state === 'open' && past.length) fault('open: the land does not end behind it');
         // The place lies on dry land. Right behind it is the open sea, and the path alone goes there.
         const coast = new CoastLine(northCoast(end), land);
+        const hole = holeAtCoast(coast, gridW);
+        if (hole) fault(`${state}: the ground has a hole at ${hole}`);
         const shore = Math.max(...Array.from({ length: coast.to - coast.from }, (_, i) => coast.from + i).filter((y) => coast.at(end.x, y) < 0));
         if (tiles.some(({ x, y }) => y > shore + 2 && coast.at(x, y) < DRY)) fault(`${state}: a part of it lies in the sea`);
         if (!Number.isFinite(shore) || end.y - end.half.y - shore > 7) fault(`${state}: the sea is not right behind it`);
@@ -994,6 +996,19 @@ function checkWorldsEnd() {
       totalEnds++;
     }
   }
+}
+
+// The land and the water are cut from the same pieces (landRows.ts's shore), and nothing is left
+// between them. Gives the first piece where something is.
+function holeAtCoast(coast, gridW) {
+  const area = (part) => Math.abs(part.reduce((sum, { x, y }, i) => sum + x * part[(i + 1) % part.length].y - y * part[(i + 1) % part.length].x, 0)) / 2;
+  for (let y = coast.from; y < coast.to; y += 0.5) {
+    for (let x = -5; x < gridW + 5; x += 0.5) {
+      const piece = [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, z: coast.at(x + dx, y + dy) }));
+      if (area(cut(piece, 0, 1)) + area(cut(piece, 0, -1)) < 0.249) return `${x},${y}`;
+    }
+  }
+  return null;
 }
 
 // The round place on the shore where World 1 begins (world/shore.ts), at every size: the rest of
@@ -1030,16 +1045,8 @@ function checkShore() {
       for (const [side, [dx, dy]] of Object.entries(seas)) if (coast.at(wakes.x + dx, wakes.y + dy) > 0) fault(`there is no sea ${side}`);
       if (Array.from({ length: gridW + 40 }, (_, x) => coast.at(x - 20, coast.from - 1)).some((land) => land < 5)) fault('the sea goes on into the world');
       for (let y = start.y; y <= last; y += 0.5) for (let x = -6; x <= 6; x += 0.5) if (coast.at(wakes.x + x, y) > GREEN) fault(`the cape is not all of sand at ${wakes.x + x},${y}`);
-      // The land and the water are cut from the same pieces (landRows.ts's shore), and nothing is left between them.
-      const area = (part) => Math.abs(part.reduce((sum, { x, y }, i) => sum + x * part[(i + 1) % part.length].y - y * part[(i + 1) % part.length].x, 0)) / 2;
-      for (let y = coast.from; y < coast.to; y += 0.5) {
-        for (let x = -5; x < gridW + 5; x += 0.5) {
-          const piece = [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, z: coast.at(x + dx, y + dy) }));
-          if (area(cut(piece, 0, 1)) + area(cut(piece, 0, -1)) > 0.249) continue;
-          fault(`the ground has a hole at ${x},${y}`);
-          [x, y] = [Infinity, Infinity];
-        }
-      }
+      const hole = holeAtCoast(coast, gridW);
+      if (hole) fault(`the ground has a hole at ${hole}`);
       totalShores++;
     }
   }

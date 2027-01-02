@@ -1327,8 +1327,9 @@ pool in it, so nothing here stands higher than the player.
   the strength, and no light runs on its links.
 - **It comes out of the air between 26 and 13 tiles ahead** of the player, and between 44 and 24 in the picture of
   a fight, which is seen from further back.
-- **Behind it is the sea** ("The two shores" below). About seven rows past the map the land goes down to the water, and
-  past it there is no repeated road, no surround and no country.
+- **Behind it is the sea** ("The two shores" below), also while the golem stands. About seven rows past the map the land
+  goes down to the water, and past it there is no repeated road, no surround and no country. Before the golem has
+  fallen the pool is empty and no light stands round the place.
 
 **On the ultraquantum road** the place is the same, on the bright ground of that road.
 
@@ -1349,6 +1350,16 @@ pool in it, so nothing here stands higher than the player.
 - **The coast** is a beach, a white line of foam and the shallows, in the colours of the world's own ground. Nothing
   stands nearer to the water than `3.4` tiles, and hills go down to it over `9`, so the line of the water lies on one
   level all the way round. The cape on which one wakes up is of sand from side to side.
+- **The land before the sea** goes on to the coast as in every world, with the hills beside the road, and nothing of it
+  forms on the skyline. The edge of its road is the traced line from the farthest row on, so the place with the map is
+  round from far away as well (`terrain/farGround.ts`). At the entrance of World 10 the sea is a thin line between the land and the mist. Where the end of the land is
+  more than 84 tiles away, as at the entrance in Macro, the sea is all in the air, and it opens until 68 tiles (`sea.ts`'s `OPENS`),
+  so the last hills come before one sees the water behind them. The air on the skyline has
+  the colour of the foot of the sky, and goes into the dark over the sea between 0.45 of the route and the
+  pass (`sky.ts`'s `skylineAir`). On the ultraquantum road it has one colour all the way.
+- **What stands in the sea comes out of the mist on the walk** (`risen.ts`'s `CLEAR`). Before 0.3 of the route there is nothing of it,
+  its first outline is faint and pale, and it is clear just before the pass. The path comes after it. No mist is
+  drawn for that, since a pale bank before the dark sea shows its edges. The picture of it itself is thin and in the colour of the air.
 - **The mountain** (`ultraquantum/mountain.ts`) has two tops that lean to the outside with a hollow between them, and
   low ridges to both sides. Its left top stands right of the plate with the name of the world. It is a net of facets
   over spurs in five tones of violet, each with the light of its own slope. **The portal** is `8.6` tiles wide and

@@ -7,7 +7,7 @@ import type { ContourPoint, TileContour } from '../../../art/contours';
 import { CANVAS_H, FOCAL, LANE_PX } from '../../../art/perspective';
 import type { ProjectedPoint } from '../../../art/perspective';
 import { DRAW_DISTANCE_TILES, KEPT_TILES, SKYLINE_Y, TILE_SCALE, frame, gridW, laneClipAt, projectInto, projectStanding } from '../projection';
-import { seaInSight, seaTop } from '../sea';
+import { seaInSight, seaPoint, seaTop } from '../sea';
 import { APERTURE_DEPTH, MIST_UNDER_LINE, drawPassAperture, drawSkylineMist, skylineAir } from '../sky';
 import type { Steps } from '../../../art/steps';
 import { drawPhaseBorders } from './borders';
@@ -95,9 +95,9 @@ export function drawTerrain(view: TerrainView) {
 }
 
 // The first row drawn: rows only get thinner with distance, so the thin ones come
-// first. A world that ends at a cliff has nothing past its last row, and no country behind.
+// first. Where the land ends at the sea there is none past its last row.
 function firstRow(view: TerrainView, thinnest: number): number {
-  let first = Math.floor(view.camY - (reliefInView() && !view.overlook ? KEPT_TILES : DRAW_DISTANCE_TILES));
+  let first = Math.floor(view.camY - (reliefInView() ? KEPT_TILES : DRAW_DISTANCE_TILES));
   while (projectedRowPx(view.camY - first) < thinnest) first++;
   return view.overlook ? Math.max(first, view.plan.farEdgeRow) : first;
 }
@@ -110,7 +110,7 @@ const lastStanding = (view: TerrainView) => Math.min(view.plan.tiles.length - 1,
 // before the arena is in view (battle/arenaLand.ts).
 export function* landAhead(view: TerrainView): Steps<void> {
   yield* rowsAhead(view, firstRow(view, MIN_ROW_PX), lastRow(view));
-  if (!view.overlook) yield* farGroundAhead(view);
+  yield* farGroundAhead(view);
   if (networkInView(view)) yield* networkSteps(view);
 }
 
@@ -135,22 +135,37 @@ const farColor = (view: TerrainView) => blend(view.biome.ground, skylineAir(view
 // under it the depth of the canyon or plain ground, which is all there is of the far
 // country where the card does not keep the land.
 export function drawBackdrop(g: Phaser.GameObjects.Graphics, view: TerrainView) {
-  if (view.overlook) return;
   view.mist?.clear();
-  drawSkylineMist(view.mist ?? g, view, view.mist !== null);
   const to = backdropTo();
+  const { coast } = view.plan;
+  if (coast?.north) {
+    // Past the coast there is the sea (../sea.ts), with the mist on its own skyline. Up to
+    // there it lies over the land that is too far to be drawn.
+    // The level land is one plain up to its last row.
+    const hills = reliefInView() !== null;
+    const from = Math.max(SKYLINE_Y, hills ? seaPoint(0, view.camY - coast.to, -dropOf(view.biome.wallTheme)).y : seaPoint(0, view.camY - view.plan.farEdgeRow, 0).y);
+    if (from >= to) return;
+    if (hills) {
+      const [air, ground] = [skylineAir(view), farColor(view)];
+      g.fillGradientStyle(air, air, ground, ground, 1).fillRect(frame.x0, from, frame.x1 - frame.x0, to - from);
+    } else layPlain(g, view, from, to);
+    return;
+  }
+  drawSkylineMist(view.mist ?? g, view, view.mist !== null);
   if (openRows(view)) drawCanyonFloor(g, view, SKYLINE_Y, to);
   else if (reliefInView()) {
     const [air, ground] = [skylineAir(view), farColor(view)];
     g.fillGradientStyle(air, air, ground, ground, 1).fillRect(frame.x0, SKYLINE_Y + MIST_UNDER_LINE, frame.x1 - frame.x0, to - SKYLINE_Y - MIST_UNDER_LINE);
-  } else {
-    beginGround(view, 0);
-    layOnLand(g, 'ground');
-    // In strips, since the drawing gives the air to its corners.
-    g.fillStyle(view.biome.ground, 1);
-    for (let y = SKYLINE_Y; y < to; y += 6) g.fillRect(frame.x0, y, frame.x1 - frame.x0, 6);
-    layOnLand(g, 'off');
-  }
+  } else layPlain(g, view, SKYLINE_Y, to);
+}
+
+function layPlain(g: Phaser.GameObjects.Graphics, view: TerrainView, from: number, to: number) {
+  beginGround(view, 0);
+  layOnLand(g, 'ground');
+  // In strips, since the drawing gives the air to its corners.
+  g.fillStyle(view.biome.ground, 1);
+  for (let y = from; y < to; y += 6) g.fillRect(frame.x0, y, frame.x1 - frame.x0, 6);
+  layOnLand(g, 'off');
 }
 
 // The land kept by the graphics card (landRows.ts), one row after another from
@@ -171,7 +186,8 @@ function drawKeptLand(view: TerrainView, g: LandLayer) {
   g.begin(view, first);
   // Behind everything, so that a crack of a pixel between two pieces of the land
   // shows ground and not the empty frame. Where the sea is seen it does that (../sea.ts).
-  const sea = seaInSight(view) ? seaTop(view) : CANVAS_H;
+  const { coast } = view.plan;
+  const sea = seaInSight(view) && !(coast!.north && coast!.to < first) ? seaTop(view) : CANVAS_H;
   if (wallTheme === 'canyon') drawCanyonFloor(g, view, to, CANVAS_H);
   else if (sea < CANVAS_H) g.fillStyle(view.biome.ground, 1).fillRect(frame.x0, to, frame.x1 - frame.x0, Math.max(0, sea - to));
   else {

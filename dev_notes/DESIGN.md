@@ -45,7 +45,7 @@ owner on 2027-01-01, "the idea is to give a feeling that everything is connected
 round place on a cape (`world/shore.ts`), with a bay of the sea to the left and to the right, since the camera looks
 north and a sea right behind the player would never be seen. The road leads north in view, and the place ends about six rows away. The way
 back to the Lab is offered at the south end of this place, two rows behind the spot where one wakes up, and only to a
-player who has turned around. The other shore is the one behind the map of World 10. Both are there in both
+player who has turned around. The other shore is the one behind World 10, in sight from its first step and behind its golem. Both are there in both
 games and on both roads. No save holds a map, so every run finds the shore when World 1 is opened.
 
 **A beaten rival can be stood back up, from the end of the road.** Once The Adapted has
@@ -2680,7 +2680,8 @@ walked decides it, in every mode.
 
 **What stands in the sea behind the map** rises with the epochs, on both roads, and in the third one walks across to it.
 Asked by the owner on 2027-01-01. Nothing rises before the eyes of the player, since each epoch has its own still
-height.
+height. It stands there also while the golem holds the pass. From the entrance of the world one sees only the mist over the sea, and it
+comes out of it slowly on the walk, asked by the owner on 2027-01-02.
 
 | Epoch | Original road, in the edition | Ultraquantum road |
 |---|---|---|

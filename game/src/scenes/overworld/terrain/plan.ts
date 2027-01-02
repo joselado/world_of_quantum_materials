@@ -26,12 +26,14 @@ export interface TerrainSource {
   midTile: GridPoint;
   biome: Biome;
   // Whether the road stops at this world's far edge instead of running on
-  // past it -- the end of the original World 10, once The Adapted has fallen. It
+  // past it, as at the sea behind World 10. It
   // decides whether the far edge row is drawn as a continuing road or as a
   // real edge with its own boundary curve, bank and rim light.
   endsAtCliff: boolean;
   // The row that edge lies behind, where it is not the first one that is walked on.
   edgeRow?: number;
+  // The row of the pass, where the land goes on behind it and is still of this world.
+  passRow?: number;
   // Where the land ends in the sea, if it does.
   coast?: Coast;
   // Whether the ground is closed all around, and nothing runs on at the far edge (the
@@ -76,7 +78,7 @@ export function* planSteps(given: TerrainSource): Steps<TerrainPlan> {
   yield;
   const seaFrom = seaAhead ? farEdgeRow + SEA_ROWS : null;
   const seaEnd = next && src.biome.wallTheme === 'coast' ? { row: farEdgeRow - SEA_END_ROWS, tiles: withoutSea(tiles[farEdgeRow]) } : null;
-  return { tiles, farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), coast, marks: byRow(src.marks ?? []) };
+  return { tiles, farEdgeRow, passRow: src.passRow ?? farEdgeRow, closed: !!src.closed, mid: src.midTile, contours, features, seaFrom, seaEnd, borders: buildPhaseBorders(tiles, contours, farEdgeRow), coast, marks: byRow(src.marks ?? []) };
 }
 
 function byRow(marks: GroundMark[]): TerrainPlan['marks'] {

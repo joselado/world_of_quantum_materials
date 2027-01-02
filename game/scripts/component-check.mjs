@@ -10137,7 +10137,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { drawEventHorizon, drawGroundNetwork, eventHorizonAt } = await import('/src/scenes/overworld/terrain/materials/consuming.ts');
           const s = window.__game.scene.getScene('Overworld');
           const base = s['terrainView']();
-          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.farEdgeRow + 4 };
+          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.passRow + 4 };
           const hole = eventHorizonAt(at);
           if (!hole) return null;
           const ovalOf = (pts, color) => {
@@ -10249,7 +10249,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const s = window.__game.scene.getScene('Overworld');
         return { place: !!s['worldsEnd'], house: !!s['risen'] };
       });
-      expect('the last pass while it is shut', shut.look === 'own10-' && !nothing.place && !nothing.house, { ...shut, ...nothing });
+      expect('the last pass while it is shut', shut.look === 'own10-' && !nothing.place && nothing.house, { ...shut, ...nothing });
       // What stands behind the map in each quantum epoch, and how large it is from there.
       const seen = [];
       for (const epoch of [1, 2, 3]) {
@@ -11159,9 +11159,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await settle(4);
       const problems = [];
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
-      const enter = async (epoch, { world = 10, fields = {} } = {}) => {
+      const enter = async (epoch, { world = 10, fields = {}, progress = {} } = {}) => {
         await page.evaluate(
-          async ({ epoch, world, fields, ultraquantum }) => {
+          async ({ epoch, world, fields, progress, ultraquantum }) => {
             const { defaultSave } = await import('/src/data/save.ts');
             const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
             const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -11171,9 +11171,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
             registry.remove('mapState');
             if (!ultraquantum) return registry.remove('ultraquantum');
             const { newProgress } = await import('/src/data/edition.ts');
-            registry.set('ultraquantum', { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS });
+            registry.set('ultraquantum', { ...newProgress(), tips: (await import('/src/ultraquantum/tips.ts')).ALL_TIPS, ...progress });
           },
-          { epoch, world, fields, ultraquantum }
+          { epoch, world, fields, progress, ultraquantum }
         );
         await jumpToScene('Overworld', { world, regenerate: true });
         if (!(await waitOverworldActive(world))) throw new Error(`World ${world} never opened`);
@@ -11204,6 +11204,92 @@ async function runSuite(url, { list = false, names = null } = {}) {
       page = desk;
     }
   }
+
+  // World 10 with its golem in the pass, and the same land after it has fallen. The picture is
+  // taken on the walk, without what stands on the road and without the map and its lights, at a
+  // moment that is the same one in both. `behind` is how many rows of it are left to the pass.
+  const landAtPass = (ultraquantum, roads) => () =>
+    onOriginalRoad(ultraquantum, async ({ expect, enter }) => {
+      const look = (behind) =>
+        page.evaluate(async (behind) => {
+          const s = window.__game.scene.getScene('Overworld');
+          const { renderer, loop } = window.__game;
+          const wait = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+          s.scene.pause();
+          const [x, y] = [s.end().x, behind === null ? s.startTile.y : s.goalTile.y + behind];
+          Object.assign(s.camPos, { x, y });
+          s.time.now = 60000;
+          // The far country comes little by little.
+          for (let i = 0; i < 150; i++) s['drawWorld']();
+          const things = s.children.list.filter((o) => o.depth > 0 && o.visible);
+          for (const o of things) o.setVisible(false);
+          // The means of patches of the band where the far country and the sea lie.
+          const take = async () => {
+            const from = loop.frame;
+            while (loop.frame < from + 2) await wait();
+            const [w, h] = [renderer.width, renderer.height];
+            const shot = await new Promise((done) => renderer.snapshotArea(0, Math.round(h * 0.16), w, Math.round(h * 0.3), done));
+            const canvas = document.createElement('canvas');
+            [canvas.width, canvas.height] = [107, 36];
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(shot, 0, 0, 107, 36);
+            return [...ctx.getImageData(0, 0, 107, 36).data];
+          };
+          const picture = await take();
+          // How many of them change without a layer.
+          const shareOf = async (layer) => {
+            if (!layer?.visible) return 0;
+            layer.setVisible(false);
+            const without = await take();
+            layer.setVisible(true);
+            let n = 0;
+            for (let i = 0; i < without.length; i += 4) if (Math.abs(without[i] - picture[i]) + Math.abs(without[i + 1] - picture[i + 1]) + Math.abs(without[i + 2] - picture[i + 2]) > 12) n++;
+            return n;
+          };
+          const wet = await shareOf(s.sea?.water);
+          const far = await shareOf(s['farGfx']);
+          const { risen } = s;
+          const body = risen && (risen.picture ?? risen.light);
+          const seen = { picture, wet, far, state: s['endState'], map: !!s['worldsEnd'], beyond: s['walkable'][s.goalTile.y - 9]?.some(Boolean), risen: body ? (body.visible ? body.alpha : 0) : null };
+          for (const o of things) o.setVisible(true);
+          s.scene.resume();
+          return seen;
+        }, behind);
+      const PLACES = [null, 32, 18];
+      for (const [name, epoch, progress] of roads) {
+        const fields = { rivalDefeated: { 9: true }, encounterDensity: 0, playerHp: 0 };
+        await enter(epoch, { fields, progress });
+        const standing = [];
+        for (const at of PLACES) standing.push(await look(at));
+        // The same land, as the fight leaves it.
+        await page.evaluate(() => {
+          window.__game.scene.getScene('Overworld')['saveMapState']();
+          window.__game.registry.set('rivalDefeated', { 9: true, 10: true });
+        });
+        await jumpToScene('Overworld', { world: 10 });
+        if (!(await waitOverworldActive(10))) throw new Error('World 10 never opened again');
+        await settle(4);
+        const fallen = [];
+        for (const at of PLACES) fallen.push(await look(at));
+        const brief = (list) => list.map(({ picture, ...of }) => of);
+        expect(`${name}: the golem holds the way`, standing.every((s) => s.state === 'shut' && !s.map && !s.beyond) && fallen.every((s) => s.state !== 'shut' && s.map && s.beyond), [brief(standing), brief(fallen)]);
+        expect(`${name}: the sea is there from the first step`, standing.every((s, i) => s.wet > [12, 60, 150][i]), brief(standing));
+        expect(`${name}: the land goes on behind its rows`, standing[0].far > 300 && standing[1].far > 300, brief(standing));
+        const jumps = PLACES.map((_, k) => {
+          const [a, b] = [standing[k].picture, fallen[k].picture];
+          let most = 0;
+          for (let i = 0; i < a.length; i += 4) most = Math.max(most, (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3);
+          return Math.round(most * 10) / 10;
+        });
+        // The ball behind the golem lights the network of the last rows in the colour of the
+        // player, and that light goes with it (dev_notes/WORLDS.md). It is up to 6.3 of 255 in
+        // one patch here, and another land behind the pass is 40 or more.
+        expect(`${name}: the land and the sky stay when the golem falls`, Math.max(...jumps) < 12, jumps);
+        if (ultraquantum) expect(`${name}: what rises from the sea comes out of the mist on the way`, standing[0].risen === 0 && standing[1].risen > 0 && standing[2].risen > standing[1].risen + 0.2 && standing[2].risen < 1, brief(standing));
+      }
+    });
+  const testSeaBehindGolem = landAtPass(false, [['epoch 1', 1], ['epoch 3', 3]]);
+  const testSeaOfBothRoads = landAtPass(true, [['the original road', 3], ['quantum epoch 1', 1, { walking: true, epoch: 1, unlocked: 1 }], ['quantum epoch 3', 1, { walking: true, epoch: 3, unlocked: 3 }]]);
 
   // The mountain behind the map on the original road, and the way through its portal.
   const testPortal = () =>
@@ -11362,7 +11448,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   const testCoastWhole = (quantum) =>
     onOriginalRoad(quantum, async ({ expect, enter }) => {
       if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return;
-      const places = [...['nano', 'meso', 'macro'].map((worldSize) => [1, 1, worldSize]), ...[1, 2, 3].map((epoch) => [10, epoch, 'meso'])];
+      const places = [...['nano', 'meso', 'macro'].map((worldSize) => [1, 1, worldSize]), [10, 1, 'nano'], [10, 2, 'meso'], [10, 3, 'macro']];
       for (const [world, epoch, worldSize] of places) {
         await page.evaluate(() => window.__game.loop.wake());
         await enter(epoch, { world, fields: { worldSize, encounterDensity: 0 } });
@@ -15431,6 +15517,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('lab: the work of an open panel', testWorkOfPanels);
   add('overworld: the shore at the beginning', testShore);
   add('overworld: the open sea of the original game', testOpenSea);
+  add('overworld: the sea behind the golem', testSeaBehindGolem);
   add('overworld: the land meets the sea', () => testCoastWhole(false));
   add('edition: the land meets the sea', () => testCoastWhole(true));
   add('edition: hidden without the switch', testEditionHidden);
@@ -15454,6 +15541,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the ultraquantum road', testQuantumRoad);
   add('edition: the door of the Lab leads back', testDoorOfTheLab);
   add('edition: the mountain with the portal', testPortal);
+  add('edition: the sea behind the golem', testSeaOfBothRoads);
   add('edition: the mirages and the golems', testRoadFights);
   add('edition: from the panel into the fight and back', () => testMotif(true));
   add('edition: a press before the motif is painted', () => testEarlyPress(true));
