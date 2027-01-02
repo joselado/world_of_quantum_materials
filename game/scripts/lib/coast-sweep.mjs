@@ -57,15 +57,16 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     s.playerTile = { x: Math.round(x), y: Math.round(y) };
     s.stepTarget = null;
     s.moving = false;
-    // The far country of a new place comes one stretch in a frame, and one that lies behind a
-    // hill is not seen to come. Most of it is there after the first places.
-    let plain = shot('#000000', 0);
-    for (let i = 0, same = 0; i < 200 && same < (y >= near ? 12 : 1); i++) {
+    // The far country of a new place comes one stretch in a frame, so the three pictures count only
+    // where the first of them is the same again after the last. One that lies behind a hill is not
+    // seen to come, and most of it is there after the first places.
+    let [plain, white, sheet] = [shot('#000000', 0)];
+    for (let i = 0, same = 0; i < 90 && same < (y >= near ? 4 : 1); i++) {
+      [white, sheet] = [shot('#ffffff', 0), shot('#000000', 0xffffff)];
       const was = plain;
       plain = shot('#000000', 0);
       same = plain.every((v, k) => v === was[k]) ? same + 1 : 0;
     }
-    const [white, sheet] = [shot('#ffffff', 0), shot('#000000', 0xffffff)];
     const eye = relief.eyeInView();
     const end = proj.projectStanding(0, proj.COUNTRY_TILES);
     // Behind the map the sea goes to the horizon. Elsewhere the mist lies over the skyline.
