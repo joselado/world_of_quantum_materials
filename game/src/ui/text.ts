@@ -89,8 +89,8 @@ const sentencesOf = (shown: string) => (shown.match(/.+?[.!?]["”)]*(?=\s+["“
 // `budget` on each page where it needs more, since the arrows take their row there. Of all
 // ways to cut it into as few pages as possible, it is the one with no page of a single line,
 // then the one that cuts between paragraphs, or between the lines of a list, and then the one
-// with the most even pages.
-export function pagesOfParagraphs(probe: Phaser.GameObjects.Text, shown: string, whole: number, budget: number): string[] {
+// with the most even pages. `first` is the room on the first page, where that one has less.
+export function pagesOfParagraphs(probe: Phaser.GameObjects.Text, shown: string, whole: number, budget: number, first = budget): string[] {
   const height = (text: string) => probe.setText(composed(text, shown)).height;
   if (height(shown) <= whole) return [shown];
   // With the room for the dots of an Ä on it (ui/translatedText.ts).
@@ -107,7 +107,7 @@ export function pagesOfParagraphs(probe: Phaser.GameObjects.Text, shown: string,
     for (let to = from + 1; to <= pieces.length; to++) {
       page += (page && pieces[to - 1].before) + pieces[to - 1].text;
       const h = height(page);
-      if (h > budget && to > from + 1) break;
+      if (h > (from ? budget : first) && to > from + 1) break;
       const cost = 1e9 + (h <= oneLine ? 1e8 : 0) + (pieces[to]?.before === ' ' ? 1e7 : 0) + h * h + best[to].cost;
       if (!best[from] || cost < best[from].cost) best[from] = { cost, pages: [page, ...best[to].pages] };
     }

@@ -1033,8 +1033,13 @@ game/src/
                                   of the world's battle and of the Lab made ahead and the first
                                   MODERN_AHEAD_S of each mixed (`openings`), so that they begin in
                                   the frame they are
-                                  asked for, and lets go of the rest. setStyle() closes them, so
-                                  nothing mixed is kept while the music is off or Classic.
+                                  asked for, and lets go of the rest. scoresAfter() names what may
+                                  come after a score of the last Lab, and a battle out of that Lab
+                                  leads back to it. A Modern score that is asked for while it still
+                                  sounds, since what was asked for after it was never ready, goes on
+                                  as it is, unless its stream is lost. setStyle() closes the openings
+                                  and lets go of the whole orchestra (sampleBank.release()), so no
+                                  sample and no worker is kept while the music is off or Classic.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the
@@ -1908,7 +1913,8 @@ music keyed to the player's progress, is in the spec and is not built.
   before it is needed, on the scene's UPDATE, so that no single frame carries it: the rival of a
   world during the walk toward it (`OverworldScene.bringBoss`, 2 ms a frame, and at once where the
   player already stands within 20 tiles of it; one that is ready only when it is in sight clears up
-  gradually, `bossSight`), the forms The Adapted takes (`paintBossAhead`),
+  gradually, `bossSight`), the form The Adapted takes next, from the cast of the attack on
+  (`BattleScene.formAgainst`, `paintBossAhead`),
   the two fires of an answer while its question is read (`paintAnswerFiresAhead`), and the Lab's
   guardians while the title is up (`paintLabGuardiansAhead`, `art/guardians/figure.ts`'s
   `paintFiguresAhead`). Whoever needs one that is not finished paints the rest of it there. Two paintings
@@ -2468,9 +2474,9 @@ would bleed into the first move row; each arrow's hit area is its glyph's frame 
 `MENU_ARROW_HIT_PAD` on every side (a `Phaser.Geom.Rectangle` in the `Text`'s local space, which
 Phaser measures from the object's top-left whatever its origin), so the click target is far
 larger than the glyph without the row growing to hold it. Rows are sized to their content:
-`drawMoveMenu` measures every label on the page with a throwaway `Text` in the buttons' own
-style (`moveButtonStyle(btnPx, padY)`, shared with `addMoveButton` so measured heights are
-rendered heights) at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
+`drawMoveMenu` measures every label on the page with one never drawn `Text` (`measureOnly`) in the buttons' own
+style (`moveButtonStyle`, shared with `addMoveButton`), adds the room above and below (`padY`), so measured heights are
+rendered heights, at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
 steps, uniformly across the page, until every label wraps to 2 lines or fewer *and* the rows as
 measured (each button's own height, `MOVE_ROW_GAP` apart) fit the band the panel may occupy
 (`MENU_MIN_TOP` down to `MENU_BOTTOM`, minus the chrome above) -- floored at 9px. Since a page
@@ -2855,8 +2861,9 @@ on a still-living Adapted (a whiffed Ultimate doesn't, guarded by `!whiff`; Kond
 moves never reach that function at all, see `resolveHit`'s own early return) -- it reverse-looks-up `data/materials.ts`'s
 `typesHosting(moveClass)` (every `MaterialType` whose `MOVE_COMPATIBILITY` list actually
 includes that class), picks a real compound of one of those types at random from `allCrystals()`,
-leaving out the one it is wearing (`adaptedAs`),
-and takes on that compound's type and look while keeping the name "The Adapted" (the compound
+leaving out the one it is wearing (`adaptedAs`). `formAgainst` makes this pick at the cast, so that
+its golem is painted while the attack flies. At the landing The Adapted
+takes on that compound's type and look and keeps its name (the compound
 is named only in the log line, `WORLDS.md` §6),
 rebuilding `opponentCrystal`, redrawing the move menu (`drawMoveMenu`, so every button's `!!2x` tag is a mismatch check
 against the form the player is now facing) and adding the change to the end of the hit's own log
@@ -3288,7 +3295,8 @@ epoch of either road calls the same two functions. All of this is there only whi
 **The two shores.** `world/shore.ts` has their shapes, free of Phaser, so that `mapgen-check` reads them.
 `withShore(map)` adds `SHORE_ROWS` rows south of every map of World 1, with the round place on them and the new
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
-about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
+about the distance to the water in tiles. Each gives the same object back while the place is the same one (`coastAt`),
+since `checkTerrainPlan` compares by reference. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
 leave the ground out past it and lay the beach, the foam and the shallows
 (`landRows.ts`). `reliefSteps` brings all of the land down to one level at the water (`CoastLine.slope`), and the sheet of the sea
@@ -3779,7 +3787,8 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryLog`'s pane does the same with `pagesOfParagraphs(probe, shown, whole, budget)`, which
+first page. A topic of several paragraphs and `showStoryLog`'s pane do the same with
+`pagesOfParagraphs(probe, shown, whole, budget, first)`, which keeps the empty lines,
 prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
 `turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
@@ -3972,7 +3981,8 @@ pool rule can drift; `respawnToken` prefers ground off the way as `scatterTokens
 kept in the scene's `detour` grid) and values its drop with the same `pickTokenValue(world)`. Both build
 their sprite through `addCrystalSprite`/`addTokenSprite` -- the per-tile builders `spawnCrystalSprites`/
 `spawnTokenSprites` also loop over at map entry -- which create hidden, leaving `updateWorldSprites` to
-decide visibility from projected depth on the next frame. `surveyRespawnGround` walks the grid once per
+decide visibility from projected depth on the next frame, and to make the label (`makeLabel`) on the first
+frame it is near enough to be read, since most sprites of a world are never read in one visit. `surveyRespawnGround` walks the grid once per
 refill and shuffles the open tiles, and what a tile has to satisfy is asked by the placer, of the few it
 looks at before one fits, since the largest map has thousands of them.
 
@@ -4992,7 +5002,10 @@ guardian panels above.
 - `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
-  second stage (`call` lights its three nodes, `grow` follows its life), and its `gather` takes what is left of it
+  second stage (`call` lights its three nodes, `grow` follows its life). Its nodes move by a formula of the time
+  (`turnsAt`, `place`), so `choose` looks ahead for the one that stays longest in a free place, `passOn` lets a light
+  run on before its node is covered, and `placeOf` is where a light is now. What covers the screen it asks of the
+  fight (`LastHost.covered`, `BattleScene.coveredByHud`, `Nameplate.box`). Its `gather` takes what is left of it
   (`remains`) into the wings of the third. `mind.ts` is the figure of the third. Both are painted step by step
   ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`). After them come the
   figures of the ten and their halo (`paintOrbitsAhead`, `paintHalo`), in the size of the ring during the first
@@ -5028,7 +5041,9 @@ guardian panels above.
   `startLastFight` marks it told whether it plays or not. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
-  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
+  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it.
+  A page is told as it opens, and one that is empty at first (`later`) once its line stands on it, so that a player who leaves
+  before finds it again. `portals.ts`
   holds the golem behind a portal and its reward, `recipes.ts` the parts, and `portalLand.ts` makes the area
   without Phaser, so `mapgen-check` can test it. `OverworldScene.place` says that the scene is such an area,
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.

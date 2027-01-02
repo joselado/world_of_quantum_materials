@@ -869,7 +869,8 @@ export function showTutorialTopics(scene: HubScene) {
     standStill(scene, chromeBlock, columns, rightY + TUTORIAL_PICTURE_H, () => pages.map(({ body }) => ({ lines: [{ text: body, px: bodyPx, gap: 0, leading: 5 }] })));
     const probe = measureOnly(scene.add.text(0, 0, '', style)).setVisible(false);
     const body = tr(page.body);
-    const bodyPages = pagesOfSentences(probe, body, budget, budget - TUTORIAL_PICTURE_H);
+    const first = budget - TUTORIAL_PICTURE_H;
+    const bodyPages = body.includes('\n\n') ? pagesOfParagraphs(probe, body, first, budget, first) : pagesOfSentences(probe, body, budget, first);
     probe.destroy();
     let textY = rightY;
     if (bodyPage === 0) {

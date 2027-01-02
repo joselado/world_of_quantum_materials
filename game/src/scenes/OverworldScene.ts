@@ -539,6 +539,9 @@ interface WorldSprite {
   container: Phaser.GameObjects.Container;
   label?: Phaser.GameObjects.Text;
   labelPx?: number; // its text size, read off its style once
+  // What makes the label of a wild or a cloud, on the first frame it is near enough to be
+  // read. A world has dozens of them, and a player comes near a few between two fights.
+  makeLabel?: () => Phaser.GameObjects.Text;
   seed: number;
   // A rival's golem is wide enough to stand well inside the frame with its
   // centre past the side of it, so its name stays for as long as the sprite
@@ -2315,12 +2318,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // A step into the portal leads to the land behind it, and there a step into it leads
-  // back. The player comes out on the tile beside it.
+  // back. The player comes out on a tile beside it, where there is one without a cloud, since
+  // a cloud is taken by a step alone.
   private stepIntoPortal({ x, y }: GridPoint) {
     const extended = edition();
     if (!extended) return;
     if (this.place) return this.leavePlace();
-    const beside = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const sides = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const beside = sides.find((t) => !this.tokenTiles[t.y][t.x]) ?? sides[0];
     if (beside) this.playerTile = beside;
     const golem = extended.portalGolem(this.game.registry);
     if (golem) {
@@ -2723,17 +2728,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (this.quantum) edition()?.addCrowdWhirl(this, container, material.color, CRYSTAL_SIZE * WILD_WHIRL);
     container.setDepth(20).setVisible(false);
 
-    const label = this.add
-      .text(0, 0, material.name, {
-        fontSize: fontPx(this, 11),
-        color: '#ffffff',
-        backgroundColor: HUD_PLATE,
-        padding: { x: 3, y: 1 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(22)
-      .setVisible(false);
-
     this.crystalSprites.push({
       x,
       y,
@@ -2741,9 +2735,13 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       foot: CRYSTAL_FOOT,
       material,
       container,
-      label,
+      makeLabel: () => this.namePlate(material.name, 11),
       seed: Math.random() * Math.PI * 2,
     });
+  }
+
+  private namePlate(text: string, px: number): Phaser.GameObjects.Text {
+    return this.add.text(0, 0, text, { fontSize: fontPx(this, px), color: '#ffffff', backgroundColor: HUD_PLATE, padding: { x: 3, y: 1 } }).setOrigin(0.5, 1);
   }
 
   // Qumatessence pickups live only at the dead end of branches -- shiny little
@@ -2772,20 +2770,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const container = makeToken(this, TOKEN_SIZE, tokenColorForValue(tier));
     container.setDepth(19).setVisible(false);
 
-    const label = this.add
-      .text(0, 0, `+${tier * this.stakeFactor()}`, {
-        fontSize: fontPx(this, 12),
-        color: '#ffffff',
-        backgroundColor: HUD_PLATE,
-        padding: { x: 3, y: 1 },
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(22)
-      .setVisible(false);
-
+    const makeLabel = () => this.namePlate(`+${tier * this.stakeFactor()}`, 12);
     // A qumatessence cloud hangs over its tile rather than resting on it,
     // so its own centre is what the tile's ground point carries.
-    this.tokenSprites.push({ x, y, size: TOKEN_SIZE, foot: 0, container, label, seed: Math.random() * Math.PI * 2 });
+    this.tokenSprites.push({ x, y, size: TOKEN_SIZE, foot: 0, container, makeLabel, seed: Math.random() * Math.PI * 2 });
   }
 
   // The world refills its hidden ground, run on every step the player takes.
@@ -3212,6 +3200,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       // rather than any one of them being a fixed-depth special case. Sits
       // under the player (40) and well under any dialogue (100).
       c.container.setDepth(30 - depth);
+      if (p.scale > LABEL_FROM_SCALE) c.label ??= c.makeLabel?.();
       c.label?.setDepth(30 - depth + 0.5);
       // A name is drawn whole: it is held inside the frame while its sprite
       // stands near the side of it, and goes when the sprite's tile has left.
@@ -3242,7 +3231,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.removeMet();
       [this.met] = this.crystalSprites.splice(spriteIndex, 1);
       this.met.label?.destroy();
-      this.met.label = undefined;
+      this.met.label = this.met.makeLabel = undefined;
       this.standAside(this.met);
     }
 

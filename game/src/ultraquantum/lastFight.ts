@@ -68,6 +68,8 @@ export interface LastHost {
   life: () => { left: number; whole: number };
   setLife: (left: number) => void;
   mendPlayer: (share: number) => void;
+  // What the plates, the menu and the log take of the screen.
+  covered: () => Phaser.Geom.Rectangle[];
 }
 
 const typeOf = (world: number, player: Material): MaterialType => (world === LAST_WORLD ? player.type : (WORLD_RIVALS[world]?.type ?? 'multiferroic'));
@@ -163,9 +165,9 @@ export class LastFight {
     const { stage } = this;
     if (stage === 2) {
       this.striking = (this.striking + 1) % 3;
-      this.thought!.strike(this.striking);
     }
     const swing = this.plan.take(stage === 2 ? this.striking : null);
+    this.thought?.strike(this.striking, swing.gathers);
     const ordinary = stage === 1 ? Phaser.Utils.Array.GetRandom(compatibleMoves(form).filter((id) => ORDINARY_MOVE_IDS.includes(id))) : moveOf(stage === 3 ? this.found + 1 : this.lit[this.striking], this.player);
     const moveId = swing.moveId ?? ordinary;
     // The light keeps what it was gathered of.
@@ -282,19 +284,19 @@ export class LastFight {
     this.gathered = null;
     const { scene, last, arena, backdrop } = this.host;
     const at = PLACE[stage];
-    this.thought = stage === 2 ? new Thought(scene, at.x, at.y, 1 / ZOOM[2]) : null;
+    this.thought = stage === 2 ? new Thought(scene, at.x, at.y, 1 / ZOOM[2], last.covered) : null;
     this.body = stage === 3 ? new Mind(scene, at.x, at.y, OPEN_SCALE / ZOOM[3]) : null;
     const { root } = (this.thought ?? this.body)!;
     arena(root);
     this.found = 0;
     this.hit = 0;
     this.striking = -1;
-    if (stage === 2) this.light(false);
     setRestCamera(scene, { zoom: ZOOM[stage], ...LAST_ARENA });
     const life = this.lifeOf * LAST_LIFE[stage];
     this.roundStart = life;
     scene.children.moveTo(root as Phaser.GameObjects.GameObject, scene.children.getIndex(backdrop) + 1);
     this.thought?.rise(RISE_MS);
+    if (stage === 2) this.light(false);
     this.body?.rise(RISE_MS, this.remains ? 0.45 * RISE_MS : 0);
     const { body, remains } = this;
     inTurn(scene, [
