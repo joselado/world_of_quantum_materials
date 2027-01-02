@@ -696,6 +696,14 @@ const FAULTS = [
     seenBy: '^edition: hidden',
   },
   {
+    name: 'the files of the hidden edition are fetched without the switch',
+    because: /without the switch: .*"loaded":[1-9]/,
+    file: 'src/data/edition.ts',
+    find: 'if (!asked && !(PUBLISHED && chosenBefore())) return;',
+    put: "void import('../ultraquantum');\n  if (!asked && !(PUBLISHED && chosenBefore())) return;",
+    seenBy: '^edition: hidden',
+  },
+  {
     name: 'a plate for the version stands on the title',
     because: /with the switch/,
     file: 'src/scenes/TitleScene.ts',

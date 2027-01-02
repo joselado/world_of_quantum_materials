@@ -105,6 +105,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     page = await browser.newPage();
     await page.setViewport({ width: CANVAS_W, height: CANVAS_H });
     await page.evaluateOnNewDocument((seed) => {
+      // The browser lists the first 250 files of a page, and the game has more. The tests of the
+      // edition look in this list for its files.
+      performance.setResourceTimingBufferSize(5000);
       let state = seed;
       window.__qmSeed = (n) => (state = n >>> 0);
       Math.random = () => {
@@ -5822,18 +5825,22 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const smallest = (await page.evaluate(() => navigator.maxTouchPoints > 0)) ? 1.5 : 1;
     for (const lang of ['fi', 'en']) for (const superposition of [false, true]) for (const length of ['detailed', 'brief']) for (const scale of [smallest, 2]) {
       const where = `${superposition ? 'Superposition' : 'Story'} Mode, ${lang} ${length} at ${scale}`;
-      // The Lab is built again for another language, so the welcome waits for it.
-      await page.evaluate(async (lang) => (await import('/src/i18n/index.ts')).chooseLanguage(lang), lang);
+      // The Lab is built again for another language as soon as no panel is open, so the welcome waits
+      // for it. From the closing of a panel to the opening of the next one no frame may go by.
+      await page.evaluate(async (lang) => {
+        await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+        window.__game.scene.getScene('Hub').closeDialogue();
+      }, lang);
       await settle(4);
       if (!(await waitScene('Hub'))) return { pass: false, detail: `${where}: the Lab never came back in this language` };
       await page.evaluate(async ({ superposition, length, scale }) => {
+        const { tipBodyFor, TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const { showTipPopup } = await import('/src/scenes/panels/tipPopup.ts');
         const s = window.__game.scene.getScene('Hub');
         s.closeDialogue();
         for (const [key, value] of Object.entries({ fontScale: scale, storyLength: length, tutorialTipsSeen: [], tutorialTipsEnabled: true })) window.__game.registry.set(key, value);
         // The save stays in its own slot.
         window.__game.registry.set('superpositionMode', superposition);
-        const { tipBodyFor, TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
-        const { showTipPopup } = await import('/src/scenes/panels/tipPopup.ts');
         const body = tipBodyFor('lab', length, window.__game.registry);
         window.__game.registry.set('superpositionMode', false);
         if (superposition) showTipPopup(s, TUTORIAL_TIPS.lab.title, body.split('\n\n'));
