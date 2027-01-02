@@ -2624,7 +2624,7 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
-  goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
+  goes through `notePx(scene, basePx, cap)`, plates that have to be equally wide go through `widen(plate, width)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
   `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
   panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
@@ -4897,7 +4897,10 @@ guardian panels above.
   takes the camera of a frame. `quantumSky.ts` (with
   `paintAurora`) and `hillLight.ts` paint once. `mapLook.ts` is the look of the country on the
   map (`CountryLook` in `art/qumatuomiPaint.ts`), and `titlePicture.ts` paints the sky and the lower half of the
-  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. What the CPU
+  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. It also paints what
+  stands between the words, which `redrawContent` lays out anew each time: `paintTitleLine` (the line under the name, one
+  image whose `name` is what it says) and `paintWordsShade`. `TITLE_LOOK` holds what `TitleScene` takes from the
+  picture for what it draws itself. What the CPU
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.

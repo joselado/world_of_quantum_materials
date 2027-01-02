@@ -7910,6 +7910,167 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return out;
   }
 
+  const editionAddress = (more = '') => `${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum${more}`;
+  // The title of the edition, opened with nothing saved or with a run to continue.
+  const openEditionTitle = async (saved, more) => {
+    await page.evaluate(async (saved) => {
+      const { defaultSave } = await import('/src/data/save.ts');
+      localStorage.clear();
+      if (saved) localStorage.setItem('qm-rpg-save-story-v1', JSON.stringify(defaultSave(false)));
+    }, saved);
+    await page.goto(editionAddress(more));
+    if (!(await waitScene('Title', 60000))) throw new Error('the title never opened');
+    await settle(4);
+  };
+
+  // Everything on the title of the edition stands on its middle: the line under the name, the
+  // main button, and the middle one of the three modes under it. The other two are as far
+  // away to the left as to the right, all three are equally wide, and each caption stands
+  // under its own.
+  async function testTitleAxis() {
+    const problems = [];
+    let rows = 0;
+    const read = () =>
+      page.evaluate(() => {
+        const box = (o) => ((b) => ({ text: o.text || o.name, x: b.centerX, y: b.top, left: b.left, right: b.right, wide: b.width, area: !o.input || o.input.hitArea.width === o.width }))(o.getBounds());
+        const list = window.__game.scene.getScene('Title').root.list;
+        const words = list.filter((o) => o.type === 'Text');
+        const plates = words.filter((o) => o.input && o.style.backgroundColor).map(box);
+        return {
+          line: list.filter((o) => o.type === 'Image' && o.name).map(box),
+          main: plates[0],
+          modes: plates.slice(1),
+          loose: words.filter((o) => !o.style.backgroundColor).map(box),
+        };
+      });
+    const look = async (where) => {
+      const { line, main, modes, loose } = await read();
+      const middle = CANVAS_W / 2;
+      const say = (what, got) => problems.push(`${where}: ${what} ${JSON.stringify(got)}`);
+      const off = (a, b) => Math.abs(a - b) > 1;
+      if (line.length !== 1 || modes.length !== 3) return say('not one line and three modes', { line, modes });
+      const [left, centre, right] = modes;
+      const captions = loose.filter((o) => o.y > left.y).slice(0, 3);
+      for (const o of [line[0], main, centre, ...loose.filter((o) => !captions.includes(o))]) if (off(o.x, middle)) say('beside the middle', o);
+      if (off(middle - left.x, right.x - middle)) say('the modes are not as far to both sides', modes);
+      if (off(left.wide, centre.wide) || off(right.wide, centre.wide)) say('the modes are not equally wide', modes);
+      if (left.left < 4 || right.right > CANVAS_W - 4 || left.right > centre.left - 8) say('the row does not fit', modes);
+      captions.forEach((o, i) => off(o.x, modes[i].x) && say('a caption beside its mode', o));
+      for (const o of [main, ...modes]) if (!o.area) say('the touch area is not the button', o);
+      rows++;
+    };
+    const everyOne = async (shape) => {
+      for (const language of ['en', 'fi']) {
+        for (const saved of [false, true]) {
+          await openEditionTitle(saved, `&lang=${language}`);
+          for (const scale of [1, 1.5, 2]) {
+            await page.evaluate((scale) => {
+              const title = window.__game.scene.getScene('Title');
+              window.__game.registry.set('fontScale', scale);
+              title['redrawContent'](window.__game.registry);
+            }, scale);
+            await settle(2);
+            await look(`${shape}, ${language}, ${saved ? 'a save' : 'no save'}, text ${scale}`);
+          }
+        }
+      }
+      return null;
+    };
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(GAME_URL);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await everyOne('a computer');
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+    await onPhone(() => everyOne('a phone'));
+    if (rows + problems.length < 24) problems.push(`only ${rows} of 24 looks`);
+    return problems.length ? { pass: false, detail: problems.slice(0, 6).join(' | ') } : { pass: true, detail: `${rows} looks, two languages, three sizes, with and without a save, on a computer and on a phone` };
+  }
+
+  // The crystals of the title hang over the country, whole inside the picture, and none is
+  // under the full screen button. A body reaches at most 1.25 of its size from its middle.
+  async function testTitleCrystals() {
+    const problems = [];
+    const told = [];
+    for (const [where, shape] of Object.entries({ 'a phone': PHONE, 'a phone of 16 by 9': { ...PHONE, width: 640, height: 360 }, 'a small phone': { ...PHONE, width: 568, height: 320 }, 'a tablet': TABLET })) {
+      const failed = await onPhone(async () => {
+        await openEditionTitle(true, '');
+        // Each crystal knows how far it goes up and down once it has begun to.
+        const afloat = await until(() => {
+          const title = window.__game.scene.getScene('Title');
+          return title.root.list.filter((o) => o.type === 'Container').every((o) => title.tweens.getTweensOf(o).some((t) => t.data.some((d) => d.key === 'y' && d.start)));
+        }, null, 15000);
+        if (!afloat) return `${where}: the crystals never floated`;
+        const got = await page.evaluate(async () => {
+          const { qumatuomiOutline, QUMATUOMI_NATIVE_W: w, QUMATUOMI_NATIVE_H: h } = await import('/src/art/qumatuomiMap.ts');
+          const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+          ctx.fill(qumatuomiOutline(1));
+          const land = Math.floor(ctx.getImageData(0, 0, w, h).data.findIndex((v, i) => i % 4 === 3 && v > 127) / 4 / w);
+          const title = window.__game.scene.getScene('Title');
+          const canvas = window.__game.canvas.getBoundingClientRect();
+          const k = canvas.width / 854;
+          const button = document.getElementById('fullscreen')?.getBoundingClientRect();
+          const bodies = title.root.list.filter((o) => o.type === 'Container').map((o, i) => {
+            const reach = 1.25 * (i < 9 ? 15 : 32);
+            const bob = title.tweens.getTweensOf(o).flatMap((t) => t.data.filter((d) => d.key === 'y').flatMap((d) => [d.start, d.end]));
+            const up = title.root.y;
+            return { left: o.x - reach, right: o.x + reach, top: up + Math.min(o.y, ...bob) - reach, bottom: up + Math.max(o.y, ...bob) + reach };
+          });
+          return {
+            // As TitleScene sets the map: 640 wide with its middle at 310.
+            country: 310 + ((land - h / 2) * 640) / w,
+            bodies,
+            button: button && { left: (button.left - canvas.left) / k, right: (button.right - canvas.left) / k, top: (button.top - canvas.top) / k, bottom: (button.bottom - canvas.top) / k },
+          };
+        });
+        const { bodies, button, country } = got;
+        if (bodies.length !== 14 || !button || !(country > 100)) return `${where}: nothing to measure ${JSON.stringify({ n: bodies.length, button, country })}`;
+        const low = Math.max(...bodies.map((b) => b.bottom));
+        if (low > country) problems.push(`${where}: a crystal reaches down to ${low.toFixed()}, over the country at ${country.toFixed()}`);
+        if (bodies.some((b) => b.top < 0 || b.left < 0 || b.right > CANVAS_W)) problems.push(`${where}: a crystal is not whole in the picture`);
+        const under = bodies.filter((b) => b.right > button.left && b.left < button.right && b.bottom > button.top && b.top < button.bottom);
+        if (under.length) problems.push(`${where}: ${under.length} crystals under the full screen button`);
+        told.push(`${where} down to ${low.toFixed()} of ${country.toFixed()}`);
+        return null;
+      }, shape);
+      if (failed) problems.push(typeof failed === 'string' ? failed : failed.detail);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: told.join(', ') };
+  }
+
+  // The name of the game is the same picture in both versions, in both languages.
+  async function testTitleName() {
+    const desk = page;
+    await wirePage();
+    try {
+      for (const language of ['en', 'fi']) {
+        await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}lang=${language}`);
+        if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+        await settle(4);
+        const name = async (edition) => {
+          await page.evaluate((edition) => window.__game.scene.getScene('Title').play(edition), edition);
+          await settle(4);
+          return page.evaluate(() => {
+            const title = window.__game.scene.getScene('Title');
+            const [text] = title.root.list.filter((o) => o.type === 'Text' && /Logo/.test(o.style.fontFamily));
+            return { said: text?.text, drawn: text?.canvas.toDataURL(), x: text?.x, edition: title.backdropExtended };
+          });
+        };
+        const [there, here] = [await name(true), await name(false)];
+        if (!there.edition || here.edition || !here.said || here.drawn.length < 2000) return { pass: false, detail: `the two titles never stood there: ${here.said}` };
+        if (there.said !== here.said || there.x !== here.x || there.drawn !== here.drawn) return { pass: false, detail: `in ${language} the name differs in the edition` };
+      }
+      return { pass: true, detail: 'the same picture of the name in both versions, in English and in Finnish' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // Changes the version on the title screen, as a player does.
   const otherVersion = async () => {
     await page.keyboard.down('Control');
@@ -7937,7 +8098,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           localStorage.clear();
           persistFromRegistry(window.__game.registry);
           const texts = [];
-          const walk = (list) => list.forEach((o) => (typeof o.text === 'string' && texts.push(o.text), o.list && walk(o.list)));
+          // The line of the edition is a picture, named by what it says.
+          const walk = (list) => list.forEach((o) => (typeof o.text === 'string' ? texts.push(o.text) : o.name && texts.push(o.name), o.list && walk(o.list)));
           walk(window.__game.scene.getScene('Title').children.list);
           return {
             on: !!edition(),
@@ -13046,7 +13208,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const expect = (what, ok, got) => ok || problems.push(`${what}: ${JSON.stringify(got)}`);
       const words = (key) =>
         page.evaluate((key) => {
-          const walk = (list) => list.flatMap((o) => [...(typeof o.text === 'string' && o.visible ? [o.text] : []), ...(o.list ? walk(o.list) : [])]);
+          const walk = (list) => list.flatMap((o) => [...(o.visible && (o.text || o.name) ? [o.text || o.name] : []), ...(o.list ? walk(o.list) : [])]);
           return walk(window.__game.scene.getScene(key).children.list);
         }, key);
       // The title says which version it is, in both directions of the switch.
@@ -14138,6 +14300,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: the shore at the beginning', testShore);
   add('overworld: the open sea of the original game', testOpenSea);
   add('edition: hidden without the switch', testEditionHidden);
+  add('edition: the title stands on one axis', testTitleAxis);
+  add('edition: the crystals of the title hang free', testTitleCrystals);
+  add('edition: the name is the one of the original game', testTitleName);
   add('edition: a chapter is told once', testToldOnce);
   add('edition: a guardian opens on what is new', testOpensOnTheNew);
   add('edition: a mirage is read from its figure', testReadFigure);
