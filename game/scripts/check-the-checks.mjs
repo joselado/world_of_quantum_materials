@@ -3575,6 +3575,22 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'the score goes down under an attack in a panel',
+    because: /the score goes down \d+ times under higgsOscillation in a panel/,
+    file: 'src/ultraquantum/smallStage.ts',
+    find: ', shown: true }',
+    put: ' }',
+    seenBy: '^edition: the score under',
+  },
+  {
+    name: 'the score stays as it is under an ultraquantum attack in a fight',
+    because: /the score goes down 0 times under higgsOscillation in a fight/,
+    file: 'src/ultraquantum/sound.ts',
+    find: 'if (!stage.shown) music.duck',
+    put: 'if (stage.shown) music.duck',
+    seenBy: '^edition: the score under',
+  },
+  {
     name: 'lint: an option brings the article of its prompt again',
     because: /brings the article of its prompt again: "A vison"/,
     file: 'src/data/quiz.ts',

@@ -11885,6 +11885,77 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The score goes down under an ultraquantum attack that is thrown. An attack shown in a panel
+  // plays over and over, and the score stays as it is under it.
+  async function testScoreUnderShow() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await begin('show');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
+      await settle(4);
+      const dips = await page.evaluate(async () => {
+        const { music } = await import('/src/audio/music.ts');
+        const { playOnSmallStage } = await import('/src/ultraquantum/smallStage.ts');
+        const { FIBONACCI_WEAVE } = await import('/src/ultraquantum/fibonacci.ts');
+        const s = window.__game.scene.getScene('Battle');
+        const { duck } = music;
+        let count = 0;
+        music.duck = () => void count++;
+        const soon = async (ok) => {
+          const end = performance.now() + 60000;
+          while (!ok() && performance.now() < end) await new Promise((done) => setTimeout(done, 30));
+          return ok();
+        };
+        const dips = [];
+        try {
+          for (const move of ['higgsOscillation', 'maelstrom', 'ultimateCataclysm', FIBONACCI_WEAVE, 'ultimateNova']) {
+            count = 0;
+            const frame = s.add.zone(0, 0, 1, 1);
+            playOnSmallStage({ host: s, clip: { x: 500, y: 60, width: 300, height: 160 }, moveId: move, color: 0x66ccff, level: 0 }, frame);
+            let stage;
+            await soon(() => (stage = s.scene.manager.getScene('UltraquantumStage'))?.play);
+            // Once to its end, and the beginning of the second time.
+            let begun = 0;
+            const { play } = Object.getPrototypeOf(stage);
+            stage.play = function () {
+              begun++;
+              return play.call(this);
+            };
+            stage.tweens.timeScale = stage.time.timeScale = 8;
+            const looped = await soon(() => begun >= 2);
+            const shown = count;
+            frame.destroy();
+            delete stage.play;
+            count = 0;
+            let ended = false;
+            s.turnLock = true;
+            s.tweens.timeScale = 8;
+            s.uq.playAttack(move, { from: s.playerCrystal, to: s.opponentCrystal, color: 0x66ccff, level: 0, onImpact: () => {}, onComplete: () => (ended = true) });
+            const over = await soon(() => ended);
+            dips.push({ move, looped, over, shown, thrown: count });
+          }
+        } finally {
+          music.duck = duck;
+        }
+        return dips;
+      });
+      const problems = dips.flatMap(({ move, looped, over, shown, thrown }) => [
+        ...(looped && over ? [] : [`${move} never came to its end (${looped}, ${over})`]),
+        ...(shown ? [`the score goes down ${shown} times under ${move} in a panel`] : []),
+        ...(thrown >= (/^ultimate/.test(move) ? 2 : 1) ? [] : [`the score goes down ${thrown} times under ${move} in a fight`]),
+      ]);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${dips.length} attacks, in a fight ${dips.map((d) => d.thrown).join(', ')} dips and in a panel none` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // Every guardian has the buttons of its pages inside its panel, over the picture. The
   // ultraquantum page plays the ultraquantum animation of the attack that was chosen on
   // the ordinary one, on its stage alone, and both end with the panel.
@@ -14057,6 +14128,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
+  add('edition: the score under an attack in a panel', testScoreUnderShow);
   add('edition: the talk before the last fight', testLastTalk);
   add('edition: the last picture before its text', testLookFirst);
   add('edition: one form of a move at a time', testOneForm);

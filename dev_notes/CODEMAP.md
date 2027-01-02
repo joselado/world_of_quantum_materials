@@ -5046,7 +5046,8 @@ guardian panels above.
   `quantumLevel`. `passiveStanding`, `makePassiveActive` and `setPassiveAside` of `panels/franklin.ts` serve both pages of Franklin.
 - `smallStage.ts` plays the same animations in the pane of a guardian's panel. It is a scene of its own over
   the panel, `UltraquantumStage`, whose camera has the stage as its viewport and is held (`holdCamera` of
-  `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
+  `camera.ts`), so an animation cannot move anything of the panel. Its `Stage` says `shown`, and then
+  `dipScore` of `sound.ts`, through which every ultraquantum animation lowers the score, leaves it alone. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
   row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the
