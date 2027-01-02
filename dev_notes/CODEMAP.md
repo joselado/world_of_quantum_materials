@@ -3082,8 +3082,14 @@ that is half built is given up and begun again later. What stands on the rows fa
 ground (`Look.Mark`), which the far country does not have. While something does, it is drawn with what one sees
 through (`addLand`'s `thin`).
 
+Where the land ends at the sea to the north (`plan.coast.north`), the country ends with it. No stretch is built past
+`plan.farEdgeRow`, and the tiles at the coast are cut with the beach, the foam and the shallows by the same code as in the rows
+(`landRows.ts`'s `shoreParts` and `shore`). `drawBackdrop` fills only from the coast down, landmarks that would stand
+in the sea or within `SHORE` tiles of it are left out (`farLand.ts`), and the banks of mist thin out before it.
+
 `drawFarGround`'s `behind` draws what is behind that country, the life of the sky and `drawBackdrop`, into the same
-layer at its farthest place. So the card leaves out what the land hides, and changes its program once less than with a layer
+layer at its farthest place. In World 10 the sea lies between the two, so there the life of the sky is a layer of its own
+(`skyGfx`). So the card leaves out what the land hides, and changes its program once less than with a layer
 more. `backdropTo` is how far down that goes: to where the last rows lie lowest.
 
 In that country what lies over what goes by distance alone: `farOrderOf(row)` for the land and `farDepthAt(ahead)`
@@ -3215,7 +3221,11 @@ array it was given where nothing changes, because the terrain plan and the kept 
 belongs to the map and what lies beside it, and `edgeOf` is the last row of the land, behind which there is the sea.
 
 `OverworldScene.hasEnd()` says whether this land has the rows, and `endState` is settled in `init()` for the
-whole visit. A golem that is stood up again re-enters the world, which settles it anew, also over a map that
+whole visit. What it decides is where one can walk (`walkable`) and whether the map is there (`endPlace`). The land that
+is drawn is `groundSeen()`, the ground with the place open, also while the golem stands. It is one and the same
+array as long as its content is, so that nothing is built again after a fight or after the golem's fall.
+`plan.passRow` is the row of the pass in it, which the network and the event horizon go by, and `plan.farEdgeRow` the last
+row of the land. A golem that is stood up again re-enters the world, which settles it anew, also over a map that
 is kept in memory (`restoreMap` runs `openEnd` too). `scaleOfGrid` gets the height without `END_ROWS`. No wild
 and no pickup is placed north of the pass (`respawnTiles` starts at the goal row).
 
@@ -3259,15 +3269,17 @@ about a dozen bands, the light of the sun on it and the glints, which are found 
 `seaPoint(lane, ahead, height)` gives the screen point over or under the level of the road, and `seaAir(ahead)` the
 air over the water. **What costs here is each change of the program of the card**, and not the triangles. So the sea is
 drawn by the program of its neighbours (`art/airPipeline.ts`'s `inAir`). At the north shore that is the one of the picture of
-what stands in the sea, and `farGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
-ultraquantum road), so these layers, the sea and the picture are one batch. At the south shore it is the one of the
+what stands in the sea, and `skyGfx` is an ordinary `FastGraphics` in it too (`WorldLook.plainLayer` on the
+ultraquantum road), so these layers, the sea and the picture are one batch. They come before `farGfx`, since all of the land lies
+nearer than that sea. At the south shore it is the one of the
 landmarks on the horizon, which come right before. The path is drawn right under `frameShade` and goes with what
 follows it. Keep this order when something is added there.
 
 **What rises from it** is `ultraquantum/risen.ts`'s `Risen(scene, place)`, made by `OverworldScene.addRisen()` in the
 edition alone. Its picture is painted once per epoch as far as it stands out of the water (`mountain.ts`'s `paintMountain`, or
 `labHouse.ts`'s `paintWholeHouse`), with its reflection, kept between visits (`keepPicture`), and shown by a frame
-cut to what is painted. The path is worked out once in tiles as a list of `Piece`s and projected when the camera
+cut to what is painted. `follow` takes the share of the route that is walked, and how much of it one sees goes by that and not by the
+distance, so it comes out of the mist over the same part of the walk in every size of the world. The path is worked out once in tiles as a list of `Piece`s and projected when the camera
 moves. `RISEN_ROWS` is how far behind the map it stands.
 
 **Taking hold of it.** `OverworldScene.mapZone` is a screen-sized Zone at `MAP_ZONE_DEPTH`, under every
@@ -3432,7 +3444,7 @@ their ground; a row stays in the window `ROWS_BEHIND` rows for its links' sake, 
 `TRUNK_FADE_PX` as its node sinks below the frame. `drawEventHorizon(view)`, called at the end of
 `drawTerrain` like `drawStormStrikes`, draws the black hole behind the pass and the trunk links running
 up into it; `eventHorizonAt(view)` reports where it hangs (null in the arena, past the reveal distance and once
-`view.overlook` is set); `drawReflectionNet` draws the player-shaped network that
+the gate is open); `drawReflectionNet` draws the player-shaped network that
 `OverworldScene.placeMirrorGhost` clips to the avatar's silhouette every frame, through the exported
 `drawNetDisc(g, x, y, r, alpha, color, now, ground?)` core that `art/modelOfYou.ts` and `art/quantumAdapted.ts`
 draw the finale's later forms with (a geometry mask drawn by `art/crystals.ts`'s
@@ -3623,11 +3635,11 @@ scanline, since Phaser interpolates colour and alpha across a rect's corners.
 **Overworld depth layering.** `OverworldScene`'s corridor is a fixed stack of Phaser depths. At the
 default depth 0, in the order they are added: the painted sky and the next world's over it, `farGfx`
 (the stars, the sky motifs, the backdrop of the land and the country past the rows), the landmarks and their mist
-(`horizon`, absent where the land ends at the sea to the north, and over `groundAir` where there is one), the sea and
-the picture of what stands in it (`sea`, `risen`), `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
+(`horizon`, over `groundAir` where there is one), the sea in World 1 (`sea`), `worldGfx` (the land, a `LandLayer` where the graphics card can keep it, see
 "Overworld terrain rendering" above), the picture of the air over the ground (`groundAir`, only where
 `worldGfx` is a plain Graphics) and `standingGfx`, for the strikes and the event horizon and, on the
-level land, for what stands on the ground. Above them: every `WorldSprite` body (qumatessence,
+level land, for what stands on the ground. In World 10 the stars, the sea
+and the picture of what stands in it (`skyGfx`, `sea`, `risen`) come before `farGfx`. Above them: every `WorldSprite` body (qumatessence,
 wild-encounter crystal, guardian, boss, door) at 30 minus its distance ahead, with its name label half a
 step over it ("Depth sort" above); the player's own crystal container at a fixed 40 (`PLAYER_DEPTH`);
 `frontGfx` at 41 (`FRONT_LAYER_DEPTH`); corner HUD text at 50; and every dialogue/panel container at

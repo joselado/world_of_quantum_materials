@@ -40,7 +40,7 @@ import {
 import { WorldsEnd } from './overworld/worldsEnd';
 import type { EndPlace } from './overworld/worldsEnd';
 import { Sea, seaTones } from './overworld/sea';
-import { addGroundAir, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, hazeTarget, passReveal, routeShare, skylineAir } from './overworld/sky';
+import { addGroundAir, drawSky, drawSkyLife, forwardHazeBlend, overlookAt, passReveal, routeShare, skylineAir } from './overworld/sky';
 import type { GateView, GroundAir } from './overworld/sky';
 import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
@@ -808,6 +808,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // whether it is there, and what lies in it.
   private worldsEnd?: WorldsEnd;
   private endState: EndState = 'shut';
+  private seen?: { of: boolean[][]; ground: boolean[][] };
   private risen?: Risen;
   // Whether this is the ultraquantum form of the world (src/ultraquantum/road.ts).
   private quantum = false;
@@ -927,6 +928,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // What moves in the sky and the country past the rows that are drawn tile by tile
   // (terrain/farGround.ts), what stands in that country, and how far the walk has come.
   private farGfx!: Phaser.GameObjects.Graphics;
+  // The sky's own life where the sea lies between it and the far country, and null elsewhere.
+  private skyGfx: Phaser.GameObjects.Graphics | null = null;
   private horizon?: Horizon;
   private routeAhead = 0;
   // The least size of a sprite's name on the screen.
@@ -1392,20 +1395,26 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // The sky's own life with the country past the rows of the ground, and what stands on
     // it, all behind the ground itself.
     const layer = () => this.look?.layer(this) ?? addFastGraphics(this);
-    // North of the last world there is no such country. What is left of this layer is drawn with
-    // the sea and by its program (sea.ts), since to change to the one of the land and back costs
-    // more than all of their triangles.
-    const overSea = this.endsAtCliff();
-    this.farGfx = !overSea ? addFarGround(this, this.look) : this.look?.plainLayer(this) ?? addFastGraphics(this);
-    if (overSea) inAir(this.farGfx);
+    // In the last world the sea lies between the sky and that country. The sky's life is then a
+    // layer of its own, drawn with the sea and by its program (sea.ts).
+    this.coast = this.coastHere();
+    const overSea = !!this.coast?.north;
+    this.skyGfx = overSea ? (this.look?.plainLayer(this) ?? addFastGraphics(this)) : null;
+    if (this.skyGfx) {
+      inAir(this.skyGfx);
+      this.sea = this.addSea();
+      this.risen = this.addRisen();
+    }
+    this.farGfx = addFarGround(this, this.look);
     if (this.lab) this.farGfx.setDepth(this.lab.behindAll);
     const from = this.children.length;
-    this.horizon = this.endsAtCliff() || this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look);
+    this.horizon = this.lab ? undefined : addHorizon(this, this.world, nextSky, this.look, this.coast, this.entranceRow());
     const farThings = this.children.list.slice(from);
     this.lab?.raise(this.look);
-    this.coast = this.coastHere();
-    this.sea = this.coast && this.addSea();
-    this.risen = this.addRisen();
+    if (!overSea) {
+      this.sea = this.coast && this.addSea();
+      this.risen = undefined;
+    }
     // Cleared and painted again on every frame (drawWorld), which is what a
     // FastGraphics is for.
     this.worldGfx = this.look?.layer(this) ?? addLandLayer(this);
@@ -2489,7 +2498,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     if (!this.terrainPlanCache) {
       this.planSource = this.terrainSource();
       this.terrainPlanCache = buildTerrainPlan(this.planSource);
-      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.lab?.country.neighbours ?? neighboursOf(this.world, this.endsAtCliff()), reliefSeed(this.walkable, this.world)) : null;
+      this.reliefCache = this.worldGfx instanceof LandLayer && !LEVEL_LAND ? buildRelief(this.terrainPlanCache, this.lab?.country.neighbours ?? neighboursOf(this.world, this.hasEnd()), reliefSeed(this.groundSeen(), this.world)) : null;
     }
     return this.terrainPlanCache;
   }
@@ -2504,15 +2513,16 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   private terrainSource(): TerrainSource {
     return {
-      walkable: this.walkable,
+      walkable: this.groundSeen(),
       regionColor: this.regionColor,
       biomeOverride: this.biomeOverride,
       featureCores: this.featureCores,
       flowerMap: this.flowerMap,
       midTile: this.midTile,
       biome: this.biome,
-      endsAtCliff: this.endsAtCliff(),
-      edgeRow: this.endsAtCliff() ? edgeOf(this.end()) : undefined,
+      endsAtCliff: this.hasEnd(),
+      edgeRow: this.hasEnd() ? edgeOf(this.end()) : undefined,
+      passRow: this.hasEnd() ? this.goalTile.y : undefined,
       coast: this.coast,
       closed: this.apart,
       marks: this.lab?.marks,
@@ -2552,22 +2562,31 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     };
   }
 
+  // The ground as it is drawn, and as a fight shows it. The open place at the end of World 10
+  // lies there from the first step, and what the golem in the pass holds is the way to it, which
+  // is `walkable`. So nothing of the land changes when it falls.
+  private groundSeen(): boolean[][] {
+    const { walkable } = this;
+    if (!this.hasEnd()) return walkable;
+    if (this.seen?.of === walkable) return this.seen.ground;
+    let ground = openEnd(walkable, this.goalTile, edition() && this.epochHere() === MAX_EPOCH ? 'road' : 'open');
+    // The same ground is the same array, so that what is built of it is kept (checkTerrainPlan).
+    const was = this.seen?.ground;
+    if (was?.length === ground.length && was.every((row, y) => row.length === ground[y].length && row.every((open, x) => open === ground[y][x]))) ground = was;
+    this.seen = { of: walkable, ground };
+    return ground;
+  }
+
   // The land of World 10 ends at the sea behind its open place, since no world comes after it.
-  // Null everywhere else, and there while its golem stands.
+  // Null everywhere else.
   private overlookView(): { lipY: number; lipDepth: number; lane: number } | null {
-    if (!this.endsAtCliff()) return null;
+    if (!this.hasEnd()) return null;
     const end = this.end();
     return overlookAt(this.camPos.x, this.camPos.y, { x: end.x, y: edgeOf(end) });
   }
 
-  // Whether the land ends at the sea rather than running on. Settled on entry (init) for the
-  // whole visit: the map can set The Adapted up again or begin an epoch, and the view then
-  // stands until the cover has closed over it.
-  private endsAtCliff(): boolean {
-    return this.endState !== 'shut';
-  }
-
-  // The map of the worlds and the lights round it, in the open place behind the last pass.
+  // The map of the worlds and the lights round it, in the open place behind the last pass. They
+  // come when its golem has fallen.
   private endPlace(): EndPlace | undefined {
     if (this.endState === 'shut') return undefined;
     const { walkable } = this;
@@ -2600,7 +2619,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
 
   // The sea at the two ends of the country.
   private coastHere(): Coast | undefined {
-    if (this.endState !== 'shut') return northCoast(this.end());
+    if (this.hasEnd()) return northCoast(this.end());
     return this.hasShore() ? southCoast(this.startTile) : undefined;
   }
   private addSea = (scene: Phaser.Scene = this) => new Sea(scene, seaTones(this.world, this.light), this.coast!);
@@ -2609,7 +2628,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // picture of a fight.
   private addRisen(scene: Phaser.Scene = this): Risen | undefined {
     const extended = edition();
-    if (!extended || this.endState === 'shut') return undefined;
+    if (!extended || !this.hasEnd()) return undefined;
     const end = this.end();
     return new extended.Risen(scene, {
       kind: this.quantum ? 'lab' : 'mountain',
@@ -2650,12 +2669,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       air: this.look?.air ?? skylineAir(view),
       now: view.now,
     });
-    const overSea = this.look?.air ?? hazeTarget(view, view.biome);
-    this.sea?.follow(view, this.look?.air ?? (this.coast?.north ? overSea : skylineAir(view)));
-    this.risen?.follow(view.camX, view.camY, overSea, view.now, this.pose?.stoop);
+    const air = this.look?.air ?? skylineAir(view);
+    this.sea?.follow(view, air);
+    this.risen?.follow(view.camX, view.camY, air, this.routeAhead, view.now, this.pose?.stoop);
     if (this.lab) this.lab.follow(view.camX, view.camY, view.now, this.crystalSprites);
+    this.skyGfx?.clear();
+    if (this.skyGfx) drawSkyLife(this.skyGfx, view);
     drawFarGround(this.farGfx, view, () => {
-      if (!this.lab) drawSkyLife(this.farGfx, view);
+      if (!this.lab && !this.skyGfx) drawSkyLife(this.farGfx, view);
       drawBackdrop(this.farGfx, view);
     });
     drawTerrain(view);
@@ -3765,9 +3786,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       halfTiles: PASS_HALF_WIDTH + 0.5,
       open,
       // Behind the pass of World 10 lies its own land.
-      reveal: this.endState === 'shut' ? passReveal(open, this.camPos.y, this.goalTile.y) : 0,
-      // The last ultraquantum road runs on behind its golem, and out of the open place where one does.
-      next: this.apart ? null : (BIOMES[this.world + 1] ?? (this.quantum && this.endState !== 'open' ? this.biome : null)),
+      reveal: this.hasEnd() ? 0 : passReveal(open, this.camPos.y, this.goalTile.y),
+      next: this.apart ? null : (BIOMES[this.world + 1] ?? (this.quantum && !this.hasEnd() ? this.biome : null)),
     };
   }
 

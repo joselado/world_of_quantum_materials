@@ -20,6 +20,9 @@ import type { QuantumEpoch } from './rules';
 // they are half out, and in the third one walks across. Each epoch has its own height, and
 // nothing rises before the player's eyes.
 //
+// At the beginning of the world there is only mist in its place, in the colour of the air on the
+// skyline. It comes out of it little by little on the walk, and is clear before the pass.
+//
 // The thing is one picture with its reflection, painted once as far as it stands out of the
 // water. The path is worked out once, in tiles, and drawn when the camera moves.
 
@@ -135,6 +138,16 @@ function paintLight(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 0, 512, 256);
 }
 
+// Over which share of the route it comes out of the mist, and when the path to it is there. So
+// far away the path is not seen at all, in tiles.
+const CLEAR = [0.3, 0.94];
+const PATH = [0.5, 0.86];
+const PATH_FAR = [90, 64];
+const ease = ([from, to]: number[], at: number) => {
+  const t = Math.min(1, Math.max(0, (at - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
 const RINGS = 'risen-rings';
 const BREATH_MS = 7000;
 
@@ -201,37 +214,41 @@ export class Risen {
     this.path.scene.children.bringToTop(this.path);
   }
 
-  // `air` is the colour of the air on the skyline.
-  follow(camX: number, camY: number, air: number, now = 0, stoop = 0) {
+  // `air` is the colour of the air on the skyline, and `route` how far along the world the
+  // camera is, from 0 to 1.
+  follow(camX: number, camY: number, air: number, route: number, now = 0, stoop = 0) {
     const { place, picture, rings, light } = this;
     const { end, drop, kind } = place;
     const [lane, ahead] = [end.x - camX, camY - end.y + RISEN_ROWS];
     const { x, y, scale } = seaPoint(lane, ahead, -drop);
     const tile = TILE_PX * scale;
-    const seen = ahead < 90;
-    const share = seaAir(ahead) * (kind === 'lab' ? 0.45 : 0.72);
+    const there = ease(CLEAR, route);
+    const seen = there > 0;
+    // Most of the mist is in how little of it there is, since one colour of the mist over all of
+    // it would be a pale block before the dark sea.
+    const share = 1 - (0.5 + 0.5 * there) * (1 - seaAir(ahead) * (kind === 'lab' ? 0.45 : 0.72));
     if (picture) {
-      picture.setVisible(seen).setPosition(x, y).setScale(tile / PX);
+      picture.setVisible(seen).setPosition(x, y).setScale(tile / PX).setAlpha(this.mixed ? there : there * (1 - share));
       if (this.mixed) mixAir(picture, air, share);
-      else picture.setAlpha(1 - share);
     }
     if (rings) {
       const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * now) / BREATH_MS);
-      rings.setVisible(seen).setPosition(x, y).setDisplaySize(2 * RINGS_SIZE.half * tile, RINGS_SIZE.tall * tile).setAlpha(breath * (this.mixed ? 0.75 : 0.75 * (1 - share)));
+      rings.setVisible(seen).setPosition(x, y).setDisplaySize(2 * RINGS_SIZE.half * tile, RINGS_SIZE.tall * tile).setAlpha(there * breath * (this.mixed ? 0.75 : 0.75 * (1 - share)));
       if (this.mixed) mixAir(rings, air, share);
     }
     if (light) {
       const [far, near] = [seaPoint(lane, ahead + 13, -drop).y, seaPoint(lane, ahead - 13, -drop).y];
-      light.setVisible(seen).setPosition(x, (far + near) / 2).setDisplaySize(44 * tile, 1.25 * (near - far));
+      light.setVisible(seen).setPosition(x, (far + near) / 2).setDisplaySize(44 * tile, 1.25 * (near - far)).setAlpha(there);
     }
-    const at = `${camX},${camY},${air},${stoop}`;
+    const path = ease(PATH, route) * ease(PATH_FAR, ahead);
+    const at = `${camX},${camY},${air},${stoop},${path}`;
     if (at === this.drawnAt) return;
     this.drawnAt = at;
     this.path.clear();
-    if (seen) this.drawPath(camX, camY, air);
+    if (path > 0) this.drawPath(camX, camY, air, path);
   }
 
-  private drawPath(camX: number, camY: number, air: number) {
+  private drawPath(camX: number, camY: number, air: number, there: number) {
     const g = this.path;
     for (const { at, color, alpha, y } of this.pieces) {
       let [low, left, right] = [CANVAS_H, Infinity, -Infinity];
@@ -244,7 +261,7 @@ export class Risen {
         right = Math.max(right, p.x);
       }
       if (low >= CANVAS_H || right < frame.x0 || left > frame.x1) continue;
-      g.fillStyle(blend(color, air, 0.8 * seaAir(Math.max(0, camY - y))), alpha);
+      g.fillStyle(blend(color, air, 0.8 * seaAir(Math.max(0, camY - y))), alpha * there);
       g.fillTriangle(corner[0], corner[1], corner[2], corner[3], corner[4], corner[5]);
       g.fillTriangle(corner[0], corner[1], corner[4], corner[5], corner[6], corner[7]);
     }

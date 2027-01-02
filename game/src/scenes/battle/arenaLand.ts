@@ -16,7 +16,7 @@ import { isSeaTint } from '../../world/generators/world6';
 import { addHorizon, addNextSky } from '../overworld/farLand';
 import { CAMERA_BACK_TILES, DRAW_DISTANCE_TILES, SKYLINE_Y, TILE_SCALE, frame, gridH, gridW, setActiveGridDims, setFrame } from '../overworld/projection';
 import type { Sea } from '../overworld/sea';
-import { addGroundAir, drawSkyMotifs, forwardHazeBlend, hazeTarget, overlookAt, routeShare, skylineAir } from '../overworld/sky';
+import { addGroundAir, drawSkyMotifs, forwardHazeBlend, overlookAt, routeShare, skylineAir } from '../overworld/sky';
 import { ARENA_SIGHT, WorldsEnd } from '../overworld/worldsEnd';
 import type { EndPlace } from '../overworld/worldsEnd';
 import { LandLayer, addLandLayer } from '../overworld/terrain/landMesh';
@@ -51,7 +51,7 @@ export interface ArenaPlace {
   zoom: number;
   // Adds the sea at the two ends of the country, and what stands in it.
   sea?: (scene: Phaser.Scene) => Sea;
-  risen?: (scene: Phaser.Scene) => { raisePath(): void; follow(camX: number, camY: number, air: number): void } | undefined;
+  risen?: (scene: Phaser.Scene) => { raisePath(): void; follow(camX: number, camY: number, air: number, route: number): void } | undefined;
 }
 
 // A land that is no world's own (src/ultraquantum/labLand.ts): the number it is drawn
@@ -481,7 +481,7 @@ function viewOf({ place, camX, camY, source, biome, world, plan }: ArenaGround, 
     hazeCache: new Map<number, number>(),
     look,
     // Shut, and in the last world with no road beyond it.
-    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: false, reveal: 0, next: country ? null : (BIOMES[world + 1] ?? (look && biome)) },
+    gate: { row: goal.y, lane: goal.x - camX, halfTiles: PASS_HALF_WIDTH + 0.5, open: !!place.end, reveal: 0, next: country ? null : (BIOMES[world + 1] ?? (look && !source.endsAtCliff ? biome : null)) },
     overlook: source.endsAtCliff ? overlookAt(camX, camY, { x: goal.x, y: source.edgeRow ?? goal.y }) : null,
   };
 }
@@ -612,7 +612,7 @@ export function* outOfView(layers: Phaser.GameObjects.GameObject[]): Steps<void>
 }
 
 function* drawLand(scene: Phaser.Scene, ground: ArenaGround, playerColor: number, now: number, look: WorldLook | null): Steps<ArenaLand> {
-  const { camX, camY, cols, source, world, biome } = ground;
+  const { camX, camY, cols, source, world } = ground;
   const { goal, entrance, country } = ground.place;
   const { place } = ground;
   const from = scene.children.length;
@@ -620,12 +620,16 @@ function* drawLand(scene: Phaser.Scene, ground: ArenaGround, playerColor: number
   setActiveGridDims(cols, source.walkable.length);
   const nextSky = addNextSky(scene, world, look);
   const layer = () => look?.layer(scene) ?? addFastGraphics(scene);
+  // The sea behind World 10 lies behind all of the land, and the one of the first shore before
+  // the far country.
+  const behindLand = !!source.coast?.north;
+  let sea = behindLand ? place.sea?.(scene) : undefined;
+  const risen = behindLand ? place.risen?.(scene) : undefined;
   const farGround = addFarGround(scene, look);
   const farFrom = scene.children.length;
-  const horizon = source.endsAtCliff || country ? null : addHorizon(scene, world, nextSky, look);
+  const horizon = country ? null : addHorizon(scene, world, nextSky, look, source.coast, entrance);
   const farThings = scene.children.list.slice(farFrom);
-  const sea = place.sea?.(scene);
-  const risen = place.risen?.(scene);
+  if (!behindLand) sea = place.sea?.(scene);
   const gfx = look?.layer(scene) ?? addLandLayer(scene);
   risen?.raisePath();
   const groundAir = gfx instanceof LandLayer ? null : addGroundAir(scene, 'arena-ground-air');
@@ -653,9 +657,8 @@ function* drawLand(scene: Phaser.Scene, ground: ArenaGround, playerColor: number
   };
   const air = look?.air ?? skylineAir(view);
   horizon?.follow({ lane: camX - (cols - 1) / 2, walked: entrance - camY, left: camY - goal.y, ahead, air, now });
-  const overSea = look?.air ?? hazeTarget(view, biome);
-  sea?.follow(view, source.endsAtCliff ? overSea : air);
-  risen?.follow(camX, camY, overSea);
+  sea?.follow(view, air);
+  risen?.follow(camX, camY, air, ahead);
   drawFarGround(farGround, view, () => {
     if (!country) drawSkyMotifs(farGround, view);
     drawBackdrop(farGround, view);

@@ -649,8 +649,8 @@ spiralling in, and the network's last links streaming up into it — the
 *devouring* drawn literally, and as physically honest as a stylised disc can
 be. Its glow, ring and accretion take the player's colour as the approach
 closes: the hole is made of what it has eaten, and by the pass that is the
-player. When The Adapted falls the horizon is gone, and the pass leads
-to the map of everything it consumed (§4).
+player. It hangs over the sea behind the land. When The Adapted falls the horizon is gone, with
+its light on the network, and the pass leads to the map of everything it consumed (§4).
 
 **Inside the disc is the reflection, and it is the mirror.** Not the player's
 crystal but a network in the player's shape: a lattice of nodes and links in
@@ -856,7 +856,7 @@ land beside it, since a strip up to the skyline reads as a sheet that stands on 
 and it comes out of the land on the walk, all of it before the last ten rows. The two ends of the whole road are the shores of the
 country, as on the map. Asked by the owner on 2027-01-01: "the idea is to give a feeling that everything is
 connected". World 1 begins in a round place on a cape with the sea in a bay on each side, and behind the open place with the
-map at the end of World 10 there is the sea too. Nothing ever stands in the first sea. In the second one a path rises
+map at the end of World 10 there is the sea too, from the first step into that world. Nothing ever stands in the first sea. In the second one a path rises
 in the Ultraquantum edition, and leads on in the third epoch of each road (DESIGN.md §11). `npm run
 mapgen:check` holds the road back in every map, both shores and the open place at the end of World 10, and a picture of both ends is looked at after any change to a world's shape, its
 ground or its surround. The road behind the start keeps the throat's width and may wind by a
@@ -1119,11 +1119,13 @@ model has of its training data: the Mirror can show the whole map at once
 because it has consumed all of it. The player only gets that view by beating the
 thing that had it.
 
-**The place is earned, and the world changes with it.** While The Adapted stands in
-the pass, the Mirror is an ordinary corridor and nothing of the place is there.
-Once it falls, one walks into it through the pass, without a panel and without a cover.
-The event horizon that hung behind the pass while The Adapted
-stood (§2) is gone. The ending is read standing beside the map.
+**The place is earned, and what opens is the way.** The land and the sea behind the pass are there from
+the first step into the world, in every epoch and in both games. Asked by the owner on 2027-01-02: "ocean
+should be there from the start, behind the boss". While The Adapted stands in the pass nobody comes past it, and the
+round place behind it is bare ground with an empty pool. When it falls the map comes to lie in the pool with the lights round it,
+and the event horizon that hung behind the pass (§2) is gone. Nothing of the land, the sea or the sky
+changes. One walks into the place through the pass, without a panel and without a cover, and the ending is read standing
+beside the map.
 
 **It is a thing that is there, not an image on the screen.** The country lies in the pool as
 a slab, in the perspective of the ground the player walks on, with a side where its coast
@@ -1143,7 +1145,7 @@ they were walked. This is
 seen and never said, in no text of the game.
 
 **The land ends in the sea behind it.** No world comes after this one, so behind the place there is a shore, and
-past it one calm sea under the dark. It has no swells, since those are the magnons of the Restless Coast. The
+past it one calm sea under the dark. From the entrance the sea is a thin line under the mist of the skyline, and it opens on the walk. It has no swells, since those are the magnons of the Restless Coast. The
 after-story needs the dark over this sea, since something in it takes care not to look. What stands in the water is
 of the Ultraquantum edition alone: on the original road a mountain with a gigantic portal in its face, on the
 ultraquantum one the Ultralab (DESIGN.md §11). The mountain is a thing of nature, of bare rock, and the portal

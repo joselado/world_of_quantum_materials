@@ -37,6 +37,9 @@ export interface HazeView {
   // What is drawn on the CPU then takes `held` for its air, a colour that the look
   // turns into the air of the frame together with all the others.
   look?: WorldLook | null;
+  // Set where the land ends at the sea, and then how far along the route the camera is.
+  overlook?: object | null;
+  ahead?: number;
 }
 
 // This world's forward pass, as everything drawing it needs to see it: where
@@ -177,11 +180,13 @@ export function forwardHazeBlend(world: number, ahead: number): number {
 }
 
 // The colour of the air on the skyline: the foot of this world's sky, going over
-// to the foot of the next one's. The mist, the ground's fog and everything that
+// to the foot of the next one's, or in the last world into the dark over the sea. The mist, the ground's fog and everything that
 // stands far off end in it, so land and sky meet in one colour all the way.
+const DARK_FROM = 0.45;
 export function skylineAir(view: HazeView): number {
   if (view.look) return view.look.held;
   const own = skyFoot(view.world);
+  if (view.overlook) return blend(own, hazeTarget(view, getBiome(view.world)), smoothstep(Phaser.Math.Clamp(((view.ahead ?? 1) - DARK_FROM) / (1 - DARK_FROM), 0, 1)));
   return view.hazeBlend > 0 ? blend(own, skyFoot(view.world + 1), view.hazeBlend) : own;
 }
 
@@ -261,7 +266,7 @@ function airRamp(view: AtmosphereView, shown = false) {
   const top = view.overlook ? Math.max(HORIZON_Y, view.overlook.lipY) : SKYLINE_Y;
   // On the skyline the ground's air is the sky's own foot, so the two meet in
   // one colour.
-  const foot = shown && view.look ? view.look.air : view.overlook ? target : skylineAir(view);
+  const foot = shown && view.look ? view.look.air : skylineAir(view);
   const at = (y: number): [number, number] => {
     const scale = (y - HORIZON_Y) / (CANVAS_H - HORIZON_Y);
     const depth = scale > 0 ? (FOCAL / scale - FOCAL) / TILE_SCALE - CAMERA_BACK_TILES : DRAW_DISTANCE_TILES;
