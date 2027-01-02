@@ -1300,7 +1300,8 @@ pool in it, so nothing here stands higher than the player.
   and the lights there are brighter. The night sea of ultraquantum World 1 goes into a blue of its own in the distance
   (`SeaTones.sky`), since the air there is no light to see water by.
 - **The coast** is a beach, a white line of foam and the shallows, in the colours of the world's own ground. Nothing
-  stands nearer to the water than `2.4` tiles, and hills go down to it over `9`.
+  stands nearer to the water than `3.4` tiles, and hills go down to it over `9`, so the line of the water lies on one
+  level all the way round.
 - **The mountain** (`ultraquantum/mountain.ts`) has two tops that lean to the outside with a hollow between them, and
   low ridges to both sides. Its left top stands right of the plate with the name of the world. It is a net of facets
   over spurs in five tones of violet, each with the light of its own slope. **The portal** is `8.6` tiles wide and

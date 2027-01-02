@@ -3256,6 +3256,22 @@ const FAULTS = [
     seenBy: '^overworld: the shore',
   },
   {
+    name: 'the hills do not go down to the sea',
+    because: /macro: the sky shows between the sea and the land/,
+    file: 'src/scenes/overworld/terrain/relief.ts',
+    find: 'Math.floor(plan.coast.from - 1 - y0)',
+    put: 'plan.coast.from - 1 - y0',
+    seenBy: '^overworld: the land meets the sea',
+  },
+  {
+    name: 'the land has a hole at the coast',
+    because: /the sea shows through the land/,
+    file: 'src/scenes/overworld/terrain/landRows.ts',
+    find: 'if (!contour && deep < SHALLOW_TO - 1) continue;',
+    put: 'if (!contour && deep < 1) continue;',
+    seenBy: '^overworld: the land meets the sea',
+  },
+  {
     name: 'map: the place on the shore is a narrow one',
     because: /the shore of World 1.*(tiles only|one tile wide)/,
     file: 'src/world/shore.ts',

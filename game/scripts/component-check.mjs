@@ -52,6 +52,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { GAME_DIR, launchChrome, sleep, startGameServer } from './lib/harness.mjs';
 import * as game from './lib/game-page.mjs';
+import { coastSweep } from './lib/coast-sweep.mjs';
 import { landSweep } from './lib/land-sweep.mjs';
 import { KINDS, englishTexts, readPack } from './i18n.mjs';
 
@@ -9970,6 +9971,40 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('a stored run opens on the shore', !resumes && again.sea && again.tile.y === again.wakes.y && again.rows > 4, again);
     });
 
+  // The land meets the sea at both ends of the country, seen from every second row, in the
+  // middle of the road and at its edges (lib/coast-sweep.mjs). World 1 is looked at in each
+  // size, since its width gives the lattice of the heights, and the sea behind World 10 in
+  // each epoch.
+  const testCoastWhole = (quantum) =>
+    onOriginalRoad(quantum, async ({ expect, enter }) => {
+      if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return;
+      const places = [...['nano', 'meso', 'macro'].map((worldSize) => [1, 1, worldSize]), ...[1, 2, 3].map((epoch) => [10, epoch, 'meso'])];
+      for (const [world, epoch, worldSize] of places) {
+        await page.evaluate(() => window.__game.loop.wake());
+        await enter(epoch, { world, fields: { worldSize, encounterDensity: 0 } });
+        if (quantum) {
+          await page.evaluate(
+            async ({ world, epoch }) => {
+              const r = window.__game.registry;
+              const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+              r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, opened: all, passed: all, epoch, unlocked: 3, portals: 'off', told: ['gift', 'lab', ...all.map((w) => `origin${w}`)] });
+              r.set('storyScreensEnabled', false);
+              r.remove('mapState');
+            },
+            { world, epoch }
+          );
+          await jumpToScene('Overworld', { world, regenerate: true });
+          if (!(await waitOverworldActive(world))) throw new Error(`World ${world} never opened`);
+          await resolveOverworldDialogue(15);
+        }
+        const got = await page.evaluate(coastSweep, { step: 2 });
+        const where = `world ${world}, epoch ${epoch}, ${worldSize}`;
+        expect(`${where}: the sea is looked at`, got.withSea >= 10, got);
+        expect(`${where}: the sky shows between the sea and the land`, got.open.open <= 20, got.open);
+        expect(`${where}: the sea shows through the land`, got.through.through <= 20, got.through);
+      }
+    });
+
   async function testQuantumRoad() {
     const desk = page;
     await wirePage();
@@ -13585,6 +13620,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('text: a label is drawn once', testLabelsDrawnOnce);
   add('overworld: the shore at the beginning', testShore);
   add('overworld: the open sea of the original game', testOpenSea);
+  add('overworld: the land meets the sea', () => testCoastWhole(false));
+  add('edition: the land meets the sea', () => testCoastWhole(true));
   add('edition: hidden without the switch', testEditionHidden);
   add('edition: a chapter is told once', testToldOnce);
   add('edition: a guardian opens on what is new', testOpensOnTheNew);
