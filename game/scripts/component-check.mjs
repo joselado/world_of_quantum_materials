@@ -9467,6 +9467,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
     if (!(await until(() => !window.__game.scene.getScene('Battle')['turnLock'], null, 20000))) return [...problems, 'the talk never gave the turn'];
     const after = await read();
     if (after.talks || !after.menu || !after.log || !/^battle/.test(after.score) || after.cameras !== 1 || !after.rest || after.boss !== 1 || after.you !== 1) problems.push(`the fight after the talk: ${JSON.stringify(after)}`);
+    const y = await page.evaluate(() => window.__game.scene.getScene('Battle')['playerCrystal'].y);
+    if (!(await until((y) => Math.abs(window.__game.scene.getScene('Battle')['playerCrystal'].y - y) > 1, y, 8000))) problems.push('the own crystal hangs still after the talk');
     return problems;
   }
   // The sizes for a finger and an eye, on a phone alone.

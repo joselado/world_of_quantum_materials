@@ -38,6 +38,14 @@ const FAULTS = [
     seenBy: '^land: it is kept',
   },
   {
+    name: 'the own crystal hangs still after the talk before a last fight',
+    because: /the own crystal hangs still/,
+    file: 'src/scenes/battle/meeting.ts',
+    find: 'killTweensOf([view, dark, glow, boss]);',
+    put: 'killTweensOf([view, dark, glow, boss, player]);',
+    seenBy: '^battle: the talk before',
+  },
+  {
     name: 'every win says that the crystal is now in the Qumatex',
     because: /the second win/,
     file: 'src/scenes/BattleScene.ts',
