@@ -63,7 +63,7 @@ const built = isMainThread && await esbuild.build({
       "export { freeTiles, isBeside, labMap, LAB_WILDS, placeWilds } from './src/ultraquantum/labMap';",
       "export { END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd } from './src/world/worldsEnd';",
       "export { SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore } from './src/world/shore';",
-      "export { CoastLine } from './src/scenes/overworld/terrain/coast';",
+      "export { CoastLine, cut } from './src/scenes/overworld/terrain/coast';",
       "export { DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, gridDimsFor } from './src/data/settings';",
     ].join('\n'),
     resolveDir: gameDir,
@@ -77,7 +77,7 @@ const built = isMainThread && await esbuild.build({
 });
 
 if (isMainThread) fs.writeFileSync(outFile, built.outputFiles[0].text);
-const { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt, FINLAND_COAST, FINLAND_ISLANDS, generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd, SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore, CoastLine } =
+const { NATIVE_H, NATIVE_W, REACH, WORLD_POSITIONS, worldsAt, FINLAND_COAST, FINLAND_ISLANDS, generateFallbackWorld, generateWorldMap, isRoomy, keepsWayOpen, worldScale, gridDimsFor, gladeHalf, passZoneRows, invariantOfTint, isDomainTint, isSeaTint, mirroredWorld, DEFAULT_ENCOUNTER_DENSITY, DENSITY_PRESETS, WORLD_SIZE_PRESETS, PASS_HALF_WIDTH, GOLEM_SIGHT, GOLEM_STEPS, generatePortalLand, stepsFrom, freeTiles, isBeside, labMap, LAB_WILDS, placeWilds, END_ROWS, atMap, around, edgeOf, endOf, inPool, NODE_OUTSIDE, nodeAngles, openEnd, withEnd, SHORE_END, SHORE_ROWS, SHORE_WORLD, northCoast, southCoast, withShore, CoastLine, cut } =
   await import(`file://${outFile}`);
 
 // Every size the Lab's Settings station offers (data/settings.ts's
@@ -985,6 +985,8 @@ function checkWorldsEnd() {
         if (state === 'open' && past.length) fault('open: the land does not end behind it');
         // The place lies on dry land. Right behind it is the open sea, and the path alone goes there.
         const coast = new CoastLine(northCoast(end), land);
+        const hole = holeAtCoast(coast, gridW);
+        if (hole) fault(`${state}: the ground has a hole at ${hole}`);
         const shore = Math.max(...Array.from({ length: coast.to - coast.from }, (_, i) => coast.from + i).filter((y) => coast.at(end.x, y) < 0));
         if (tiles.some(({ x, y }) => y > shore + 2 && coast.at(x, y) < DRY)) fault(`${state}: a part of it lies in the sea`);
         if (!Number.isFinite(shore) || end.y - end.half.y - shore > 7) fault(`${state}: the sea is not right behind it`);
@@ -994,6 +996,19 @@ function checkWorldsEnd() {
       totalEnds++;
     }
   }
+}
+
+// The land and the water are cut from the same pieces (landRows.ts's shore), and nothing is left
+// between them. Gives the first piece where something is.
+function holeAtCoast(coast, gridW) {
+  const area = (part) => Math.abs(part.reduce((sum, { x, y }, i) => sum + x * part[(i + 1) % part.length].y - y * part[(i + 1) % part.length].x, 0)) / 2;
+  for (let y = coast.from; y < coast.to; y += 0.5) {
+    for (let x = -5; x < gridW + 5; x += 0.5) {
+      const piece = [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, z: coast.at(x + dx, y + dy) }));
+      if (area(cut(piece, 0, 1)) + area(cut(piece, 0, -1)) < 0.249) return `${x},${y}`;
+    }
+  }
+  return null;
 }
 
 // The round place on the shore where World 1 begins (world/shore.ts), at every size: the rest of
@@ -1029,6 +1044,8 @@ function checkShore() {
       const seas = { left: [-10, 0], right: [10, 0], behind: [0, 7] };
       for (const [side, [dx, dy]] of Object.entries(seas)) if (coast.at(wakes.x + dx, wakes.y + dy) > 0) fault(`there is no sea ${side}`);
       if (Array.from({ length: gridW + 40 }, (_, x) => coast.at(x - 20, coast.from - 1)).some((land) => land < 5)) fault('the sea goes on into the world');
+      const hole = holeAtCoast(coast, gridW);
+      if (hole) fault(`the ground has a hole at ${hole}`);
       totalShores++;
     }
   }

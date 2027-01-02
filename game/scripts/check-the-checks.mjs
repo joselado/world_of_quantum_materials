@@ -3312,6 +3312,13 @@ const FAULTS = [
     seenBy: '^overworld: the land meets the sea',
   },
   {
+    name: 'map: the line of the water leaves a corner out',
+    because: /the ground has a hole at/,
+    file: 'src/scenes/overworld/terrain/coast.ts',
+    find: 'if (db >= 0) part.push(b);',
+    put: 'if (db > 0) part.push(b);',
+  },
+  {
     name: 'map: the place on the shore is a narrow one',
     because: /the shore of World 1.*(tiles only|one tile wide)/,
     file: 'src/world/shore.ts',

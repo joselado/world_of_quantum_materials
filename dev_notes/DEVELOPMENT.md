@@ -408,6 +408,7 @@ it) and fails on a road that ends in nothing more than three tiles behind its mo
 
 It lays the shore of World 1 and the open place of World 10 to some of their maps (`world/shore.ts`), and holds both
 places to be wide open ground on dry land, with the sea to the left and the right of the one and right behind the other.
+Each piece of the ground at the shore is cut into land and water (`terrain/coast.ts`'s `cut`), and nothing may be left between the two.
 
 In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
 reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
