@@ -44,18 +44,24 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return px;
   };
+  const ok = s.walkable;
+  // The land of the last world meets the sea a long way ahead too, and is looked at there in
+  // longer steps.
+  const near = coast.north ? coast.to + 10 : ok.length - 1;
+  const from = coast.north ? Math.min(ok.length - 1, near + 32) : near;
   const look = (x, y) => {
     s.camPos.x = x;
     s.camPos.y = y;
     s.playerTile = { x: Math.round(x), y: Math.round(y) };
     s.stepTarget = null;
     s.moving = false;
-    // The far country of a new place comes a little in every frame.
+    // The far country of a new place comes little by little, and while a stretch of it is built
+    // nothing new is seen for some frames.
     let plain = shot('#000000', 0);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0, same = 0; i < 200 && same < (y > near ? 12 : 1); i++) {
       const was = plain;
       plain = shot('#000000', 0);
-      if (plain.every((v, k) => v === was[k])) break;
+      same = plain.every((v, k) => v === was[k]) ? same + 1 : 0;
     }
     const [white, sheet] = [shot('#ffffff', 0), shot('#000000', 0xffffff)];
     const eye = relief.eyeInView();
@@ -98,11 +104,6 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     return found;
   };
 
-  const ok = s.walkable;
-  // The land of the last world meets the sea a long way ahead too, and is looked at there in
-  // longer steps.
-  const near = coast.north ? coast.to + 10 : ok.length - 1;
-  const from = coast.north ? Math.min(ok.length - 1, near + 48) : near;
   const to = coast.north ? 0 : Math.max(0, coast.from - 3);
   const places = [];
   for (let y = from; y >= to && places.length < 3 * rows; y -= y > near ? 8 * step : step) {

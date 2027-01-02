@@ -112,7 +112,7 @@ const SKY_CLOUDS: [number, number, CloudShape, number][] = [
   [742, 30, 'heap', 1.1],
 ];
 
-function smoothstep(t: number): number {
+export function smoothstep(t: number): number {
   return t * t * (3 - 2 * t);
 }
 

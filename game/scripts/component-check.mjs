@@ -9877,7 +9877,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const standing = [];
         for (const at of PLACES) standing.push(await look(at));
         // The same land, as the fight leaves it.
-        await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 9: true, 10: true }));
+        await page.evaluate(() => {
+          window.__game.scene.getScene('Overworld')['saveMapState']();
+          window.__game.registry.set('rivalDefeated', { 9: true, 10: true });
+        });
         await jumpToScene('Overworld', { world: 10 });
         if (!(await waitOverworldActive(10))) throw new Error('World 10 never opened again');
         await settle(4);
