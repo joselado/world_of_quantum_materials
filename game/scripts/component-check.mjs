@@ -6210,6 +6210,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!music['openings'].length) problems.push('nothing is mixed ahead after a worker failed');
           music.setStyle('mute');
           if (music['openings'].length || sampleBank['streams'].size > 1) problems.push('what was mixed ahead is kept while the music is off');
+          const samples = ['made', 'pending'].reduce((n, key) => n + sampleBank[key].size, sampleBank['urgent'].length + sampleBank['ahead'].length);
+          if (samples || sampleBank['makers'] || sampleBank['mixer']) problems.push(`${samples} samples and the workers that made them are kept while the music is off`);
           music.setStyle('modern');
           if (!(await until(plays, 40000))) problems.push('the music does not come back after it was off');
         }
@@ -6326,10 +6328,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (!(await until(() => music['freeHalls'].length > 0, 15000))) problems.push(`no hall is free again after ${key} began`);
         }
         music.setStyle('mute');
-        await until(() => sampleBank['pending'].size === 0, 40000);
+        const zones = zonesOf(modernScore('battle:3'));
+        await sampleBank.load(zones.slice(0, 1));
         const crew = sampleBank['makers'].length;
         sampleBank.keepOnly([]);
-        const zones = zonesOf(modernScore('battle:3'));
         const ahead = sampleBank.load(zones, true).then(() => 'ahead');
         if (crew > 1 && sampleBank['idle'].length !== crew - 1) problems.push(`${crew - sampleBank['idle'].length} workers make what no piece is waiting for`);
         const first = await Promise.race([ahead, sampleBank.load([zones[zones.length - 1]]).then(() => 'urgent')]);

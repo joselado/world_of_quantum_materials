@@ -1895,12 +1895,12 @@ class MusicEngine {
       // the score back up where the game currently is rather than leaving
       // silence until the next scene change happens to call play().
       this.stop();
-      return;
-    }
-    if (this.wanted) {
+    } else if (this.wanted) {
       this.current = null;
       this.play(this.wanted);
     }
+    // The Modern orchestra is some tens of megabytes, which nothing plays now.
+    if (style !== 'modern' && !this.active?.modern) sampleBank.release();
   }
 
   private closeOpenings() {

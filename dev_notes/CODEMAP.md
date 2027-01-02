@@ -1036,8 +1036,13 @@ game/src/
                                   of the world's battle and of the Lab made ahead and the first
                                   MODERN_AHEAD_S of each mixed (`openings`), so that they begin in
                                   the frame they are
-                                  asked for, and lets go of the rest. setStyle() closes them, so
-                                  nothing mixed is kept while the music is off or Classic.
+                                  asked for, and lets go of the rest. scoresAfter() names what may
+                                  come after a score of the last Lab, and a battle out of that Lab
+                                  leads back to it. A Modern score that is asked for while it still
+                                  sounds, since what was asked for after it was never ready, goes on
+                                  as it is, unless its stream is lost. setStyle() closes the openings
+                                  and lets go of the whole orchestra (sampleBank.release()), so no
+                                  sample and no worker is kept while the music is off or Classic.
                                   The ten overworld scores are one darkening arc keyed to
                                   WORLDS.md's light rule (DESIGN.md §7's "Soundtrack" is the
                                   world-by-world table): C tonic through worlds 1-6 with the

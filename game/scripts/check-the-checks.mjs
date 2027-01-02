@@ -102,6 +102,14 @@ const FAULTS = [
     seenBy: '^music: a worker',
   },
   {
+    name: 'the Modern orchestra is kept while the music is off',
+    because: /samples and the workers that made them are kept/,
+    file: 'src/audio/music.ts',
+    find: "if (style !== 'modern' && !this.active?.modern) sampleBank.release();",
+    put: '',
+    seenBy: '^music: a worker',
+  },
+  {
     name: 'the own crystal hangs still after the talk before a last fight',
     because: /the own crystal hangs still/,
     file: 'src/scenes/battle/meeting.ts',
