@@ -416,6 +416,7 @@ it) and fails on a road that ends in nothing more than three tiles behind its mo
 
 It lays the shore of World 1 and the open place of World 10 to some of their maps (`world/shore.ts`), and holds both
 places to be wide open ground on dry land, with the sea to the left and the right of the one and right behind the other.
+Each piece of the ground at the shore is cut into land and water (`terrain/coast.ts`'s `cut`), and nothing may be left between the two.
 
 In the worlds with several roads (`ROAD_WORLDS`) it also holds what `scripts/lib/roads.mjs`
 reads from a map, by numbers of each world's own figure: how many roads each half has, how different their
@@ -794,11 +795,15 @@ also reads the skyline of the far country from the picture and holds it against 
 graphics card has the projection a second time. `a fight while the far country is built` draws another
 land after each step of a stretch, with a clock that it moves by hand, and holds every stretch to be whole.
 
-**The sea at both ends has four tests.** `overworld: the shore at the beginning` wakes up on it, walks to its south end
+**The sea at both ends has six tests.** `overworld: the shore at the beginning` wakes up on it, walks to its south end
 and back, and loads a stored save. `overworld: the open sea of the original game` looks for water behind the map in
 each epoch and for nothing in it. `edition: the mountain with the portal` reads what stands there in each epoch and
-walks through the portal, and `edition: the light of the worlds` does the same for the Ultralab. They read the scene's
-own objects, and not pictures.
+walks through the portal, and `edition: the light of the worlds` does the same for the Ultralab. These four read the scene's
+own objects, and not pictures. `overworld: the land meets the sea` and `edition: the land meets the sea` look at the
+picture (`scripts/lib/coast-sweep.mjs`): they walk the camera over the rows from which a sea is seen, in the middle of the road and at
+its edges, in the three sizes of World 1 and in the three epochs behind World 10, and draw each place on black, on
+white and with a white sheet. No place between the sheet and the land may be open, and the sheet may
+show only where the level of the water is over the sea of `CoastLine`.
 
 **The menu test measures every move at the largest text.** `move names at the largest text` lays
 each move out alone, with and without the `!!2x` tag, and requires its name to end before its
