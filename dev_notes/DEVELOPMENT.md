@@ -1002,7 +1002,7 @@ after the key.
 whether `component-check`, `mapgen:check`, `content-lint` and the check of the web guide can fail. It plants one fault at a time in a temporary
 copy of the game (the arrow keys do nothing, a save field is not written, a panel
 is laid out past the edge, a field that does not break in two) and runs the tests meant to see it, which have to go
-red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees, `-- --only guide` for the web guide), and add a
+red for the reason the entry names. Run it after changing either check or the modules in `lib/` (`-- --only map` for the maps alone, `-- --only lint` for the faults that `content-lint` sees, `-- --only i18n` for the check of the translations, `-- --only guide` for the web guide), and add a
 fault together with any new test. It is not part of the gate, since it says
 nothing about the game.
 

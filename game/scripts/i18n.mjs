@@ -228,6 +228,19 @@ export function faults(source, entry) {
   return out;
 }
 
+// Words that the glossary of LANGUAGES.md rules out, with what stands for them.
+const RULED_OUT = [
+  [/paritta|paritus|paritett/i, '"sitoa pareiksi", "pariutuminen" or "parijako"'],
+  [/pariton elektroni/i, '"ilman paria jäänyt"'],
+  [/hyökkäy/i, '"isku"'],
+  [/välilyön/i, '"Space"'],
+  [/aikakau(dessa|sissa)/i, '"aikakaudella"'],
+  [/tavallisi(ssa|sta) tarjouksi/i, '"perustarjoukset"'],
+  [/(Bloch|Kramers|Anderson|Goldstone)in lause/i, '"teoreema"'],
+  [/Kane-Melen/, '"Kanen ja Melen malli"'],
+  [/Dzyaloshinskiin/, '"Dzyaloshinskii-Moriya-vuorovaikutus"'],
+];
+
 function main() {
   const args = process.argv.slice(2);
   const english = englishTexts();
@@ -288,6 +301,7 @@ function main() {
         const found = faults(source, entry);
         // Finnish joins two equal vowels of a compound with a hyphen, "rauta-atomi".
         if (lang === 'fi' && forms(entry).some((text) => /aatom/i.test(text))) found.push('lacks the hyphen before "atomi"');
+        if (lang === 'fi') for (const [word, instead] of RULED_OUT) if (forms(entry).some((text) => word.test(text))) found.push(`has a word that the glossary rules out, and ${instead} stands for it`);
         for (const fault of found) {
           problems.push(`${kind}.json: ${fault}: ${JSON.stringify(source.slice(0, 80))}`);
           broken += 1;
