@@ -518,7 +518,7 @@ export function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint
   band(SHALLOW_TO, FOAM_TO, (p) => water(p, clear(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)));
 }
 
-function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
+export function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {
   const tris = outline.length > 4 ? (triangulate(outline) ?? earcut(outline)) : outline.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
   for (const i of tris) use(outline[i]);
 }

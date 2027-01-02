@@ -2,11 +2,11 @@ import Phaser from 'phaser';
 import { blend } from '../../../art/colors';
 import { COUNTRY_TILES, KEPT_TILES, farOrderOf, gridW, laneClipAt } from '../projection';
 import type { WorldLook } from '../../../ultraquantum';
-import { BANKS } from './bank';
+import { BANKS, facesOf } from './bank';
 import { isOpen, rowAt } from './border';
 import { LandLayer, LandWriter, Look, addLandLayer } from './landMesh';
 import type { Piece } from './landMesh';
-import { DEEP, DRY, dropOf, lit, risenOn, shore, shoreParts, solid } from './landRows';
+import { DEEP, DRY, dropOf, fill, lit, risenOn, shore, shoreParts, solid } from './landRows';
 import { FAR_ROCK, pillarsFrom } from './materials/canyon';
 import { heightOf, reliefInView } from './relief';
 import type { Relief } from './relief';
@@ -250,6 +250,11 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
     };
   });
   const order = farOrderOf(y + TILES / 2);
+  // The land of the last world is seen whole from far away, in front of the bright sea, so the
+  // edge of its road has the line there that the rows give it. That line runs out over the tiles
+  // around it, so this road lies over the land of the next stretch as well.
+  const traced = !!plan.coast?.north;
+  const roadOrder = traced ? farOrderOf(y + 1.5 * TILES) + 2 : order + 1;
   const put = (p: Corner, down: number, color: number, look = Look.Ground) => ink.vertex(p.x, p.y, p.h - UNDER - down, color, look);
   const quad = (a: Corner, b: Corner, c: Corner, d: Corner, down: number, colors: [number, number, number, number]) => {
     put(a, down, colors[0]), put(d, down, colors[3]), put(c, down, colors[2]);
@@ -264,6 +269,14 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
     const [deep, look] = ofRock ? [ROCK_DEEP, Look.Ground] : [drop, Look.Bank];
     put(a, 0, top, look), put(b, 0, top, look), put(b, deep, foot, look);
     put(a, 0, top, look), put(b, deep, foot, look), put(a, deep, foot, look);
+  };
+  // Anywhere in this stretch, as the corners of its pieces have it.
+  const between = ({ x, y: py }: { x: number; y: number }): Corner => {
+    const i = columnAt(edges, x);
+    const u = (x - edges[i]) / (edges[i + 1] - edges[i]);
+    const v = Math.min(1, Math.max(0, (py - y + 0.5) / TILES));
+    const mix = (of: 'h' | 'light') => (far[i][of] * (1 - u) + far[i + 1][of] * u) * (1 - v) + (near[i][of] * (1 - u) + near[i + 1][of] * u) * v;
+    return { x, y: py, h: mix('h'), light: 1 };
   };
   // Past the sides of the grid a row is one colour, which is not worked out again.
   let known: { row: unknown; to: unknown; tile: TerrainTile; tint: number | null; top: number; foot: number } | null = null;
@@ -343,12 +356,25 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
         if (before.open) side(d, c, 0.46, true);
         continue;
       }
+      const contour = traced && inside ? plan.contours[row.gy]?.[x] : null;
+      if (contour) {
+        if (cutHere) atCoast(x, k as 0 | 1, i, lines);
+        else land(row, tile, tile.marginTint, [a, b, c, d]);
+        ink.road = true;
+        ink.order = roadOrder - 1;
+        for (const f of facesOf(contour, 1)) if (f.ny > 0 || Math.abs(f.nx) > -f.ny) side(between({ x: f.ax, y: f.ay }), between({ x: f.bx, y: f.by }), f.light, false);
+        ink.order = roadOrder;
+        const [top, , foot] = groundColors(view, tile, row.gy, true, null, row.share(tile));
+        fill(contour.outline, (p) => put(between(p), 0, solid(top === foot ? top : blend(top, foot, Math.min(1, Math.max(0, p.y - row.gy + 0.5))))));
+        ink.road = false;
+        continue;
+      }
       ink.road = true;
       if (!row.road(x - 1)) side(a, d, 0.96, row.open);
       if (!row.road(x + 1)) side(b, c, 0, row.open);
       if (!before.road(x)) side(d, c, 0.46, before.open);
       // Over the land beside it, which lies lower.
-      ink.order = order + 1;
+      ink.order = roadOrder;
       const [top, , foot] = groundColors(view, tile, row.gy, true, null, row.share(tile)).map(solid);
       quad(a, b, c, d, 0, [top, top, foot, foot]);
       ink.road = false;

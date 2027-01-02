@@ -1351,7 +1351,8 @@ pool in it, so nothing here stands higher than the player.
   stands nearer to the water than `3.4` tiles, and hills go down to it over `9`, so the line of the water lies on one
   level all the way round. The cape on which one wakes up is of sand from side to side.
 - **The land before the sea** goes on to the coast as in every world, with the hills beside the road, and nothing of it
-  forms on the skyline. At the entrance of World 10 the sea is a thin line between the land and the mist. Where the end of the land is
+  forms on the skyline. The edge of its road is the traced line from the farthest row on, so the place with the map is
+  round from far away as well (`terrain/farGround.ts`). At the entrance of World 10 the sea is a thin line between the land and the mist. Where the end of the land is
   more than 84 tiles away, as at the entrance in Macro, the sea is all in the air, and it opens until 68 tiles (`sea.ts`'s `OPENS`),
   so the last hills come before one sees the water behind them. The air on the skyline has
   the colour of the foot of the sky, and goes into the dark over the sea between 0.45 of the route and the
