@@ -1960,7 +1960,8 @@ music keyed to the player's progress, is in the spec and is not built.
   is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
   which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
   frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
-  the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice.
+  the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
