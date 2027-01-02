@@ -97,7 +97,7 @@ left behind stays exactly as it was, its open place too. Bloch is the way betwee
 next one: his table shows one unlocked epoch at a time, and travelling to a world of another epoch moves
 the player onto that epoch. Everything else the player owns is theirs in every epoch: stats,
 moves, forms, passives, qumatessence, and the destinations already paid for at Bloch. Once a
-second epoch is unlocked, which in Superposition Mode is from the start, every world's top-left
+second epoch is unlocked, which in Superposition Mode is from the start (§7), every world's top-left
 label carries the epoch on a second line
 ("Epoch 2 of 3"), since the same world can then be stood in at more than one.
 
@@ -1400,8 +1400,8 @@ state can mark her met before the player has actually reached her.
   `'phonon'` (the one class every form hosts) whenever the player's
   *current* form can't host the saved assignment, and `tunedMoveDisplayName`/the
   pane's status line follow the same fallback so the name and the mismatch math never
-  disagree -- the status line reads "Tuned to `<name>`, reverted to Phonon (this
-  form can't host it)." in that state (the bare quasiparticle noun,
+  disagree -- the status line reads "It carries Phonon for now, since your
+  crystal cannot host `<name>`." in that state (the bare quasiparticle noun,
   `quasiparticleLabel`, not the move's own shape word).
 - **Majorana** → world 5 middle → lets the player fuse two crystals they've already
   defeated into a new hybrid material and become it immediately
@@ -1735,8 +1735,8 @@ state can mark her met before the player has actually reached her.
   lavender): every passive's row carries one filled diamond per slot it takes, and the
   crystal's whole ladder -- used slots filled, owned free ones open, unbought ones a faint
   outline -- stands beside the slot button. Slots are not passives and are not rows among
-  them: the next rung of the ladder is its own button under the list, between the
-  passives and Farewell -- "Buy slot N (`<cost>`)" (shortened to "Buy (`<cost>`)" where the
+  them: the next rung of the ladder is its own button under the list
+  -- "Buy slot N (`<cost>`)" (shortened to "Buy (`<cost>`)" where the
   diamonds leave too little room), then a dimmed "All slots owned" tag. The Lab's
   Abilities station shows the same icons: its list is the passives the crystal runs (a
   hybrid's built-in Hybrid Aura first, then the active Franklin ones), each Franklin row
@@ -1859,7 +1859,7 @@ whoever wants it. That is what the setting is for: a player replaying, or one wh
 not be stopped, rather than a way to cut the story out of a save. Turning a row back on plays
 the screens still ahead of the player rather than replaying the ones already passed. Story
 screens are the one setting whose default depends on the mode (`defaultSave(superposition)`):
-on in Story Mode, off in Superposition Mode, which has no road to walk through. The finale
+on in Story Mode, off in Superposition Mode, which begins with the story told (§7). The finale
 screen is exempt from the switch, being the run's only acknowledgment that it is finished.
 
 **Text length.** The same category's Text Length row picks how much the prose a player meets
@@ -2414,6 +2414,25 @@ a build answering with stat points alone climbs into it, §3): it is the Ultraqu
   exploration mode, not the intended first playthrough: every guardian is
   already met and fully unlocked from the moment the save exists, including
   from the Lab itself before the player has ever crossed a pass.
+
+  **It begins where a finished Story Mode stands.** In the words of the owner it "should be like completing
+  everything in story mode in the normal worlds, so sort of like starting at the point where all normal
+  world was completed". A new save is in Epoch 3, with all ten rivals fallen and every world
+  walked in each of the three epochs, and with the lore and the release of every world told
+  (`data/epochs.ts`'s `finishedStory`). So every pass is open from World 1 to the map at the end of
+  World 10, the map shows the after-story of Epoch 3, and in the Ultraquantum edition the mountain stands
+  behind it with the portal open. The map stands any rival up again for a fight. This state is given once, when the
+  save is born, unlike the grant below, so a rival that was stood up again stays up and an epoch
+  chosen at Bloch stays chosen. A save from before this rule gets it once, when it is read, and keeps what
+  the player chose: the epoch, if they had changed it, a rival stood up again in a cleared
+  epoch, and the texts still ahead of them with the story screens on. The ultraquantum road
+  begins at its own start and is untouched by it. Three things are as on a first walk, since they teach
+  or introduce. The tutorial tips play, each guardian opens the talk on the first step onto their
+  row, and the door of the Lab leads to World 1, from where one can walk through all the worlds. The
+  welcome in the Lab has a text of its own, and the tip on the golem in the pass waits for a pass
+  with a golem in it. The opponents are the ones of Epoch 3, and Bloch leads to the two
+  gentler epochs for free.
+
   The blanket "everything unlocked" grant (`OverworldScene.applySuperpositionUnlocks`,
   registry-only, no scene/world dependency of its own) is shared by two call sites:
   `HubScene.create()` (so Kondo/Franklin/Noether/Landau/Feynman/Skłodowska-Curie/
@@ -2907,7 +2926,7 @@ The end of a won fight is a gift: the network lets go, and its light goes to the
 
 ### The last Lab and the last fight
 
-The Lab behind the last pass opens at the end of the third quantum epoch. It is a land that is walked
+The last Lab, the house behind the last pass, opens at the end of the third quantum epoch. It is a land that is walked
 through like a world: a house with a regular plan, the same on both sides of its axis. The land begins outside,
 on a path that leads to the door in the middle of the front. Behind the door it is a fork: one hall runs across,
 and from it eleven corridors run north side by side, all parallel. The middle one is wider and leads to the

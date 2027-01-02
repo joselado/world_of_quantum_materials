@@ -1,37 +1,38 @@
 # Hybrid materials
 
-Some crystals in the game are not a single, un-mixed compound. Majorana (World
-5) lets you fuse two crystals you have already defeated into a new state, if
-the pairing matches one of the named recipes below.
+A hybrid is a crystal made of two others. Majorana (World 5) fuses two crystals
+that you have already defeated, if the pair is one of the recipes below, and you
+become the result.
 
-Every result is a real crystal, and every one is also found wild in World
-10 (worlds 1-9 never spawn one as an ordinary wild encounter), so a hybrid
-you fuse and the same hybrid found wild are the exact same crystal.
-Dresselhaus's transmute list and Anderson's impurity list both skip
-every hybrid, since those two mechanics are about one real, standalone
-crystal's own physics.
+Most hybrids have been made already, and the others can credibly be engineered.
+Every one also lives wild in World 10 and in no other world. A hybrid that you
+fuse and the same hybrid in the wild are exactly the same crystal. You cannot
+transmute into a hybrid at Dresselhaus or dope one in at Anderson, since both
+work with the physics of one single crystal.
 
 ## Hybrid Aura
 
-Every hybrid, whether you fused it or met it wild in World 10, carries a
-built-in passive ability, Hybrid Aura. Your hits land 30% harder and every hit
-you take is softened by 30%, for as long as you wear the hybrid form. Two
-phases coupled across one interface lend each other what neither has alone,
-which is the whole point of building a heterostructure. It is part of the
-crystal rather than something you buy. It takes none of Franklin's passive
-slots, cannot be set aside, and is listed at the Lab's Abilities station like
-any other passive. In battle you know it by the glow that every hybrid wears.
+Hybrid Aura is a passive that every hybrid has by itself. For as long as you are
+a hybrid your hits land 30% harder, and every hit that you take is softened by
+30%. Two phases coupled across one interface lend each other what neither has
+alone, and this is the whole point of a heterostructure. You will feel it in
+your first battle as one.
 
-The wild hybrids of World 10 carry it too, so they hit harder and hold out
-longer than their stats alone say. World 10's rival never carries it, whatever
-it looks like, since it is not a fused material.
+The aura is part of the crystal, so you do not buy it. It takes none of
+Franklin's passive slots, cannot be set aside, and stands at the Abilities
+station of the Lab like any other passive. In battle you know it by the glow
+around every hybrid. The wild hybrids of World 10 have it too, so they hit
+harder and hold out longer than their stats alone say. The rival of World 10
+never has it, whatever it looks like, since it is no fused material.
 
 ## Fusion recipes (Majorana)
 
-Not every possible pairing works. This is a curated, physically grounded
-catalog of named parent pairs, not a generic "these two types always fuse into
-that type" rule. If a pairing is not listed below, it cannot be fused, even if
-both crystals share the same type.
+Not every pair works. Each recipe below names its two parents, and it is there
+because the physics of the two together supports it. No rule says that two types
+always fuse into a third one. A pair that is not in the list cannot be fused,
+even if both crystals have the same type as the parents of a recipe. Where a
+recipe names the same crystal twice, as with two sheets of Graphene, one win
+over it is enough.
 
 <img src="../screenshots/docs-hybrids-majorana.png" width="300" alt="Majorana's fusion panel, previewing the HgTe/CdTe Quantum Well hybrid">
 
@@ -59,6 +60,5 @@ against ultraquantum hits. Three more hybrids exist only in the edition, and the
 predicted to host the Fibonacci anyon. Their recipes lie behind the ultraportals. See
 [The three Fibonacci hybrids](ultraquantum.md#the-three-fibonacci-hybrids).
 
-See [Guardians](guardians.md#majoranas-fusion) for how the fuse mechanic
-itself works, and [Crystals](crystals.md) for the full per-world material
-list.
+See [Guardians](guardians.md#majoranas-fusion) for how the fusion works, and
+[Crystals](crystals.md) for the crystals of every world.

@@ -65,7 +65,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
     story:
       'I am Majorana. A fermion that is its own antiparticle is rarely found ready-made, so it is built. Lay a superconductor against a wire with spin-orbit coupling, apply a magnetic field, and each end of the wire can bind half a fermion that neither parent held alone. Fuse two states you understand and see what phase they make together.',
     superposition:
-      'I am Majorana. A fermion that is its own antiparticle is rarely found ready-made, so it is built. Lay a superconductor against a wire with spin-orbit coupling, apply a magnetic field, and each end of the wire can bind half a fermion that neither parent held alone. In superposition every pairing is possible. Fuse any two states that make physical sense.',
+      'I am Majorana. A fermion that is its own antiparticle is rarely found ready-made, so it is built. Lay a superconductor against a wire with spin-orbit coupling, apply a magnetic field, and each end of the wire can bind half a fermion that neither parent held alone. In superposition every known pairing is open to you. Choose one, and become it.',
   },
   anderson: {
     story:
@@ -87,7 +87,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
   },
   sklodowskaCurie: {
     story:
-      'I am Skłodowska-Curie, and I lead this circle of guardians. We are Noether, Bloch, Dresselhaus, Landau, Majorana, Anderson, Feynman, Kondo, Franklin, and I. Here is our last lesson. Answer three questions on the physics running through everything you have learned. Get all three right and your crystal strikes with a force no other move can match. Miss even one and the blow lands nowhere at all. Tell me which quasiparticle carries it, too. A new one costs a lot to unlock, but once bought it is yours to wear again for free.',
+      'I am Skłodowska-Curie, and I lead this circle of guardians. We are Noether, Bloch, Dresselhaus, Landau, Majorana, Anderson, Feynman, Kondo, Franklin, and I. Here is our last lesson. Answer three questions on the physics running through everything you have learned. Get all three right and your crystal strikes with a force no other move can match. Miss even one and the blow lands nowhere at all. Tell me which quasiparticle carries it, too. A new one costs a lot to unlock, but once bought it is yours to carry again for free.',
   },
 };
 
@@ -115,7 +115,7 @@ export const GUARDIAN_QUOTES_BRIEF: Partial<Record<GuardianQuoteId, Partial<Guar
   },
   majorana: {
     story: 'I am Majorana. Fuse two states you understand and see what phase they make together.',
-    superposition: 'I am Majorana. In superposition every pairing is possible, so fuse any two states that make physical sense.',
+    superposition: 'I am Majorana. In superposition every known pairing is open to you. Choose one, and become it.',
   },
   anderson: {
     story: 'I am Anderson. Dope in a defeated quantum material as an impurity and learn the channel it opens.',

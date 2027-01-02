@@ -19,9 +19,14 @@ import {
   renderListColumn,
   destroyPanel,
   insertColumnDivider,
-  renderListColumnFooter,
+  renderWayOut,
+  nameLine,
+  noteLine,
+  standStill,
   renderCloudDetailHeader,
   renderStatusAndConfirm,
+  drawPane,
+  DETAIL_STAGE_H,
 } from './listDetail';
 import { cloudDescription } from './cloudDescription';
 
@@ -92,7 +97,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
   });
 
   const panelLeft = CANVAS_W / 2 - panelWidth / 2;
-  const columns = listDetailColumns(panelLeft);
+  const columns = listDetailColumns(panelLeft, 'Farewell');
   const columnsTop = y;
 
   let preview = KONDO_MOVE_IDS.includes(scene.kondoMovePreview ?? '') ? (scene.kondoMovePreview as string) : KONDO_MOVE_IDS[0];
@@ -103,6 +108,7 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     x: columns.leftX,
     y: columnsTop,
     width: columns.leftColW,
+    columns,
     items: KONDO_MOVE_IDS,
     idFor: (id) => id,
     labelFor: (id) => MOVES[id].name,
@@ -123,16 +129,32 @@ export function showKondoPanel(scene: GuardianPanelHost) {
   });
   scene.kondoMovePage = listResult.page;
 
+  const unlocked = scene.getUnlockedMoves();
+  const active = (scene.game.registry.get('kondoActiveMove') as string | null) ?? null;
+  const cost = KONDO_CLOUD_COST;
+  const nameOf = (id: string) => moveDisplayName(scene.game.registry, id);
+  const aboutOf = (id: string) => cloudDescription(id, getMoveLevel(scene.game.registry, id));
+  const statusOf = (id: string) =>
+    !unlocked.includes(id)
+      ? say('Costs {cost} qumatessence to learn.', { cost })
+      : id === active
+      ? say('{move} is your active cloud.', { move: nameOf(id) })
+      : 'Learned, but not currently active.';
+  const labelOf = (id: string) => say(!unlocked.includes(id) ? 'Learn {name}' : id === active ? '{name} (active)' : 'Make {name} active', { name: nameOf(id) });
+  standStill(
+    scene,
+    container,
+    columns,
+    columnsTop + DETAIL_STAGE_H,
+    () => KONDO_MOVE_IDS.map((id) => ({ lines: [nameLine(scene, nameOf(id)), noteLine(scene, aboutOf(id))], status: statusOf(id), label: labelOf(id) }))
+  );
+
   const detailBlock = scene.add.container(0, 0);
   container.add(detailBlock);
 
-  const renderDetail = () => {
-    killTweensDeep(scene, detailBlock);
-    detailBlock.removeAll(true);
-    chromeBlock.removeAll(true);
-
+  const drawDetail = (less: number): number => {
     const id = preview;
-    const displayName = moveDisplayName(scene.game.registry, id);
+    const displayName = nameOf(id);
     let rightY = columnsTop;
     rightY = renderCloudDetailHeader(
       scene,
@@ -142,11 +164,12 @@ export function showKondoPanel(scene: GuardianPanelHost) {
       KONDO_CLOUD_BY_MOVE[id],
       columns.rightColCenterX,
       rightY,
-      columns.rightColW
+      columns.rightColW,
+      DETAIL_STAGE_H - less
     );
 
     const descText = scene.add
-      .text(columns.rightColCenterX, rightY, cloudDescription(id, getMoveLevel(scene.game.registry, id)), {
+      .text(columns.rightColCenterX, rightY, aboutOf(id), {
         fontSize: `${notePx(scene, 11, 1.2)}px`,
         color: REFERENCE_BLUE_GREY_HEX,
         align: 'center',
@@ -156,27 +179,19 @@ export function showKondoPanel(scene: GuardianPanelHost) {
     detailBlock.add(descText);
     rightY += descText.height + 6;
 
-    const unlocked = scene.getUnlockedMoves();
     const isLearned = unlocked.includes(id);
-    const active = (scene.game.registry.get('kondoActiveMove') as string | null) ?? null;
     const isActive = id === active;
-    const cost = KONDO_CLOUD_COST;
     const tokens = (scene.game.registry.get('qumatessence') as number) || 0;
     const affordable = isLearned || tokens >= cost;
 
     rightY = renderStatusAndConfirm({
       scene,
       container: detailBlock,
-      centerX: columns.rightColCenterX,
+      columns,
       y: rightY,
-      colW: columns.rightColW,
-      status: !isLearned
-        ? say('Costs {cost} qumatessence to learn.', { cost })
-        : isActive
-        ? say('{move} is your active cloud.', { move: displayName })
-        : 'Learned, but not currently active.',
+      status: statusOf(id),
       confirm: {
-        label: say(!isLearned ? 'Learn {name}' : isActive ? '{name} (active)' : 'Make {name} active', { name: displayName }),
+        label: labelOf(id),
         onClick: () => {
           if (isActive) return;
           if (isLearned) activateKondoMove(scene, id);
@@ -185,9 +200,16 @@ export function showKondoPanel(scene: GuardianPanelHost) {
         dimmed: isActive || !affordable,
       },
     });
+    return rightY;
+  };
 
-    const leftBottom = renderListColumnFooter(scene, chromeBlock, columns, listResult.bottom + 10, 'Farewell', () => scene.closeDialogue());
-    const columnsBottom = Math.max(leftBottom, rightY);
+  const renderDetail = () => {
+    killTweensDeep(scene, detailBlock);
+    detailBlock.removeAll(true);
+    chromeBlock.removeAll(true);
+
+    const rightY = drawPane(scene, detailBlock, drawDetail);
+    const columnsBottom = renderWayOut(scene, chromeBlock, columns, listResult.bottom, rightY, () => scene.closeDialogue());
     insertColumnDivider(scene, chromeBlock, columns.dividerX, columnsTop, columnsBottom);
     const panelHeight = columnsBottom + 14 - top;
     const panel = addPanelFrame(scene, CANVAS_W / 2, top + panelHeight / 2, panelWidth, panelHeight, MENU_BORDER);

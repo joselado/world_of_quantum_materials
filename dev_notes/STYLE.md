@@ -40,6 +40,13 @@ repo lives there.
 whole. No line scolds the player or makes them small for a wrong answer or a lost fight, and the
 messages behind the story are shown and never said openly. `WORLDS.md` section 0 has the rule.
 
+**The reader is a quantum material, and the narrator is somebody who is glad that they are on the
+road.** Decided by the owner on 2027-01-01 for the whole game and the guide. A text never calls the
+reader a player or a human and never says who is speaking. It is told from inside the crystal, and it
+keeps the words of the game for attacks, passives, levels and prices, so that it is always clear what
+corresponds to what. Where the two conflict, clear wins. `WORLDS.md`, "Who speaks, and to whom", has
+the rule with its examples.
+
 **No paper citations in anything a player reads.** No author names as attribution, no
 `et al.`, no journal, volume or year, no arXiv number, in Materialdex blurbs, quiz prompts
 and options, guardian dialogue, world lore, story beats, tutorial pages, `README.md`,
@@ -528,7 +535,7 @@ What follows is the title of the original game. The Ultraquantum edition has a p
 - **Qumatex** (`HubScene.renderMaterialdexPanel`) is a two-column index over every real
   compound in the game (`data/materials.ts`'s `allCrystals()`, alphabetical by name), not just
   ones the player has found -- an undiscovered entry still gets a slot, masked to a "???" name
-  in both columns, a generic "Not yet discovered" blurb, and a flat dim-grey (`0x33394a`)
+  in both columns, a generic "You have not met this crystal yet" blurb, and a flat dim-grey (`0x33394a`)
   silhouette in place of the compound's own rendered look, rather than the index only ever
   growing as the player finds things. Panel (`720` wide). Its title
   line carries a small purple prism icon of its own (`makeCrystal(this, 16, 0x9a6ad9, 'prism')`)
@@ -546,11 +553,12 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   scaffolding covers the left column only, since a detail pane's content genuinely differs
   panel to panel): whichever row is currently selected, shown as the compound's own crystal
   render (`makeCrystal` at the shared `DETAIL_CRYSTAL_SIZE`, `44`), name, and physics blurb
-  (`materialdex.ts`'s `materialBlurb`) -- the blurb's font shrinks in whole-px steps (floor `9`) if a long entry
-  would otherwise push the panel's footer off the canvas. A **type filter** button (`Type
+  (`materialdex.ts`'s `materialBlurb`) -- a long blurb runs on beside "Close", its last lines
+  ending before the button (`aroundWayOut`), and its font shrinks in whole-px steps (floor `9`) only where the
+  panel has no height left for it. A **type filter** button (`Type
   <MaterialType | All> ▸`) cycles through every `MaterialType` plus "All," narrowing which rows
   appear in the left column and resetting the list to its first page and first matching row. A
-  single "Close" button sits in the left column beneath its rows ("List+detail panels" below).
+  single "Close" button stands in the bottom right corner ("List+detail panels" below).
   Every element is laid out top-down with its
   own measured height advancing a running `y` (same pattern as `hubStations.ts`'s
   `showStatsPanel`), the panel's own background rectangle sized and inserted behind everything
@@ -573,23 +581,37 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   ("Full tutorial recap" below), whose detail pane has no commit button, as the Story station's: just
   the selected topic's own title, its picture and its body, since browsing a topic is the whole
   interaction.
-  The panel's own escape button ("Farewell" for a guardian, "Close" in the Lab) sits **in the
-  left column, directly beneath its rows** (`renderListColumnFooter`), not in a full-width row
-  under both columns. The left column is the shorter of the two in every one of these panels,
-  so a footer inside it costs the panel no height, and the vertical budget a full-width footer
-  row would take goes to the detail pane instead -- which is why the pane can afford its
-  `DETAIL_STAGE_H` (`104`) art block and `DETAIL_CRYSTAL_SIZE` (`44`) crystal. **A guardian with
+  **The way out of the panel** (`renderWayOut`) has no row of its own under both columns. A
+  guardian's "Farewell" and the "Close" of a station of the Lab stand in the **bottom right
+  corner** of the panel, the right edge `18`px from the frame, which is the right edge of the
+  detail pane, and `14`px over its lower edge. So every menu is left at the same place, and the
+  left column is all list. Panels without columns follow the same rule (`toCorner`): Stats,
+  Settings, and "Stay in the Lab" of the Title Screen station. "Step back" on the map page of the cliff only
+  turns that page back, and stands in the left column beneath the rows, where it takes the place of one.
+  **It stands still while one goes through a list.** A list of several pages has the whole
+  height of the screen, whatever row is chosen. A list on one page has the height of its tallest
+  row in the language and at the text size of the player (`standStill`), so a young save has a
+  panel as small as its rows allow.
+  **The bottom row of a pane with Farewell in the corner** is shared: the confirm button stands in
+  the middle of the room left of Farewell, `BESIDE_WAY_OUT` (`20`) or more apart, so a finger takes
+  the one it means, and it alone has the green of a main button. Where there is nothing to
+  confirm, the status line has that room. Where the list is the longer column, status line and
+  button go down to the corner together. The page turns of a long Tutorial topic share the row
+  the same way. Under a pane that is only prose, a move or a chapter, the button has the row
+  alone. No text gives way for this. A label that is wider than
+  the room has two lines, and where the pane would then leave the screen the picture on top of it
+  is lower by as much (`drawPane`, and in Bloch's panel the map).
+  **A guardian with
   only two things to sell is read this way too** (Landau's and Skłodowska-Curie's own panels,
   below): two rows and one full-width pane cost far less height than two half-width panes side
   by side, and neither half was ever wide enough for a full animation stage with an inline
-  quasiparticle picker under it. Those two panels run their stage at the taller
-  `TUNED_MOVE_STAGE_H` (`144`) instead: their left column is a move heading, that move's hostable
-  quasiparticles, a second heading and the footer, which is the taller of the two columns and
-  already reserves the room, so the animation is drawn as large as the panel's own worst case
-  allows rather than as large as the shorter shared block. A panel that
-  needs a *second* escape button ("Never mind" alongside "Farewell", on Anderson's pending
-  two-step pick) is not one of these layouts -- that step is a flat centered move list, and its
-  two buttons share one full-width row (`renderCancelFarewellFooter`).
+  quasiparticle picker under it. Every pane opens with an art block of `DETAIL_STAGE_H` (`104`),
+  with a crystal of `DETAIL_CRYSTAL_SIZE` (`44`). Those two panels run their stage at the taller
+  `TUNED_MOVE_STAGE_H` (`144`) instead, since their pane holds nothing else but a few short
+  lines. A panel without columns has Farewell in the same corner (`toCorner`): the empty states of
+  Anderson, Majorana and Feynman, where it has a row under the one line of text, and Anderson's
+  pending two-step pick, a flat centered move list, where "Never mind" stands in the middle of
+  that row (`renderCancelFarewellFooter`).
   `LIST_DETAIL_PANEL_W`
   (`720`) is the panel width every list+detail panel uses -- wide enough for the two columns
   plus a real crystal render (or, for a move-browsing panel, its animation preview, or for
@@ -642,10 +664,11 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   "Learn `<name>`," "Make `<name>` active," "Travel to `<name>`"). A button names the action and
   its object only -- the cost/status line directly above it carries the price and the unlock
   state, so the button never restates them. The button reads at the full dialogue-button size
-  (`13 * fontScale`, the size of the Farewell button in the column beside it) and shrinks in
-  whole-pixel steps until its label fits on one line in the column (and, in Bloch's pane, until
-  the button clears the canvas floor, `maxBottom`), never below `CONFIRM_FLOOR_SCALE` (`1.3`): a
-  long label gives up pixels rather than taking a second row.
+  (`13 * fontScale`, the size of Farewell beside it), on two lines where its label is long, and is
+  set smaller only where one word is wider than the room. Where the way out stands in the left
+  column, the button has the whole width and shrinks in whole-pixel steps until its label fits on
+  one line (and, in the map menu, until it clears `maxBottom`). It is never below
+  `CONFIRM_FLOOR_SCALE` (`1.3`).
   Each such panel keeps its own
   transient "which row is currently previewed" field (`GuardianPanelHost`'s
   `dresselhausPreview`/`andersonHostPreview`/`majoranaPreview`/`noetherMovePreview`/
@@ -1713,8 +1736,9 @@ with a visible far end.
   bottom-left, at its own `8` px margin from the canvas floor, or flush against the floor under a
   panel tall enough to need those pixels. The top left, its home, is where a guardian's portrait
   stands. On a panel it is the icon and the number alone, since the prices beside it say what it
-  counts and room is short. It is never shrunk. A panel that left no corner clear
-  would take the counter off rather than wear it over its own text.
+  counts and room is short. It is never shrunk. Where no corner is clear it stands at the
+  panel's right edge again, at the first height that is free, which is under a long opening line.
+  A panel without such a place would take the counter off rather than wear it over its own text.
 - A battle's three read-me panels (the Analytic and Ultimate questions, the screen between
   two finale stages, the closing summary) take the same layer over the arena. The battle HUD
   stays under it, dimmed.
@@ -1839,7 +1863,7 @@ with a visible far end.
   to it buys the portrait roughly twice the size while costing the panel *less*
   height than stacking did, because the tall portrait and the tall quote now
   overlap instead of adding. These are the densest panels in the game (a list, a
-  detail pane, a footer under this block), and the tightest of them clears the
+  detail pane, a row of buttons under this block), and the tightest of them clears the
   canvas floor by as little as three pixels at the Large text preset (Landau's, with a form
   whose quasiparticle list paginates, measured in Superposition Mode).
 - **Sized off the widest of the roster, not per guardian**, so the ten stand at
@@ -1911,10 +1935,7 @@ with a visible far end.
     an item would land on page 2 at the largest text-size preset, where a page holds three or four
     rows, and the way to the other category would be a page flip away with nothing on screen
     saying so. An open list is told how much room all the headings below it still
-    need (`reserveBelow`; the Ultraquantum edition puts a third one there), and where three headings
-    fill the
-    column at the largest text under a finger, the gap over the button at its foot closes, so the
-    frame stays on the screen (`renderListColumnFooter`). A heading longer
+    need (`reserveBelow`; the Ultraquantum edition puts a third one there). A heading longer
     than the column is ellipsis-trimmed to it the same way
     a row's own label is.
   - **Moves**: the entries name every *ordinary attack* (`data/materials.ts`'s
@@ -1964,10 +1985,8 @@ with a visible far end.
 - Every guardian panel but the rival gate's own ends in a single "Farewell" button -- Noether's
   own panel never offers a way onward; leaving a world is something the player walks to the
   pass and presses at (see "Gates as passes" below), since the pass is where that world's boss
-  actually stands. Where the panel is a list+detail layout (both of Noether's own tabs, and
-  Bloch's panel below) that button sits in the left column beneath its rows
-  ("List+detail panels" above), which on Noether's own panel means beneath whichever heading is
-  open and its entries.
+  actually stands. That button stands in the bottom right corner of the panel for every one of
+  them ("List+detail panels" above).
 
 ## Bloch in the overworld (`OverworldScene.showBlochHub`)
 
@@ -1983,8 +2002,8 @@ with a visible far end.
   Silhouette: a wide wavy arch over a tapered lattice.
 - His panel (`showBlochHub`) is `LIST_DETAIL_PANEL_W` (`720`) wide,
   and is a table+map layout -- the most content-dense guardian panel in the game (avatar/intro, a
-  10-row destination table, the Qumatuomi map, a physics blurb, a status/confirm block, and the
-  Farewell footer, all in one). The **left column** is a list+detail table
+  10-row destination table, the Qumatuomi map, a physics blurb, and a status/confirm block beside
+  Farewell, all in one). The **left column** is a list+detail table
   (`scenes/panels/listDetail.ts`'s `renderListColumn`, "List+detail panels" above) listing every
   built world (`BUILT_WORLDS`, all 10, not filtered to only visited ones) -- a world not yet
   visited (Story Mode only; see the Superposition Mode note below) shows `???` in place of its
@@ -1995,10 +2014,11 @@ with a visible far end.
   (`146`px requested) well past the silhouette's own `110`px native height, so it draws scaled up
   and its painted regions and texture marks are large enough to read as terrain -- the map's
   *width* budget is generous (the right column's own width) so height, not width, is always the
-  binding side of its uniform scale-to-fit. That is as large as this panel can carry it: at the
-  largest text-size preset the right column is the taller of the two and ends with the same margin
-  below it that the left column already ends on at the smallest, checked on the longest world
-  entry (World 9's) with a confirm button present.
+  binding side of its uniform scale-to-fit. At the largest text the blurb and the button beside
+  Farewell need more of the column, so the map is lower there, by what the longest blurb of the
+  ten and the button with the longest name take, and it has one height for all ten worlds. On a
+  computer a Detailed blurb gives up pixels before the map does, down to `9`, and on a handheld
+  the text keeps its size.
   Each of the map's 10
   markers gets its own `setInteractive` circle hit area (larger than the marker's own few-px
   radius and centred on it) and `pointerdown` handler, so clicking a marker previews that world exactly like
@@ -2057,8 +2077,8 @@ with a visible far end.
   the Story list and has its alphabetical place in the Superposition one, gets a left-column row
   naming it only, no cost
   suffix. Clicking a row only *previews* it (`scene.dresselhausPreview`) -- the right column shows that candidate's
-  own crystal render, name, and a status line ("This is your current form" for whichever
-  crystal the player is already wearing, "Your starting form, always free to become" for
+  own crystal render, name, and a status line ("This is you now" for whichever
+  crystal the player is already wearing, "Your first crystal, always free to become" for
   Silicon, "Already unlocked, free to become" for one already
   paid for, or "Costs 25 qumatessence to unlock (one-time, free after)" otherwise), plus a
   "Become `<name>`" confirm button (hidden for the current form) that's the one action
@@ -2070,11 +2090,10 @@ with a visible far end.
   into -- and immediately redraws the overworld avatar (`redrawPlayerCrystal`). The panel opens
   on the first form in the list the player is not
   wearing. The list is never empty: before anything is defeated it holds Silicon alone, and the
-  status line there reads "Your current form. Materials you defeat join this list." The left
+  status line there reads "This is you now. Crystals that you defeat join this list." The left
   column paginates once
   the list is longer than one page -- the common case in Superposition Mode, which also
-  treats every crystal as already unlocked -- with the panel's single "Farewell" button in the
-  left column beneath those rows ("List+detail panels" above).
+  treats every crystal as already unlocked.
 
 ## Landau in the overworld (`OverworldScene.showLandauPanel`)
 
@@ -2121,8 +2140,8 @@ with a visible far end.
   still-unbought move, "Costs `<cost>` qumatessence to learn, carried by `<quasiparticle>`."
   (`ANALYTIC_MOVE_COST`); for an already-bought one, "Already tuned to `<quasiparticle>`." on the
   tuned row, otherwise "Tuned to `<quasiparticle>`. Retuning is free." (or, if the player has
-  since transmuted into a form that can no longer host the saved assignment, "Tuned to
-  `<quasiparticle>`, reverted to Phonon (this form can't host it)." -- the fallback reads the
+  since transmuted into a form that can no longer host the saved assignment, "It
+  carries Phonon for now, since your crystal cannot host `<quasiparticle>`." -- the fallback reads the
   bare quasiparticle noun, `quasiparticleLabel`, not the move's own shape word; there is no
   untuned state, a move never tuned carries phonon and says so), naming the previewed
   quasiparticle and what it costs -- and the one button that spends anything: `Learn <quasiparticle> <shape>` on a
@@ -2170,10 +2189,10 @@ with a visible far end.
   unlock is the largest single price in the game, and one stray click should never be able to
   spend it.
 - **How many classes fit.** The most any current form hosts is five (`chernSuperconductor`), and
-  five show whole at the Compact and Normal text-size presets. At Large the list pages two at a
-  time through `renderListColumn`'s own Prev/Next controls, with both headings and Farewell still
-  on screen, so nothing becomes unreachable. Six would behave the same way: whole at Compact and
-  Normal, paged at Large.
+  five show whole under the two headings on a computer at every text size. On a phone at the
+  largest text, and on the ultraquantum offers with their three headings, the list pages
+  through `renderListColumn`'s own Prev/Next controls, with all headings still
+  on screen, so nothing becomes unreachable.
 
 ## Majorana in the overworld (`OverworldScene.showMajoranaPanel`)
 
@@ -2204,17 +2223,16 @@ with a visible far end.
   its own one-time unlock: a result not yet in `registry`/save `majoranaUnlockedResults` shows
   "Costs 400 qumatessence to unlock (one-time, free after)." with a "Fuse" confirm button, dimmed
   if unaffordable; an already-unlocked result shows "Already unlocked, free to fuse." with the
-  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is your current
-  form." with no button, the same as Dresselhaus's pane. Confirming is the
+  same "Fuse" button, undimmed; and the hybrid the player already is shows "This is you now." with no button, the same as Dresselhaus's pane. Confirming is the
   one action that actually checks/spends the cost, adds the result's name to the list, and
   transmutes the player into the recipe's own named result (`data/materials.ts`'s
   `combineMaterials` -- name/type/moves all fixed on the recipe, not computed at combine time)
   the same way Dresselhaus's transmutation does -- no memory of earlier fusions to instantly
   re-become one, every visit starts the browse fresh. The left column paginates once the
   reachable-result list is longer than one page. Empty state (no reachable result at all,
-  rendered as plain centered text with no columns): "None of the materials you've defeated pair
-  into a known hybrid recipe yet. Majorana only knows specific real pairings (e.g. Aluminum +
-  Indium Arsenide, or two Graphenes together)." Superposition Mode treats every result as
+  rendered as plain centered text with no columns): "No two crystals that you have beaten
+  make a hybrid yet. Aluminum and Indium Arsenide would, and so would two sheets of Graphene."
+  Superposition Mode treats every result as
   already unlocked.
 
 ## Anderson in the overworld (`OverworldScene.showAndersonPanel`)
@@ -2252,9 +2270,8 @@ with a visible far end.
   player already knows that the impurity makes usable; with no move left to learn it is the only
   row and the question reads "Dope in `<host>`?". A "Never mind" (to back out to the first step)
   shares one row
-  with the panel's own Farewell button at this second step (side by side, the same
-  convention) rather than stacking two
-  separate footer rows. Picking a move appends it to the ordinary `unlockedMoves` list
+  with the panel's own Farewell button at this second step, in the middle of the panel with
+  Farewell in its corner. Picking a move appends it to the ordinary `unlockedMoves` list
   (`learnImpurityMove`) -- no form change, no HP change, unlike Dresselhaus/Majorana. Empty
   states (rendered as plain centered text with no columns): "You haven't defeated any
   original materials yet, so there is nothing to dope in" (no host candidates) or "You already
@@ -2380,8 +2397,8 @@ with a visible far end.
   and column geometry as Kondo's panel above): the left column lists the five passives (`data/passives.ts`'s
   `FRANKLIN_PASSIVE_IDS` -- Diffraction Shadow, Satellite Reflection, Amorphous Halo, Last
   Scattering, Full Reflection), each row carrying one filled slot diamond per slot that
-  passive takes at its right edge (see **Slot icons** below), then, under the rows and above
-  Farewell, one row that is not a passive: the crystal's slot ladder as three diamonds
+  passive takes at its right edge (see **Slot icons** below), then, under the rows,
+  one row that is not a passive: the crystal's slot ladder as three diamonds
   (used filled, owned-free open, unbought locked) beside "Buy slot N (`<cost>`)", the next
   rung of the ladder (200/800/3200), dimmed when unaffordable and a dimmed "All slots owned"
   tag once the ladder is climbed. Where the full label and the diamonds don't fit the 200px
@@ -2461,8 +2478,8 @@ with a visible far end.
   name text is `moveDisplayName` with the previewed class as `carrying` (level prefix folded
   in), not the bare `tunedMoveDisplayName`. Below that: the gold power line, then a status line -- "Not yet unlocked.
   `<quasiparticle>` costs `<cost>` qumatessence." if the move isn't in `unlockedMoves` yet,
-  "Already carrying `<quasiparticle>`." on the tuned row, "Carrying `<quasiparticle>`, reverted
-  to Phonon (this form can't host it)." on the Phonon row when the tuned class is one the
+  "Already carrying `<quasiparticle>`." on the tuned row, "It carries Phonon for now,
+  since your crystal cannot host `<quasiparticle>`." on the Phonon row when the tuned class is one the
   current form cannot host, "`<quasiparticle>` is already yours.
   Carrying it again is free." on a paid-for one, or "`<quasiparticle>` costs `<cost>`
   qumatessence to unlock." -- naming what the *previewed* class
@@ -2477,7 +2494,7 @@ with a visible far end.
   offers no button, and neither does a Phonon not yet paid for that the move has reverted to,
   since it fights with it for free. " (current)" marks the class the move fights with in this
   form, so Phonon in that state, and marks nothing on a move not unlocked yet. The Farewell
-  button in the left column is always present regardless of
+  button in the corner is always present regardless of
   affordability, so a too-poor player is never left with nothing clickable and `dialogueActive`
   stuck true. In Superposition Mode every hostable class reads and behaves as already unlocked, same
   blanket-grant treatment every other guardian's gated content gets.
@@ -2491,15 +2508,12 @@ with a visible far end.
 - **Worst-case layout budget.** This panel (and Landau's own above) carries more content than
   any other guardian panel -- a full-height animation stage plus an inline quasiparticle picker,
   below her own especially long intro quote -- so the vertical fit is verified against the actual
-  worst case rather than assumed: a `chernSuperconductor` crystal (the type with the most
-  hostable classes, at five, so the left column's own entry list is at its longest and
-  paginates) at the largest (`2x`) text-size preset, with the longest status line the pane can
-  show. Measured in Superposition Mode at that preset, the panel's bottom lands at 465 with the
-  five-class form and at 477 with a heavy-fermion host (whose list also paginates), of the
-  canvas's 480, and the left column is what sets it: the detail pane, taller stage included,
-  ends with its confirm button about 40px above the Farewell button beneath the rows. Landau's
-  panel measures the same in the same states. Confirmed via a headless render rather than by
-  inspection alone; re-measure before adding anything to either column.
+  worst case rather than assumed: a crystal that hosts five classes, so the left column's own
+  entry list is at its longest, at the largest (`2x`) text-size preset. Measured there in English
+  on a computer over every row, the panel's bottom lands at 453 of the canvas's 480, and at 469
+  on the ultraquantum offers, whose button can have two lines. Landau's panel measures the same.
+  Re-measure before adding anything to either column. Where the pane alone would pass 460, its
+  stage is lower by as much (`drawPane`).
 
 ## Paginated candidate lists (`OverworldScene.renderPagedButtons`)
 
@@ -2523,7 +2537,7 @@ with a visible far end.
 - The actual row count per page isn't a fixed number: each candidate's own label is
   measured for real at the current Settings-panel text-size preset (`ui/text.ts`'s
   `fontScale`) -- not assumed to be a single line -- and a page fills only as many rows as
-  actually fit above the panel's own trailing Farewell/Close button, since a long,
+  actually fit above the panel's own trailing Farewell button, since a long,
   multi-word label (a crystal name, or a guardian-shop label with a cost suffix) can
   word-wrap to two lines at a large preset while a short one stays on one. A fixed
   per-page cap risks overflowing a guardian's own panel at the *default* text-size preset
@@ -2540,8 +2554,7 @@ with a visible far end.
   DEVELOPMENT.md's "Verifying UI changes" section).
 - Anderson's second step (this function's own plain paginated list) also renders a "Never
   mind" cancel row to back out to the first (host-pick) step -- this shares one row with the
-  panel's own Farewell button (side by side, the same left/right convention every other
-  own Farewell/Continue footer uses) rather than stacking as two separate rows, since this
+  panel's own Farewell button, which has its corner, rather than stacking as two separate rows, since this
   step already carries more chrome (avatar, intro, a second-step label, the candidate list
   itself) than any single-step panel does.
 
@@ -3404,7 +3417,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   in physics. In the Ultraquantum edition a move is shown in the form it is thrown in ("The switch between the two
   forms of a move"). A screening cloud is demonstrated on the player's own crystal rather than thrown
   across the stage, and states its own effect line, at its carried tier, in place of the carrier line. The panel's
-  one button is the left column's "Close".
+  one button is "Close" in the corner.
 - **"Stats" is a table** (`showStatsPanel`, `600` wide): one row each for Energy, Momentum and
   Lifetime with its value in gold and what it does in blue-grey, a row with the crystal and the
   name of the current form, hairline rules between them, the balance in the corner, and a line
@@ -3412,14 +3425,14 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   edition Coherence is a fourth row once Noether raises it, and two page buttons under the title
   lead to `Attributes`, the table, and to `Essences` (`src/ultraquantum/essences.ts`): qumatessence
   in gold over the whole width, then the essences in two columns, each with the sign of its
-  quasiparticle and its number in gold, all rows in one size that fits the longest. A single "Close" button ends it.
+  quasiparticle and its number in gold, all rows in one size that fits the longest. "Close" ends it in the bottom right corner.
 - **"Abilities" is a list+detail browse** (`showAbilitiesPanel`, `LIST_DETAIL_PANEL_W`, the
   same scaffolding as the Moves station above): the left column lists the
   passives the crystal runs right now -- first, only while the current form is a hybrid, its
   built-in Hybrid Aura (`data/passives.ts`'s `BUILT_IN_PASSIVES`, no slot diamonds since it
   takes no slot), then each owner's active passives (`PASSIVE_OWNERS`, currently just
   Franklin) in equip order, each row carrying one filled slot diamond per slot it takes
-  (**Slot icons** under "Franklin in the overworld" above). Under the rows and above Close,
+  (**Slot icons** under "Franklin in the overworld" above). Under the rows,
   one meter row per owner, "`<owner>` slots" beside that owner's whole ladder (used filled,
   owned-free open, unbought locked). With nothing active the list reads "None active."
   ("No abilities yet." before a first one is learned) and the line under the title sends the
@@ -3428,9 +3441,10 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   (`renderPassiveDetailHeader`, the opener Franklin's own pane uses): the player's crystal on
   its shadow wearing that passive's ground halo at full alpha, or, for Hybrid Aura, the hybrid
   crystal alone, whose own additive glow is that aura's whole visual. Under it: a gold
-  "Takes N slots" line with its diamonds (or "Built into your form, takes no slot."), the
+  "Takes N slots" line with its diamonds (or "Part of your crystal, takes no slot."), the
   description, and a dim line naming where it is switched ("Switch which ones are active by
-  revisiting Franklin." / "Carried for as long as you wear this form."). A row click is a
+  revisiting Franklin." / "Carried for as long as you are
+  this crystal."). A row click is a
   scoped update (`abilitiesSelectedId`/`abilitiesPage` on `HubScene`, panel state only, reset
   by `closeDialogue()`); a page flip rebuilds.
 ## The Lab's guardian gallery (`HubScene.spawnGuardianAvatars`/`guardianSlot`)
@@ -3490,8 +3504,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   the same pair a list+detail panel's rows use. Clicking a value picks it
   and rebuilds the panel in place, the same click-to-rebuild pattern Noether's shop tabs use,
   so a setting's whole range is readable at a glance rather than cycled through one step at a
-  time. A hairline rule (`0x4a4a70`, alpha `0.85`) separates each row from the next, and a
-  single "Close" button closes the panel.
+  time. A hairline rule (`0x4a4a70`, alpha `0.85`) separates each row from the next, and
+  "Close" stands in the bottom right corner.
 - The table shows one category at a time (`data/settings.ts`'s `SETTINGS_CATEGORIES` --
   Gameplay, Story, Presentation, Sound), picked from a strip of category plates between the title and
   the first row, with the same hairline rule under the strip that separates the rows. A
@@ -3534,7 +3548,7 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   world-entry lore screen and the between-worlds story beat put on their own prose, and the
   body is then fitted to the canvas with `ui/text.ts`'s `fitProseToBudget` against a budget
   measured from the popup's own title and button plus a 16px bottom margin. A tip of
-  one paragraph only ever shrinks. One with a paragraph break, which is "Walking the Path" on a
+  one paragraph only ever shrinks. One with a paragraph break, which is the welcome of the Lab and "Walking the Path" on a
   computer with the arrows up (below), goes on on a further screen where the first one fills the
   canvas. The button of the first then reads "Next ▶", and `onClose` fires only once the last
   screen is dismissed. Space presses "Got it" and "Next ▶" too, as it does
@@ -3578,8 +3592,8 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
   otherwise.
 - The right column shows the selected topic's full title, its picture and its body (paged, never
   shrunk -- see "Tutorial" under "The Hub" above), and no commit button --
-  reading the body is the whole interaction. A single `Close` button sits in the left column
-  beneath its rows ("List+detail panels" above);
+  reading the body is the whole interaction. `Close` stands in the bottom right corner, with the arrows
+  of a topic of several pages beside it ("List+detail panels" above);
   there's no separate "back to the topic list" step, since the list column is always on screen
   beside the detail pane rather than a full-panel view swapped out for another.
 - **Every topic has a picture of the thing that it explains, as the player sees it in the game**
@@ -3612,14 +3626,14 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 ## Story station (`scenes/panels/hubStations.ts`'s `showStoryLog`)
 
 - The Decoherence arc, re-readable in the order a playthrough delivers it. Same list+detail
-  panel shape as the full tutorial recap above (`LIST_DETAIL_PANEL_W` wide, a "Pick a chapter to
-  read it" hint over two columns, the selected chapter in the right column, a single `Close` in
-  the left column's footer). The right column is laid out top-down: the chapter's full title, its picture
+  panel shape as the full tutorial recap above (`LIST_DETAIL_PANEL_W` wide, two columns under
+  the title without a hint, the selected chapter in the right column, `Close` in
+  the bottom right corner). The right column is laid out top-down: the chapter's full title, its picture
   ("Story plates" below), then its text.
 - **The right column gives every chapter exactly the same room.** The chapter title is always
   one line: a title too long for the column ("The Devouring Mirror, The Quantum Adapted") is set
   smaller until it fits, floor `10`px, and the line keeps its full-size height either way. The
-  panel's own title, its hint and the chapter title are capped at the `1.5`x preset
+  panel's own title and the chapter title are capped at the `1.5`x preset
   (`Math.min(fontScale, 1.5)`), the cap the story screens in play use for their prose: what
   those lines would take at the `2`x "Large" preset comes straight out of the chapter's text,
   which would leave it smaller at "Large" than at "Normal". The list rows keep the player's full
@@ -3649,24 +3663,28 @@ The ordering panel of "The Ultraquantum edition" has this frame and this width.
 - **A row is `<part>.<n> <chapter>` with the leading article dropped** ("1.1 Mean Fields", "1.2
   Decoherence", "1.3 Pass", "1.4 Release"), and every row has its number (the owner, 2026-12-31), also one that reads
   `'???'`. The premise is 0.1, a world is its own part, and the ending goes on in World 10. In the Ultraquantum edition
-  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with its
+  the ten Ultraworlds are 11 to 20, what is told along the whole road is 21, the Ultralab 22, and the last fight with the talk before it and its
   ending 23. The name is short since the left column is only `200`px wide and
   `fitListLabel` ellipsis-trims rather than wrapping; the detail pane's own title carries the full
   name ("The Mean Fields, The Pass") so a chapter still names its world where there is room for
   it. Forty-six chapters page at every text-size preset, the same pager every other list+detail
   panel uses.
-- **Every chapter is set in one size.** The body size is the player's own text size brought
-  down until every chapter of the arc fits under a picture (`storyBodyPx`, measured once over
-  all of `STORY_LOG`, reached or not, and cached), so paging through the list never changes the
-  size of the type: `15`px at "Normal" and "Large", `12`px at "Compact", line spacing `5`. That
-  works because the chapters are written to one length: 85 to 96 words in at most two paragraphs
-  (a release 71 to 80 in one), which is eleven lines at `15`px, the room the
-  pane has under the picture. A chapter written a line longer would bring the whole station down
-  a size, so `WORLDS.md` section 6 holds the length rule for the texts the chapters are assembled
-  from. The body still runs through the shrink-only `fitProseToBudget` (floor `9`px) as the guard
-  for a chapter that outgrows its room: the panel's only button is the shared `Close`, so a
-  chapter has to fit where it stands. A pass chapter runs its goal line on into the taunt's first
-  part, so that it too is two paragraphs.
+- **Every chapter is set in one size.** The body is `15`px at "Normal" and "Large" and `12`px at
+  "Compact" (`STORY_BODY_PX`), line spacing `3`, for every chapter, every tab and both languages,
+  and it is never set smaller to make a chapter fit.
+- **A chapter that does not fit under its picture goes on over a second page.** The page is turned
+  by the two arrows with "1/2" between them, the ones of a list (`addPageTurns`), at the foot of
+  the right column, in the row of `Close`, and on the same spot on both pages. The title and the picture stay where they
+  are. A chapter that fits has no arrows, and most of them fit, since no line under the title says
+  to pick a chapter and its room goes to the text. `pagesOfParagraphs` (`ui/text.ts`) makes the cut. It takes as
+  few pages as possible, leaves no page with a single line, cuts between two paragraphs where that
+  is possible and else between two sentences, and then makes the pages as even as it can. The notes
+  at the gates are lines under each other and are cut between two lines. Another chapter or another
+  tab opens on its first page. On the keys, the light goes over to the arrow back where the last
+  page dims the arrow on.
+- The chapters are written to one length: 85 to 96 words in at most two paragraphs (a release 71
+  to 80 in one), which is about one page under the picture at `15`px. A pass chapter runs its goal
+  line on into the taunt's first part, so that it too is two paragraphs.
 - Reading a chapter never marks it reached: nothing on this path writes `tutorialTipsSeen` or
   `worldLoreSeen`, so opening the premise can't suppress the Lab's own welcome popup.
 
@@ -4471,13 +4489,27 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 ### The title of the edition
 
-- **The picture** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
-  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
-  brightest things on it. The country is in two parts: above it is the one in the ultraquantum light, and
+- **The sky** (`titlePicture.ts`) is a dark violet night with an aurora in the colours of the five large crystals,
+  from orange on the left over pink, cyan, violet and lime to pink on the right, so that each colour stands over its
+  crystal. One great curtain comes over the sky and goes down beside the country, and two weaker ones hang behind it.
+  The colours go into each other over pure ones and never over a grey or a brown. All of it is painted once.
+- **The country** is in two parts: above it is the one in the ultraquantum light, and
   below the same country in the original game. The interface is sudden, one thin line of white light, and rough on
   every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
   bends along the middle of the country, so about half of every world is in each part. There are no rings or
   circles in the picture. The design is the owner's.
+- **The name** is white and blue, as in the original game, letter for letter.
+- **"Ultraquantum edition"** stands under it in white letters, with the colours of the aurora in their border, in one
+  slow sweep from orange to green. Small letters that change their colour themselves are hard to read on the map.
+  A thin dark edge and a soft dark ground hold the line off the map, all of it one picture (`paintTitleLine`). No
+  spark of the map stands beside it (`besideTitleLine`), since it would flicker there.
+- **The crystals** hang higher than in the original game, before the star network and over the country, so that the
+  whole map is seen. On a phone and a tablet the back row stands a little closer together, free of the full screen
+  button.
+- **Everything stands on the middle axis.** The three modes are equally wide, so Superposition Mode is exactly under the
+  main button and the row is the same to both sides. Each caption stands under its own mode.
+- **The map is a little calmer behind the small words** (`paintWordsShade`): one soft shade, close to the colour of the
+  night, lies around the words that have no plate. It has no visible edge, and the map keeps its colours elsewhere.
 - Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
   one it is.
 
