@@ -57,6 +57,8 @@ export interface Motif {
   plates?: (lattice: Lattice, middle: Point) => (at: MotifPipeline) => void;
   // More numbers for the program that follow from the lattice, by their names.
   more?: (lattice: Lattice) => Record<string, number[]>;
+  // Gives the program, once for each frame, what it would else work out for every point alike.
+  each?: (at: MotifPipeline) => void;
 }
 
 const motifs = new Map<string, Motif>();
@@ -148,6 +150,7 @@ export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipelin
   foe: [Point, Point] = [PLAYER_POS, PLAYER_POS];
   own: Point = PLAYER_POS;
   plates?: () => void;
+  each?: (at: MotifPipeline) => void;
   private texture!: Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
   onBind() {
     this.set1f('uRun', this.calm ? 1 - this.opens : this.run);
@@ -161,6 +164,7 @@ export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipelin
     this.set2f('uFoeAt', from.x + (to.x - from.x) * go, from.y + (to.y - from.y) * go);
     this.set2f('uOwnAt', this.own.x + (PLAYER_POS.x - this.own.x) * go, this.own.y + (PLAYER_POS.y - this.own.y) * go);
     this.set4f('uNet', this.net[0], this.net[1], this.net[2], this.net[3]);
+    this.each?.(this);
   }
   batchSprite(quad: Phaser.GameObjects.Image) {
     this.manager!.set(this, quad);
@@ -234,11 +238,12 @@ const LONGEST_MS = 50;
 function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, fight: Fight) {
   allOf(motifSteps(scene, name));
   const pipeline = pipelineOf(scene, name);
-  const { plates, net, more, tones, light = (color: number) => color } = motifs.get(name)!;
+  const { plates, net, more, each, tones, light = (color: number) => color } = motifs.get(name)!;
   const [a, b, lit] = tones(fight.world).map(partsOf);
   pipeline.colors = { uA: a, uB: b, uLight: lit, uOwn: partsOf(light(fight.own)), uFoe: partsOf(light(fight.color)), ...more?.(coming) };
   pipeline.foe = [fight.foeFrom, fight.foeTo];
   pipeline.own = fight.ownFrom;
+  pipeline.each = each;
   pipeline.opens = opens ? 1 : 0;
   pipeline.run = pipeline.hold = 0;
   pipeline.calm = stillness();

@@ -1965,7 +1965,8 @@ music keyed to the player's progress, is in the spec and is not built.
   frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
   the program knows each from `outKind` and `outLight`. A motif of a last fight has no picture. It lays its sites and bonds through `net.ts`,
   from tables that are made once. `waits` is for such a long motif: the clock and the tweens of the fight stand until it opens, a press
-  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice.
+  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,

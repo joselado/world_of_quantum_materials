@@ -3,6 +3,7 @@ import type { Steps } from '../art/steps';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { OPPONENT_POS } from '../scenes/battle/hud';
 import { registerMotif } from '../ui/motifs/motif';
+import type { MotifPipeline } from '../ui/motifs/motif';
 import { cellsOf, spot, tilingOf } from '../ui/motifs/tiling';
 import type { Lattice } from '../ui/motifs/tiling';
 import { registerLastMotif } from './lastMotif';
@@ -30,7 +31,10 @@ const AURA = `
 // The streams of an aura around the origin (whirl.ts), three that run in while they turn: how
 // much of its colour there is, and of the white in the middle of a stream.
 vec2 aura(vec2 p, float r, float turn) {
-  float arm = 0.5 + 0.5 * cos(3.0 * (atan(p.y, p.x) + turn) + 4.2 * log(r + 12.0));
+  // The cosine of three times the angle of the point plus more, without the angle itself.
+  vec2 w = p / max(r, 0.001);
+  float more = 3.0 * turn + 4.2 * log(r + 12.0);
+  float arm = 0.5 + 0.5 * (w.x * (4.0 * w.x * w.x - 3.0) * cos(more) - w.y * (3.0 - 4.0 * w.y * w.y) * sin(more));
   float far = exp(-r * r / 90000.0);
   float core = exp(-r / 34.0);
   arm *= arm;
@@ -87,14 +91,36 @@ function deep(color: number, high: number): number {
 }
 
 const SHEETS = `
-vec3 net(vec2 p) {
-  vec2 f = (fract(vec2(dot(uNet.xy, p), dot(uNet.zw, p))) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0;
+// Where a point is in the cells of a sheet, and what is painted there.
+vec2 cells(vec4 sheet, vec2 p) { return vec2(dot(sheet.xy, p), dot(sheet.zw, p)); }
+vec3 net(vec2 f) {
+  f = (fract(f) * ${INNER}.0 + ${MARGIN}.0) / ${CELL}.0;
   return picture(f.x, f.y);
-}
-vec2 turned(vec2 p, float by) { float c = cos(by); float s = sin(by); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }${AURA}`;
+}${AURA}`;
 
+// What takes a point into the cells of a sheet that is turned by an angle and made smaller by a factor.
+function turnedNet(out: Float32Array, k: number, [xx, xy, yx, yy]: number[], angle: number, size = 1) {
+  const [c, s] = [size * Math.cos(angle), size * Math.sin(angle)];
+  out[k] = xx * c - xy * s;
+  out[k + 1] = xx * s + xy * c;
+  out[k + 2] = yx * c - yy * s;
+  out[k + 3] = yx * s + yy * c;
+}
+const ease = (x: number) => x * x * (3 - 2 * x);
+
+const two = new Float32Array(8);
+function layTwo(at: MotifPipeline) {
+  const { run, opens, hold, net } = at;
+  const t = run + opens * (1 + 0.4 * hold);
+  const left = 1 - Math.min(t, 1);
+  const twist = TWIST * (1 + 1.6 * left * left - 0.5 * Math.max(t - 1, 0));
+  turnedNet(two, 0, net, -0.22 * t + 0.5 * twist);
+  turnedNet(two, 4, net, -0.22 * t - 0.5 * twist);
+  at.set4fv('uSheet', two);
+}
 // The sheets lie still, and the two auras go to the places of the fight while the frame is covered.
 const moireLook = `${SHEETS}
+uniform vec4 uSheet[2];
 vec4 look(vec2 at) {
   vec2 p1 = at - uOwnAt;
   vec2 p2 = at - uFoeAt;
@@ -107,10 +133,8 @@ vec4 look(vec2 at) {
   // Where neither has come yet there is nothing to work out.
   if (min(r1, r2) > front + 140.0) return vec4(0.0);
   float t = uRun + uOpen * (1.0 + 0.4 * uHold);
-  float twist = ${TWIST} * (1.0 + 1.6 * (1.0 - min(t, 1.0)) * (1.0 - min(t, 1.0)) - 0.5 * max(t - 1.0, 0.0));
-  float spin = -0.22 * t;
-  vec2 q1 = turned(q, spin + 0.5 * twist);
-  vec2 q2 = turned(q, spin - 0.5 * twist);
+  vec2 q1 = cells(uSheet[0], q);
+  vec2 q2 = cells(uSheet[1], q);
   vec3 one = net(q1);
   vec3 two = net(q2);
   // Each sheet ends at its front with its bonds first.
@@ -146,8 +170,28 @@ vec4 look(vec2 at) {
 // is twice as wide as the one behind it and turned against it, and they come toward the eye out of
 // the aura. While the fight is built the twist goes to zero, and as twice a lattice lies on the
 // same lattice, all sheets lie in each other around the golem. Then they go past the eye.
+const STACK = 4;
+const stack = new Float32Array(4 * STACK);
+const clear = new Float32Array(2 * STACK);
+function layStack(at: MotifPipeline) {
+  const { run, opens, hold, net } = at;
+  const travel = (opens ? 1.25 + 0.25 * hold + 2.2 * run * run : 1.25 * run) % 1;
+  const twist = 2.4 * TWIST * (opens ? 1 - ease(hold) : 1);
+  for (let i = 0; i < STACK; i++) {
+    const d = i + travel;
+    turnedNet(stack, 4 * i, net, twist * (d - 2) - 0.3, 1.9 * 2 ** -d);
+    const near = 0.25 * d;
+    // The far ones are faint, so that one reads the near lattice and the depth behind it.
+    clear[2 * i] = ease(clamp01(d / 0.9)) * (1 - ease(clamp01((d - 3.1) / 0.9))) * (0.3 + 0.7 * ease(clamp01((near - 0.1) / 0.45)));
+    clear[2 * i + 1] = near;
+  }
+  at.set4fv('uSheet', stack);
+  at.set2fv('uClear', clear);
+}
 const stackLook = `${SHEETS}
-float ease(float x) { return x * x * (3.0 - 2.0 * x); }
+uniform vec4 uSheet[${STACK}];
+// How clear each of them is, and how near.
+uniform vec2 uClear[${STACK}];
 vec4 look(vec2 at) {
   vec2 p = at - uFoeAt;
   float r = length(p);
@@ -155,25 +199,19 @@ vec4 look(vec2 at) {
   float front = mix(-120.0, length(max(uFoeAt, vec2(${CANVAS_W}.0, ${CANVAS_H}.0) - uFoeAt)) + mix(75.0, 165.0, uOpen), uRun * mix(0.55 + 0.45 * uRun, 1.5 - 0.5 * uRun, uOpen));
   // Where they have not come yet, or are gone, there is nothing to work out.
   if (uOpen < 0.5 ? r > front + 260.0 : r < front - 300.0) return vec4(0.0);
-  float calm = uOpen * ease(uHold);
-  float travel = fract(uOpen > 0.5 ? 1.25 + 0.25 * uHold + 2.2 * uRun * uRun : 1.25 * uRun);
+  float calm = uOpen * uHold * uHold * (3.0 - 2.0 * uHold);
   float t = uRun + uOpen * (1.0 + 0.4 * uHold);
-  float twist = ${(2.4 * TWIST).toFixed(3)} * (1.0 - calm);
   float build = mix(0.3 * uRun, 0.3 + 0.7 * uHold, uOpen);
   float light = build * exp(-r / (80.0 + 230.0 * build));
   vec3 color = mix(uA * 0.6, mix(uA, uFoe, 0.35), exp(-r / 240.0)) + 0.5 * light * uFoe;
   float solid = 0.0;
   // From the farthest to the nearest, and each lays its shadow on what is behind it.
-  for (int i = 0; i < 4; i++) {
-    float d = float(i) + travel;
-    float clear = smoothstep(0.0, 0.9, d) * (1.0 - smoothstep(3.1, 4.0, d));
-    vec3 s = net(turned(p, twist * (d - 2.0) - 0.3) * (1.9 * exp2(-d)));
-    float near = 0.25 * d;
-    // The far ones are faint, so that one reads the near lattice and the depth behind it.
-    float clarity = mix(0.3, 1.0, smoothstep(0.1, 0.55, near));
-    float bar = clear * clarity * smoothstep(0.7, 0.76, s.r);
-    float site = clear * clarity * smoothstep(0.58, 0.68, s.g);
-    color *= 1.0 - 0.55 * clear * clarity * smoothstep(0.2, 0.7, s.r);
+  for (int i = 0; i < ${STACK}; i++) {
+    vec3 s = net(cells(uSheet[i], p));
+    float near = uClear[i].y;
+    float bar = uClear[i].x * smoothstep(0.7, 0.76, s.r);
+    float site = uClear[i].x * smoothstep(0.58, 0.68, s.g);
+    color *= 1.0 - 0.55 * uClear[i].x * smoothstep(0.2, 0.7, s.r);
     vec3 tone = mix(uB * 0.3, uB * 1.25, near * near) + uFoe * light * 0.45;
     color = mix(color, tone * (0.5 + 2.2 * max(0.0, s.r - 0.7)), bar);
     color = mix(color, mix(uFoe, uLight, near), site * (0.25 + 0.65 * near));
@@ -193,7 +231,7 @@ vec4 look(vec2 at) {
 
 export function registerMotifs() {
   const sheets = { tones: sheetTones, light: flameOf, net: (lattice: Lattice) => cellsOf(sheetOf(lattice)), paint: paintCell };
-  registerMotif('ultra-usual', { ...sheets, closeMs: 340, holdMs: 180, openMs: 440, look: moireLook });
+  registerMotif('ultra-usual', { ...sheets, closeMs: 340, holdMs: 180, openMs: 440, look: moireLook, each: layTwo });
   registerLastMotif({ tones: sheetTones, light: flameOf }, AURA);
-  registerMotif('ultra-golem', { ...sheets, closeMs: 620, holdMs: 400, openMs: 620, look: stackLook });
+  registerMotif('ultra-golem', { ...sheets, closeMs: 620, holdMs: 400, openMs: 620, look: stackLook, each: layStack });
 }
