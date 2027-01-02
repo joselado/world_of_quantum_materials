@@ -3272,6 +3272,13 @@ const FAULTS = [
     seenBy: '^overworld: the land meets the sea',
   },
   {
+    name: 'map: a wood grows in the middle of the cape',
+    because: /the cape is not all of sand/,
+    file: 'src/world/shore.ts',
+    find: 'const CAPE = 2.4;',
+    put: 'const CAPE = 24;',
+  },
+  {
     name: 'map: the line of the water leaves a corner out',
     because: /the ground has a hole at/,
     file: 'src/scenes/overworld/terrain/coast.ts',

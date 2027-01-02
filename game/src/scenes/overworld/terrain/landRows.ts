@@ -11,7 +11,7 @@ import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
-import { cut, isShore } from './coast';
+import { GREEN, cut, isShore } from './coast';
 import type { CoastLine, Deep } from './coast';
 import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
@@ -485,7 +485,7 @@ const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.
 // The quarters of a tile, which are also the corners of one of them, in order.
 const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
 const SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 3, -0.12, -3.2];
+const [WET, FOAM_TO, SHALLOW_TO] = [0.3, -0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
 function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, drop: number) {

@@ -13,6 +13,8 @@ const AROUND_ROAD = 2;
 const SEEN = 5;
 // Nothing stands nearer to the water than this, in tiles.
 const BARE = 3.4;
+// And the beach is so wide.
+export const GREEN = 3;
 // The hills go down to the water over so many tiles.
 const SLOPE = 9;
 // How far past the sides of the grid it is worked out. Past that it goes on as it ends there. The
