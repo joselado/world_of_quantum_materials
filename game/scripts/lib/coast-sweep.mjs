@@ -69,7 +69,8 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
       const scale = (py - persp.HORIZON_Y) / (persp.CANVAS_H - persp.HORIZON_Y + (eye + drop) * TILE_PX);
       if (scale <= 0) return null;
       const ahead = (persp.FOCAL / scale - persp.FOCAL) / proj.TILE_SCALE - proj.CAMERA_BACK_TILES;
-      // The land comes into view row by row at this distance, each about a pixel high.
+      // The land ends here as it is drawn, and its last rows come into view one by one in front of the
+      // open sea. One sees that, but it is no gap at the coast, and this test does not hold it.
       if (coast.north && ahead > proj.DRAW_DISTANCE_TILES - 1) return null;
       return { x: x + (px - persp.CANVAS_W / 2) / (TILE_PX * scale), y: y - ahead };
     };
