@@ -3245,7 +3245,8 @@ epoch of either road calls the same two functions. All of this is there only whi
 **The two shores.** `world/shore.ts` has their shapes, free of Phaser, so that `mapgen-check` reads them.
 `withShore(map)` adds `SHORE_ROWS` rows south of every map of World 1, with the round place on them and the new
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
-about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
+about the distance to the water in tiles. Each gives the same object back while the place is the same one (`coastAt`),
+since `checkTerrainPlan` compares by reference. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
 leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
 (`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as

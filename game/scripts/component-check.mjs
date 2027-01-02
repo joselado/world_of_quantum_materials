@@ -3386,6 +3386,41 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${got.checked} stretches are whole after another land was drawn in the middle of one` };
   }
 
+  // The land of a world is worked out once for as long as its grid is the same one, and not
+  // again at each return from the Lab. World 1 and the finished World 10 have a shore of their
+  // own, and World 3 has none.
+  async function testLandIsKept() {
+    const problems = [];
+    for (const world of [1, 10, 3]) {
+      const bad = await standInWorld(world);
+      if (bad) return { pass: false, detail: bad };
+      if (world === 10) {
+        await page.evaluate(() => window.__game.registry.set('rivalDefeated', { 10: true }));
+        await jumpToScene('Overworld', { world, regenerate: true });
+        if (!(await waitOverworldActive(world))) return { pass: false, detail: 'the open World 10 never came' };
+      }
+      const built = await until(() => !!window.__game.scene.getScene('Overworld')['terrainPlanCache']);
+      if (!built) return { pass: false, detail: `world ${world}: its land was never built` };
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        window.__land = [s['terrainPlanCache'], s['reliefCache']];
+        s['saveMapState']();
+      });
+      await jumpToScene('Hub');
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      await jumpToScene('Overworld', { world });
+      if (!(await waitOverworldActive(world))) return { pass: false, detail: `world ${world}: no way back from the Lab` };
+      await settle(3);
+      const { coast, kept } = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        return { coast: !!s['coast'], kept: s['terrainPlanCache'] === window.__land[0] && s['reliefCache'] === window.__land[1] };
+      });
+      if (coast !== (world !== 3)) problems.push(`world ${world} ${coast ? 'has a shore' : 'has no shore'}`);
+      if (!kept) problems.push(`world ${world}: its land is built again after a visit to the Lab`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'worlds 1, 3 and the open World 10 keep their land' };
+  }
+
   // What stands on the land keeps its shape while one walks to it: nothing on it is there,
   // gone or another shape from one frame to the next (lib/land-sweep.mjs).
   async function testLandWithoutPops() {
@@ -13980,6 +14015,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: far things on a forward walk', testFarThings);
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('land: nothing on it changes at once', testLandWithoutPops);
+  add('land: it is kept while one is away', testLandIsKept);
   add('battle: the arena made ready while the panel is read', testArenaAhead);
   add('battle: the land at its real scale', testArenaScale);
   add('battle: from the road into the fight and back', testDive);

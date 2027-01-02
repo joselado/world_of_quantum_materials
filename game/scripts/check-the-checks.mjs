@@ -30,6 +30,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'a world with a shore builds its land again at each return',
+    because: /world 1: its land is built again/,
+    file: 'src/world/shore.ts',
+    find: 'last?.at === at ? last.coast : ',
+    put: '',
+    seenBy: '^land: it is kept',
+  },
+  {
     name: 'every win says that the crystal is now in the Qumatex',
     because: /the second win/,
     file: 'src/scenes/BattleScene.ts',
