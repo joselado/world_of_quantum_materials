@@ -10760,7 +10760,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           for (let i = 0; i < a.length; i += 4) most = Math.max(most, (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3);
           return Math.round(most * 10) / 10;
         });
-        expect(`${name}: the land and the sky stay when the golem falls`, Math.max(...jumps) < 6, jumps);
+        // The ball behind the golem lights the network of the last rows in the colour of the
+        // player, and that light goes with it (dev_notes/WORLDS.md). It is up to 6.3 of 255 in
+        // one patch here, and another land behind the pass is 40 or more.
+        expect(`${name}: the land and the sky stay when the golem falls`, Math.max(...jumps) < 12, jumps);
         if (ultraquantum) expect(`${name}: what rises from the sea comes out of the mist on the way`, standing[0].risen === 0 && standing[1].risen > 0 && standing[2].risen > standing[1].risen + 0.2 && standing[2].risen < 1, brief(standing));
       }
     });
