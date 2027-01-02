@@ -3645,10 +3645,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return pixels;
       };
       const open = (scene) => {
+        // Nothing of what a motif covers is drawn. Here all of it is, to see what it lets through.
+        const { cameras } = scene;
+        const only = Object.getOwnPropertyDescriptor(cameras, 'getVisibleChildren');
+        delete cameras.getVisibleChildren;
         const plain = look();
         const sheet = scene.add.rectangle(427, 240, 4000, 4000, 0xff00ff).setScrollFactor(0).setDepth(99999);
         const other = look();
         sheet.destroy();
+        if (only) Object.defineProperty(cameras, 'getVisibleChildren', only);
         let n = 0;
         for (let i = 0; i < plain.length; i += 4) if (Math.abs(plain[i] - other[i]) + Math.abs(plain[i + 1] - other[i + 1]) + Math.abs(plain[i + 2] - other[i + 2]) > 6) n++;
         return n / (W * H);

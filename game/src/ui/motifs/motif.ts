@@ -4,6 +4,7 @@ import { addCanvasTexture } from '../../art/paintedTexture';
 import { allOf } from '../../art/steps';
 import type { Steps } from '../../art/steps';
 import { PLAYER_POS } from '../../scenes/battle/hud';
+import { takeFrame } from '../framePicture';
 import { LATTICES } from './tiling';
 import type { Lattice } from './tiling';
 
@@ -238,12 +239,24 @@ function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, f
   return { pipeline, quad };
 }
 
-// Closes it, and calls `then` once it covers the frame.
+// Closes it, and calls `then` once it covers the frame. The screen that is left is at rest from here on, so it is drawn
+// one last time and shown as one picture, and a frame of a motif costs less than one of the road.
 export function closeMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight, then: () => void) {
-  const { pipeline } = lay(scene, name, false, depth, fight);
+  const { pipeline, quad } = lay(scene, name, false, depth, fight);
   const { closeMs } = motifs.get(name)!;
   const at = { run: 0 };
-  scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
+  quad.setVisible(false);
+  takeFrame(scene, (picture) => {
+    quad.setVisible(true);
+    showOnly(scene, [picture.setDepth(depth - 1), quad], () => true);
+    scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
+  });
+}
+// Draws nothing else of a scene while `when` says so, until the last of them is gone.
+function showOnly({ cameras }: Phaser.Scene, only: Phaser.GameObjects.GameObject[], when: () => boolean) {
+  const seenBy = cameras.getVisibleChildren.bind(cameras);
+  cameras.getVisibleChildren = (children, camera) => seenBy(when() ? only : children, camera);
+  only[only.length - 1].once(Phaser.GameObjects.Events.DESTROY, () => Reflect.deleteProperty(cameras, 'getVisibleChildren'));
 }
 
 export function openMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight) {
@@ -259,10 +272,7 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
   // What it covers is not drawn. The first frames draw it all the same, so that the card has
   // every picture of the fight before it opens.
   let frames = 0;
-  const { cameras } = scene;
-  const alone = [quad];
-  const seenBy = cameras.getVisibleChildren.bind(cameras);
-  cameras.getVisibleChildren = (children, camera) => seenBy(pipeline.run === 0 && frames > WARM_FRAMES ? alone : children, camera);
+  showOnly(scene, [quad], () => pipeline.run === 0 && frames > WARM_FRAMES);
   let ms = 0;
   const step = (_: number, delta: number) => {
     // The first frame of the fight is the one that was long in the making.
@@ -274,7 +284,6 @@ export function openMotif(scene: Phaser.Scene, name: string, depth: number, figh
   scene.events.on(Phaser.Scenes.Events.UPDATE, step);
   quad.once(Phaser.GameObjects.Events.DESTROY, () => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, step);
-    Reflect.deleteProperty(cameras, 'getVisibleChildren');
     if (holdMs) listen(true);
   });
 }
