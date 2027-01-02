@@ -44,6 +44,8 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
     return px;
   };
+  // With a clock that stands still a stretch is built in one go (terrain/farGround.ts).
+  performance.now = () => 0;
   const ok = s.walkable;
   // The land of the last world meets the sea a long way ahead too, and is looked at there in
   // longer steps.
@@ -55,8 +57,8 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     s.playerTile = { x: Math.round(x), y: Math.round(y) };
     s.stepTarget = null;
     s.moving = false;
-    // The far country of a new place comes little by little, and while a stretch of it is built
-    // nothing new is seen for some frames. Most of it is there after the first places.
+    // The far country of a new place comes one stretch in a frame, and one that lies behind a
+    // hill is not seen to come. Most of it is there after the first places.
     let plain = shot('#000000', 0);
     for (let i = 0, same = 0; i < 200 && same < (y >= near ? 12 : 1); i++) {
       const was = plain;
@@ -122,6 +124,7 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
   const worst = (what) => seen.reduce((a, b) => (b[what] > a[what] ? b : a));
   window.__coast = { look, shot, places };
 
+  delete performance.now;
   sea.tones = tones;
   sea.glints = glints;
   return { places: places.length, withSea: seen.filter((f) => f.sheet > 50).length, open: worst('open'), through: worst('through'), faults: seen.filter((f) => f.open > 20 || f.through > 20).map(({ x, y, open, through, at, where }) => ({ x, y, open, through, at, where })) };

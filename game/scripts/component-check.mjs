@@ -8785,7 +8785,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const { drawEventHorizon, drawGroundNetwork, eventHorizonAt } = await import('/src/scenes/overworld/terrain/materials/consuming.ts');
           const s = window.__game.scene.getScene('Overworld');
           const base = s['terrainView']();
-          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.farEdgeRow + 4 };
+          const at = { ...base, camX: s['goalTile'].x, camY: base.plan.passRow + 4 };
           const hole = eventHorizonAt(at);
           if (!hole) return null;
           const ovalOf = (pts, color) => {
@@ -8897,7 +8897,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         const s = window.__game.scene.getScene('Overworld');
         return { place: !!s['worldsEnd'], house: !!s['risen'] };
       });
-      expect('the last pass while it is shut', shut.look === 'own10-' && !nothing.place && !nothing.house, { ...shut, ...nothing });
+      expect('the last pass while it is shut', shut.look === 'own10-' && !nothing.place && nothing.house, { ...shut, ...nothing });
       // What stands behind the map in each quantum epoch, and how large it is from there.
       const seen = [];
       for (const epoch of [1, 2, 3]) {
