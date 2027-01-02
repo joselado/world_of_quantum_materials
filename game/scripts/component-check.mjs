@@ -14211,6 +14211,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         // One of its sprites goes, and the tile under it is empty.
         const take = (sprites, tiles) => {
           const [one] = sprites.splice(Math.floor(Math.random() * sprites.length), 1);
+          if (!one) return;
           tiles[one.y][one.x] = tiles === s.encounterTiles ? null : 0;
           one.container.destroy();
           one.label?.destroy();
@@ -14221,7 +14222,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
           measured++;
           return width.apply(this, at);
         };
-        const out = { closed: 0, crowded: 0, missing: 0, most: 0, tiles: 0 };
+        const out = { closed: 0, crowded: 0, missing: 0, over: 0, most: 0, tiles: 0 };
         const rounds = 60;
         for (let i = 0; i < rounds; i++) {
           take(s.crystalSprites, s.encounterTiles);
@@ -14231,7 +14232,12 @@ async function runSuite(url, { list = false, names = null } = {}) {
           out.most += measured / rounds;
           if (!passable()) out.closed++;
           if (s.encounterTiles.some((row) => row.filter(Boolean).length > 1)) out.crowded++;
-          if (s.crystalSprites.length !== s.wildTarget || s.tokenSprites.length !== s.tokenTarget) out.missing++;
+          // A row takes one crystal, and a small world can have one more of them than it has rows out of
+          // sight. So one may stay away as long as no tile suits it.
+          const left = s.respawnTiles();
+          const room = left.some((t) => !s.encounterTiles[t.y].some(Boolean) && s.walkableRunWidth(t.x, t.y) >= 2 && s.leavesWayOpen(t));
+          if ((s.crystalSprites.length < s.wildTarget && room) || (s.tokenSprites.length < s.tokenTarget && left.length)) out.missing++;
+          if (s.crystalSprites.length > s.wildTarget || s.tokenSprites.length > s.tokenTarget) out.over++;
         }
         delete s.walkableRunWidth;
         // Where one wild falls, over many draws from the same ground, and no sprite for it. A
@@ -14272,6 +14278,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (r.closed) problems.push(`${at}: the way was closed ${r.closed} times`);
       if (r.crowded) problems.push(`${at}: two crystals in a row ${r.crowded} times`);
       if (r.missing) problems.push(`${at}: something stayed away ${r.missing} times`);
+      if (r.over) problems.push(`${at}: more stood there than at the start ${r.over} times`);
       if (r.outside) problems.push(`${at}: ${r.outside} crystals on ground that does not suit them`);
       if (!(r.fits > 20 && r.off < 6)) problems.push(`${at}: the crystals do not fall evenly over its ${r.fits} tiles (${r.off.toFixed(1)} sigma)`);
       if (r.most > r.tiles / 4) problems.push(`${at}: a refill measures ${r.most.toFixed(0)} of the ${r.tiles} tiles`);
