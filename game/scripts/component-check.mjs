@@ -2705,9 +2705,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
     for (let i = 0; i < Math.ceil(ms / 100); i++) {
       const st = await page.evaluate(() => {
         const s = window.__game.scene.getScene('Battle');
-        // The talk before a last fight has a test of its own.
+        // The talk before a last fight has a test of its own. And nobody has the turn while a motif lies over the fight.
         s?.['endMeeting']?.();
-        return s && window.__game.scene.isActive('Battle') ? { lock: s['turnLock'] } : null;
+        return s && window.__game.scene.isActive('Battle') ? { lock: s['turnLock'] || !s.input.enabled } : null;
       });
       if (!st) return 'scene-gone';
       if (!st.lock) return 'free';
