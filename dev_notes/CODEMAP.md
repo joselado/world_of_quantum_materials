@@ -4958,7 +4958,9 @@ guardian panels above.
   `startLastFight` marks it told whether it plays or not. `plates.ts` paints their pictures.
 - `roadNotes.ts` lays the notes of the surveyor on the road, says a guardian's line in passing (`story.ts`'s
   `passingLine`) once the player has left them behind, and has the lines that differ there. A page can still be
-  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it. `portals.ts`
+  open at the pass, so `layRoadNotes(scene, world, farEdge)` gets the scene's line at the far edge and hangs each page under it.
+  A page is told as it opens, and one that is empty at first (`later`) once its line stands on it, so that a player who leaves
+  before finds it again. `portals.ts`
   holds the golem behind a portal and its reward, `recipes.ts` the parts, and `portalLand.ts` makes the area
   without Phaser, so `mapgen-check` can test it. `OverworldScene.place` says that the scene is such an area,
   and `into` that it is being entered. `BattleInitData.portal` names the hybrid.

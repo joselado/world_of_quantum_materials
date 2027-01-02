@@ -13903,6 +13903,73 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }, shape);
   }
 
+  // In the third epoch the page at the gate is empty at first. One who leaves the world before
+  // its line has come finds the page again, and every other page is told as it opens, since
+  // one that is beside a golem is often still open as the fight begins. A page leaves nothing
+  // behind among the textures.
+  async function testPageCutShort() {
+    return onPhone(async () => {
+      await page.evaluate(async () => {
+        localStorage.clear();
+        const { switchEdition } = await import('/src/data/edition.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { changeRoad } = await import('/src/ultraquantum/road.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        await switchEdition(true);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('tutorialTipsSeen', Object.keys(TUTORIAL_TIPS));
+        r.set('storyScreens', 'off');
+        r.set('ultraquantum', { ...r.get('ultraquantum'), told: ['gift'] });
+        changeRoad(r);
+      });
+      await jumpToScene('Overworld', { world: 1, regenerate: true });
+      if (!(await waitOverworldActive(1))) return { pass: false, detail: 'World 1 never opened' };
+      await resolveOverworldDialogue(15);
+      const problems = await page.evaluate(async () => {
+        const { layRoadNotes } = await import('/src/ultraquantum/roadNotes.ts');
+        const { SURVEYOR_NOTES, golemNote, noteTold } = await import('/src/ultraquantum/story.ts');
+        const s = window.__game.scene.getScene('Overworld');
+        const r = window.__game.registry;
+        const problems = [];
+        const set = (epoch, told) => r.set('ultraquantum', { ...r.get('ultraquantum'), epoch, told });
+        const told = (id) => r.get('ultraquantum').told.includes(id);
+        // One visit of a world of `steps` steps, and the words on the page at its end.
+        const visit = (world, steps, toGolem) => {
+          const old = new Set(s.children.list);
+          const notes = layRoadNotes(s, world, s['goalText']);
+          for (let i = 0; i < steps; i++) notes.step(toGolem, -20);
+          const card = s.children.list.find((o) => !old.has(o) && o.list?.some((c) => c.texture?.key === 'uq-road-page'));
+          const words = card ? card.list.find((c) => typeof c.text === 'string').text : null;
+          s.tweens.killTweensOf([card, ...(card?.list ?? [])]);
+          card?.destroy();
+          return words;
+        };
+        const gate = noteTold(2, 3);
+        set(3, []);
+        if (visit(2, 2, 40) !== '') problems.push('no empty page at the gate');
+        if (told(gate)) problems.push('the page at the gate is told before its line stands on it');
+        const again = visit(2, 4, 40);
+        if (again !== SURVEYOR_NOTES[2]) problems.push(`a page that was left empty reads ${JSON.stringify(again)} on the way back`);
+        if (!told(gate)) problems.push('the page at the gate is not told with its line on it');
+        if (visit(2, 4, 40) !== null) problems.push('the page at the gate comes twice');
+        const beside = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((world) => golemNote(world, 1));
+        set(1, [noteTold(beside, 1)]);
+        if (!visit(beside, 1, 3) || !told(`beside${beside}`)) problems.push('the page beside a golem is not told as it opens');
+        const textures = () => [Object.keys(window.__game.textures.list).length, window.__game.renderer.glTextureWrappers?.length ?? 0];
+        const before = textures();
+        for (const epoch of [1, 2, 3]) {
+          set(epoch, []);
+          visit(2, 1, 40);
+        }
+        const after = textures();
+        if (after.join() !== before.join()) problems.push(`three pages leave ${after[0] - before[0]} canvases and ${after[1] - before[1]} textures behind`);
+        return problems;
+      });
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'an empty page comes back until its line was there, and no page leaves a texture' };
+    });
+  }
+
   async function testOrderingQuestions(shape) {
     return onPhone(async () => {
       await jumpToScene('Battle', { wild: { name: 'Test Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
@@ -14210,6 +14277,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   for (const scale of [1, 2]) add(`edition: the tutorial pictures at text size ${scale}`, () => tutorialPictures(scale));
   add('edition: the tutorial pictures on a phone', () => onPhone(() => tutorialPictures(2, 'fi')));
   add('edition: ordering questions under a finger', () => testOrderingQuestions(PHONE));
+  add('edition: a page of the road that was cut short', testPageCutShort);
   add('edition: the pages of the road at the pass', () => testPagesUnderTheLine(DESK));
   add('edition: the pages of the road at the pass on a phone', () => testPagesUnderTheLine(PHONE));
   add('screen: pictures after the window grows', testSharpAfterResize);

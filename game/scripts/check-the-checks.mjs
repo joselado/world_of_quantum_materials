@@ -86,6 +86,22 @@ const FAULTS = [
     seenBy: '^edition: the arrow held',
   },
   {
+    name: 'an empty page at the gate is told before its line has come',
+    because: /the page at the gate is told before/,
+    file: 'src/ultraquantum/roadNotes.ts',
+    find: 'if (!page.later) markTold(registry, id);',
+    put: 'markTold(registry, id);',
+    seenBy: '^edition: a page of the road that was cut short',
+  },
+  {
+    name: 'a page of the road leaves the text behind that measured it',
+    because: /pages leave \d+ canvases/,
+    file: 'src/ultraquantum/roadNotes.ts',
+    find: '    longest.destroy();\n',
+    put: '',
+    seenBy: '^edition: a page of the road that was cut short',
+  },
+  {
     name: 'every win says that the crystal is now in the Qumatex',
     because: /the second win/,
     file: 'src/scenes/BattleScene.ts',
