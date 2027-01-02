@@ -14184,8 +14184,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (s.crystalSprites.length !== s.wildTarget || s.tokenSprites.length !== s.tokenTarget) out.missing++;
         }
         delete s.walkableRunWidth;
-        // Where one wild falls, over many draws from the same ground, and no sprite for it.
-        take(s.crystalSprites, s.encounterTiles);
+        // Where one wild falls, over many draws from the same ground, and no sprite for it. A
+        // full world leaves few rows for one more, so only six others stand there.
+        while (s.crystalSprites.length > 6) take(s.crystalSprites, s.encounterTiles);
         // The road cut down to two tiles, with a crystal on one of them in one row: a second one
         // beside it in the next row would close the way.
         const free = new Set(s.respawnTiles().map((t) => key(t.x, t.y)));
