@@ -12807,6 +12807,49 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${lab.made} labels of the panels and three offers are drawn once, ${lab.alike} compared with Phaser's own` };
   }
 
+  // Nothing is measured while nothing stands over an open panel.
+  async function testWorkOfPanels() {
+    if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
+    const r = await page.evaluate(async () => {
+      const game = window.__game;
+      const hub = game.scene.getScene('Hub');
+      const guardians = Object.values(game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
+      const frames = (n) => new Promise((done) => game.events.once('postrender', () => (n > 1 ? frames(n - 1).then(done) : done())));
+      const problems = [];
+
+      const chrome = hub['panelChrome'];
+      const collect = chrome['collect'];
+      let looks = 0;
+      chrome['collect'] = function (...args) {
+        looks++;
+        return collect.apply(this, args);
+      };
+      const during = async (n) => {
+        looks = 0;
+        await frames(n);
+        return looks;
+      };
+      hub.closeDialogue();
+      hub['showMaterialdex']();
+      if (await during(4)) problems.push('the Qumatex is measured in each frame for a counter that it does not show');
+      if (hub.tokenText.visible) problems.push('the counter stands over the Qumatex');
+      hub.closeDialogue();
+      guardians.find((g) => g.id === 'noether').open(hub);
+      if (!(await during(4)) || !hub.tokenText.visible) problems.push('the counter is not placed over Noether');
+      // One panel gives way to another with nothing in between.
+      const old = hub.dialogueContainer;
+      hub.dialogueContainer = hub.add.container(0, 0).setDepth(100);
+      old.destroy(true);
+      await frames(2);
+      if (hub.tokenText.visible) problems.push('the counter of one panel stays over the next one');
+      delete chrome['collect'];
+
+      return { problems };
+    });
+    if (r.problems.length) return { pass: false, detail: `${r.problems.length}: ${r.problems.slice(0, 5).join(' | ')}` };
+    return { pass: true, detail: 'a panel without the counter is not measured' };
+  }
+
   // A guardian asks the questions of a paid level: what can be pressed lights up under the
   // pointer, and a touch beside it takes it, as on every other panel.
   async function testPlatesOfAPaidQuestion(shape) {
@@ -14248,6 +14291,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: a press on the page stays there', testPressOnThePage);
   add('large pictures are let go', testKeptPictures);
   add('text: a label is drawn once', testLabelsDrawnOnce);
+  add('lab: the work of an open panel', testWorkOfPanels);
   add('overworld: the shore at the beginning', testShore);
   add('overworld: the open sea of the original game', testOpenSea);
   add('edition: hidden without the switch', testEditionHidden);

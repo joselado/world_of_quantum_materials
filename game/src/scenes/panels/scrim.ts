@@ -195,6 +195,10 @@ export class PanelChrome {
   private place() {
     const panel = this.panel;
     if (!panel || !panel.active) return;
+    const showsBalance = !!panel.data?.get(SHOWS_BALANCE);
+    if (!showsBalance) this.counter.setVisible(false);
+    // Nothing rides over this panel, so nothing in it has to be measured.
+    if (!showsBalance && !this.tapTarget) return;
     this.boxes.length = 0;
     this.collect(panel);
     const backdrop = this.largestBox();
@@ -204,10 +208,7 @@ export class PanelChrome {
       this.tapTarget.setVisible(stays);
       if (stays) this.boxes.push(b.x, b.y, b.right, b.bottom);
     }
-    if (!panel.data?.get(SHOWS_BALANCE)) {
-      this.counter.setVisible(false);
-      return;
-    }
+    if (!showsBalance) return;
     const w = this.counter.width;
     const h = this.counter.height;
     // Inside the panel's own top-right corner where that is free: there it is

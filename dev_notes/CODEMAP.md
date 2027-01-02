@@ -1640,7 +1640,8 @@ music keyed to the player's progress, is in the spec and is not built.
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
   `dialogueActive` is the overworld's wider movement lock (the pass crossing holds it with no panel
-  up) and the Lab's panels do not all set it. While a marked panel is open the counter is placed
+  up) and the Lab's panels do not all set it. Under a panel without a mark, and in a scene without a tap
+  target, nothing is measured. While a marked panel is open the counter is placed
   every frame (the scene's `postupdate` event) against what the panel holds at that moment, since a
   panel is filled in after its container is assigned and rebuilds parts of itself on every row
   picked: inside the panel's own top-right corner without a plate (`IN_PANEL_PLATE`), else the

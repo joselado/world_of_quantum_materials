@@ -2427,6 +2427,22 @@ const FAULTS = [
     seenBy: '^phone: two quick taps',
   },
   {
+    name: 'a panel without the counter is measured in each frame',
+    because: /the Qumatex is measured/,
+    file: 'src/scenes/panels/scrim.ts',
+    find: '    if (!showsBalance && !this.tapTarget) return;\n',
+    put: '',
+    seenBy: '^lab: the work of an open panel',
+  },
+  {
+    name: 'the counter of a guardian stays over a panel that is read',
+    because: /the counter of one panel stays/,
+    file: 'src/scenes/panels/scrim.ts',
+    find: '    if (!showsBalance) this.counter.setVisible(false);\n',
+    put: '',
+    seenBy: '^lab: the work of an open panel',
+  },
+  {
     name: 'a paid question stands behind an empty panel',
     because: /has no light under the pointer/,
     file: 'src/ultraquantum/upgradePanel.ts',
