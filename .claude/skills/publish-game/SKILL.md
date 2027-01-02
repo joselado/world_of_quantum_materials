@@ -61,9 +61,11 @@ Run them on exactly the commits that will be pushed, with both worktrees clean, 
 the other in the background, and with nothing else of ours beside them:
 
 ```
-scripts/box.sh npm run -s gate -- --shards 2     # in the worktree for master, then in the other
-scripts/box.sh npm run -s perf-check             # once
+scripts/box.sh --alone npm run -s gate -- --shards 2     # in the worktree for master, then in the other
+scripts/box.sh npm run -s perf-check                     # once
 ```
+
+A gate that ends with exit 143 has run out of the memory of its box, and it says nothing about the game.
 
 Each gate takes about a quarter of an hour. Any commit after that, a picture included,
 means the gate of that branch again.

@@ -6325,6 +6325,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   // and what the player had chosen in it.
   async function testOldSuperposition() {
     const problems = await page.evaluate(async () => {
+      // As the original game reads it. With the edition on, the two roads change places.
+      await (await import('/src/data/edition.ts')).switchEdition(false);
       const save = await import('/src/data/save.ts');
       const { newProgress } = await import('/src/data/edition.ts');
       const slot = 'qm-rpg-save-superposition-v1';
