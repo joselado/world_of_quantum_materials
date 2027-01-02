@@ -42,8 +42,15 @@ interface Row {
   mark: (n: number | null) => void;
 }
 
-// Another title for a question that somebody asks (lastFight.ts).
-export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void, { title = 'Ordering question' } = {}) {
+interface Asked {
+  // Another title for a question that somebody asks (lastFight.ts).
+  title?: string;
+  // Hears of each panel as it comes, the question and then the right order. A scene with a
+  // `dialogueContainer` makes it that one: what stands outside of it does not light up and
+  // takes no touch beside it (ui/plates.ts, standsBehindPanel).
+  open?: (panel: Phaser.GameObjects.Container) => void;
+}
+export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQuestion, onAnswered: (right: boolean) => void, { title = 'Ordering question', open = () => {} }: Asked = {}) {
   // Never in the right order, which would give the answer away, and each of the
   // other five as often as the next.
   const shuffled = [...question.order];
@@ -53,6 +60,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
   let answered = false;
   let rows: Row[] = [];
   let panel = build(scene, { title, prompt: question.prompt, hint: 'Press the three in the right order.', options: shuffled, onPress: press }, (made) => (rows = made));
+  open(panel);
   armPressGrace();
 
   function press(i: number) {
@@ -75,6 +83,7 @@ export function showOrderingQuestion(scene: Phaser.Scene, question: OrderingQues
     panel = build(scene, { title: right ? 'Right!' : 'The right order', prompt: question.prompt, options: question.order, why: question.why, onContinue }, (made) =>
       made.forEach((row, place) => row.mark(place + 1))
     );
+    open(panel);
     armPressGrace();
     spaceForOnlyButton(scene, panel, { enter: true });
   }

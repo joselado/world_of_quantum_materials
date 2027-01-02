@@ -323,22 +323,27 @@ function finish(scene: GuardianPanelHost, offer: Offer) {
 }
 
 // A level is paid for and then asked for, one ordering question after the other
-// until one goes wrong. The panel is down meanwhile, and an empty one keeps the
-// room dark.
+// until one goes wrong. Each question is the open panel of the scene meanwhile.
 function askInARow(scene: GuardianPanelHost, offer: Offer, again: (outcome?: string) => void) {
   destroyPanel(scene);
   stopMoveEffectPreview();
   scene.dialogueActive = true;
-  const room = scene.add.container(0, 0).setDepth(100);
-  keepUntilAnswered(room);
-  scene.dialogueContainer = room;
+  const open = (panel: Phaser.GameObjects.Container) => {
+    keepUntilAnswered(panel);
+    scene.dialogueContainer = panel;
+  };
   const of = offer.streak!;
   const ask = (n: number) =>
-    showOrderingQuestion(scene, nextQuestion(), (right) => {
-      if (right && n < of) return ask(n + 1);
-      if (right) finish(scene, offer);
-      again(right ? say('All {n} right. The level is yours.', { n: of }) : say('Not right at question {n} of {of}. Good, now we both know where to look.', { n, of }));
-      armPressGrace();
-    });
+    showOrderingQuestion(
+      scene,
+      nextQuestion(),
+      (right) => {
+        if (right && n < of) return ask(n + 1);
+        if (right) finish(scene, offer);
+        again(right ? say('All {n} right. The level is yours.', { n: of }) : say('Not right at question {n} of {of}. Good, now we both know where to look.', { n, of }));
+        armPressGrace();
+      },
+      { open }
+    );
   ask(1);
 }

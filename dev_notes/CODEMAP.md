@@ -1632,7 +1632,10 @@ music keyed to the player's progress, is in the spec and is not built.
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
   need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: the
-  Lab hint of a touchscreen is off there, and Enter leaves from no panel. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  Lab hint of a touchscreen is off there, and Enter leaves from no panel. Feynman's ultraquantum offers set it on
+  each ordering question, which is itself the `dialogueContainer` while it is asked
+  (`showOrderingQuestion`'s `open`): what stands outside of that container counts as behind the
+  panel (`ui/plates.ts`'s `standsBehindPanel`), so it does not light up and takes no touch beside it. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because

@@ -2427,6 +2427,14 @@ const FAULTS = [
     seenBy: '^phone: two quick taps',
   },
   {
+    name: 'a paid question stands behind an empty panel',
+    because: /has no light under the pointer/,
+    file: 'src/ultraquantum/upgradePanel.ts',
+    find: '    scene.dialogueContainer = panel;\n  };',
+    put: '    scene.dialogueContainer = scene.add.container(0, 0);\n  };',
+    seenBy: '^edition: the plates of a paid question on a phone',
+  },
+  {
     name: 'a pick draws every row',
     because: /a pick draws its \d+ rows/,
     file: 'src/scenes/panels/listDetail.ts',

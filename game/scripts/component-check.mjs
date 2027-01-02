@@ -12807,6 +12807,77 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${lab.made} labels of the panels and three offers are drawn once, ${lab.alike} compared with Phaser's own` };
   }
 
+  // A guardian asks the questions of a paid level: what can be pressed lights up under the
+  // pointer, and a touch beside it takes it, as on every other panel.
+  async function testPlatesOfAPaidQuestion(shape) {
+    return onPhone(async () => {
+      const problems = [];
+      await page.evaluate(async () => {
+        localStorage.clear();
+        const { switchEdition } = await import('/src/data/edition.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        await switchEdition(true);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries(finishedOriginal())) r.set(key, value);
+        r.set('moveLevels', {});
+        r.set('qumatessence', 500000);
+        r.set('ultraquantum', { ...r.get('ultraquantum'), told: ['gift'], opened: [7], upgraded: ['tunnelStrike', 'magnonPulse', 'thermalFluctuation'] });
+      });
+      await jumpToScene('Hub');
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        const { showUpgrades } = await import('/src/ultraquantum/upgradePanel.ts');
+        const hub = window.__game.scene.getScene('Hub');
+        hub.closeDialogue();
+        showUpgrades(hub, 'feynman');
+      });
+      await game.pressable(page);
+      const level = (await game.buttons(page)).find((b) => b.text.startsWith('Level to'));
+      if (!level || !(await clickText([level.text])).clicked) return { pass: false, detail: 'no level on offer' };
+      await settle(4);
+      // The plates of the question, where a finger lands just beside each, and whether the plate
+      // gets another look as the pointer comes over it.
+      const plates = () =>
+        page.evaluate(() => {
+          const { scene, scale, canvas } = window.__game;
+          const panel = scene.getScene('Hub').children.list.findLast((o) => o.type === 'Container' && o.depth === 100);
+          const at = canvas.getBoundingClientRect();
+          const title = panel.list.find((o) => typeof o._text === 'string')?.text;
+          return panel.list
+            .filter((o) => o.input?.enabled)
+            .map((o) => {
+              const plate = o.list ? o.list[0] : o;
+              const b = plate.getBounds();
+              const look = () => plate.canvas.toDataURL();
+              const before = look();
+              o.emit('pointerover');
+              const lit = look() !== before;
+              o.emit('pointerout');
+              return { title, lit, number: o.list?.[2].text, x: at.left + ((b.left - 6) * at.width) / scale.gameSize.width, y: at.top + (b.centerY * at.height) / scale.gameSize.height };
+            });
+        });
+      for (let i = 0; i < 3; i++) {
+        const here = await plates();
+        if (here.length !== 3) return { pass: false, detail: `${here.length} things to order` };
+        if (!here[i].lit) problems.push(`the thing ${i + 1} has no light under the pointer`);
+        await game.pressable(page);
+        await page.touchscreen.tap(here[i].x, here[i].y);
+        await settle(3);
+        const now = await plates();
+        if (i < 2 && now[i]?.number !== `${i + 1}`) return { pass: false, detail: [...problems, `a touch beside the thing ${i + 1} does not take it`].join(' | ') };
+      }
+      const [goOn, more] = await plates();
+      if (more || !/^(Right!|The right order)$/.test(goOn?.title)) return { pass: false, detail: [...problems, 'three things taken do not answer'].join(' | ') };
+      if (!goOn.lit) problems.push('Go on has no light under the pointer');
+      await game.pressable(page);
+      await page.touchscreen.tap(goOn.x, goOn.y);
+      await settle(4);
+      if ((await plates())[0]?.title === goOn.title) problems.push('a touch beside Go on does nothing');
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'three things and Go on light up, and take a touch beside them' };
+    }, shape);
+  }
+
   // A walked world fills up again, one thing for each that went: on any of the tiles that
   // suit it, each as likely as the others, with the way through left open, and without
   // measuring the whole map for it.
@@ -14145,6 +14216,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: any order of the two versions', testAnyOrder);
   add('edition: the shops in every mode', testShopsInEveryMode);
   add('edition: a paid question on a phone', testPaidQuestion);
+  add('edition: the plates of a paid question on a phone', () => testPlatesOfAPaidQuestion(PHONE));
+  add('edition: the plates of a paid question on a tablet', () => testPlatesOfAPaidQuestion(TABLET));
   add('edition: the trial fight', testTrialFight);
   add('edition: the life of the state is told', testLifeInTheState);
   add('edition: the Power in the menu is the damage', testPowerIsDamage);
