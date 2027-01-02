@@ -1366,6 +1366,30 @@ async function runSuite(url, { list = false, names = null } = {}) {
       return faults.join(', ') || null;
     });
 
+  // Looks in each frame for the ball of the last world, while one leaves that world with its
+  // golem fallen. The save may already have the golem standing again.
+  const watchForBall = () =>
+    page.evaluate(async () => {
+      const { eventHorizonAt } = await import('/src/scenes/overworld/terrain/materials/consuming.ts');
+      const { events, scene } = window.__game;
+      const s = scene.getScene('Overworld');
+      const end = s['worldsEnd'];
+      const seen = (window.ballSeen = { frames: 0, near: 0, balls: 0 });
+      const look = () => {
+        if (s['worldsEnd'] !== end || !scene.isActive('Overworld')) return;
+        const view = s['terrainView']();
+        seen.frames++;
+        if (view.camY - view.plan.passRow < 12) seen.near++;
+        if (eventHorizonAt(view)) seen.balls++;
+      };
+      events.on('postrender', look);
+      window.ballWatched = () => {
+        events.off('postrender', look);
+        return seen;
+      };
+    });
+  const ballWatched = () => page.evaluate(() => window.ballWatched());
+
   // What stands in the sea behind the map: how wide and high the picture of it is on the screen,
   // and of how many pieces its path is.
   const readRisen = () =>
@@ -2368,10 +2392,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
     const mirror = await clickListed(MIRROR_ROW);
     if (!mirror.clicked) return fail('w10-row', `map menu did not list World 10. ${why(mirror)}`);
     await settle();
+    await watchForBall();
     const reset10 = await clickText(['Reset this rival']);
     if (!reset10.clicked) return fail('reset10', `no reset offered for The Adapted. ${why(reset10)}`);
     await until(() => window.__game.scene.isActive('Overworld') && window.__game.scene.getScene('Overworld')['bossSprites'].length === 1, null, 15000);
     if (!(await waitOverworldActive(10))) return fail('reenter', 'world 10 did not come back after resetting The Adapted');
+    const ball = await ballWatched();
+    if (!ball.near || ball.balls) return fail('reset10-ball', `the ball of The Adapted came back before its world did: ${JSON.stringify(ball)}`);
     const reentry = await resolveOverworldDialogue(15);
     if (!reentry.cleared) return fail('reenter-dialogue', `world 10 re-entry got stuck (${reentry.reason})`);
     const end = await page.evaluate(() => {
@@ -11250,7 +11277,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const far = await shareOf(s['farGfx']);
           const { risen } = s;
           const body = risen && (risen.picture ?? risen.light);
-          const seen = { picture, wet, far, state: s['endState'], map: !!s['worldsEnd'], beyond: s['walkable'][s.goalTile.y - 9]?.some(Boolean), risen: body ? (body.visible ? body.alpha : 0) : null };
+          const { list } = s.children;
+          const seen = { picture, wet, far, pathUnderBall: !risen || list.indexOf(risen.path) < list.indexOf(s['standingGfx']), state: s['endState'], map: !!s['worldsEnd'], beyond: s['walkable'][s.goalTile.y - 9]?.some(Boolean), risen: body ? (body.visible ? body.alpha : 0) : null };
           for (const o of things) o.setVisible(true);
           s.scene.resume();
           return seen;
@@ -11285,6 +11313,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
         // player, and that light goes with it (dev_notes/WORLDS.md). It is up to 6.3 of 255 in
         // one patch here, and another land behind the pass is 40 or more.
         expect(`${name}: the land and the sky stay when the golem falls`, Math.max(...jumps) < 12, jumps);
+        expect(`${name}: the path through the sea lies behind the ball`, standing.every((s) => s.pathUnderBall), brief(standing));
         if (ultraquantum) expect(`${name}: what rises from the sea comes out of the mist on the way`, standing[0].risen === 0 && standing[1].risen > 0 && standing[2].risen > standing[1].risen + 0.2 && standing[2].risen < 1, brief(standing));
       }
     });
@@ -11330,11 +11359,14 @@ async function runSuite(url, { list = false, names = null } = {}) {
       });
       await settle(4);
       await game.pressable(page);
+      await watchForBall();
       await page.keyboard.down('ArrowUp');
       const gone = await until(() => window.__game.scene.getScene('Overworld')['camPos'].y < 0, null, 8000);
       await page.keyboard.up('ArrowUp');
       expect('the last of the path is walked', gone, 'never past the grid');
       await arrived('on foot');
+      const ball = await ballWatched();
+      expect('the ball of the golem stays away on the path', ball.near > 10 && ball.balls === 0, ball);
     });
 
   // Without the edition the country has its sea at both ends, and nothing stands in it.
@@ -11448,7 +11480,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   const testCoastWhole = (quantum) =>
     onOriginalRoad(quantum, async ({ expect, enter }) => {
       if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return;
-      const places = [...['nano', 'meso', 'macro'].map((worldSize) => [1, 1, worldSize]), [10, 1, 'nano'], [10, 2, 'meso'], [10, 3, 'macro']];
+      const places = [...['nano', 'meso', 'macro'].map((worldSize) => [1, 1, worldSize]), [10, 1, 'nano'], [10, 2, 'meso'], [10, 3, 'meso'], [10, 3, 'macro']];
       for (const [world, epoch, worldSize] of places) {
         await page.evaluate(() => window.__game.loop.wake());
         await enter(epoch, { world, fields: { worldSize, encounterDensity: 0 } });

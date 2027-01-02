@@ -316,8 +316,10 @@ function* build(of: Country, view: TerrainView, relief: Relief, y: number): Gene
   const rock = rows[0].open && rows[1].open ? [...pillarsFrom(view, y, edges[0], edges[last])] : [];
   let rocks = 0;
   let cutHere = false;
+  // A tile at the coast is cut in many pieces.
+  const rest = coast ? 4 : 24;
   for (let i = 0; i < last; i++) {
-    if (i % 24 === 0) {
+    if (i % rest === 0) {
       yield;
       forgetRowColors();
     }
