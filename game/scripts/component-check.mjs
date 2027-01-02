@@ -138,7 +138,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           const drawn = flat(scene.dialogueContainer?.list ?? []);
           const way = drawn.find((o) => /^(Farewell|Close|Stay in the Lab)$/.test(o.text) && o.input?.enabled);
           const frame = drawn.find((o) => o.constructor.name === 'PanelFrame');
-          if (!way || !frame) continue;
+          // The band over the map in the ground has its buttons in one row (STYLE.md, "The band over the map").
+          if (!way || !frame || scene.dialogueContainer.getData('worldStaysLit')) continue;
           const b = way.getBounds();
           const corner = { right: frame.x + frame.width / 2 - 18, bottom: frame.y + frame.height / 2 - 14 };
           if (Math.abs(b.right - corner.right) > 1.5 || Math.abs(b.bottom - corner.bottom) > 1.5) {

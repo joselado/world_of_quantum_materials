@@ -1372,7 +1372,8 @@ What is read at the map in the ground (`scenes/panels/mapBand.ts`), the ending a
   hidden, which is zero.
 - **A chapter stands in two columns**: the painting at `0.8` of its size over the buttons at the left, the gold title
   and the text at the right. The map's own page has no painting, so its text runs over the whole width and the
-  buttons stand in one row under it.
+  buttons stand in one row under it. The band is low and its words reach down to its edge, so "Farewell" stands in
+  that row and not in the corner.
 - The title is `24` at "Normal" and "Large", the text `17`, or down to `15` where that holds it on one page. A text
   that is longer, as the Detailed chapters are, goes on over further pages at its full size. The large button
   then reads "Next ▶" and the last page has the button that leads on. The panel has one height on all of them.
