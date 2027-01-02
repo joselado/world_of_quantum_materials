@@ -1109,7 +1109,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       shortName: 'Noether',
       labelColor: '#ffe066',
       strokeColor: 0xffe066,
-      quote: 'Every symmetry hides a conservation law.',
+      quote: 'Every continuous symmetry hides a conservation law.',
       blurb: 'Teaches ordinary moves and raises your stats.',
       avatar: makeNoetherAvatar,
       tile: 'middle',

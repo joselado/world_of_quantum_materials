@@ -99,7 +99,7 @@ export const GUARDIAN_QUOTES: Record<GuardianQuoteId, GuardianQuote> = {
 // chooses which table to read.
 export const GUARDIAN_QUOTES_BRIEF: Partial<Record<GuardianQuoteId, Partial<GuardianQuote>>> = {
   noether: {
-    story: 'I am Noether. Every symmetry hides a conservation law. Spend your qumatessence on a new attack, or a sharper stat.',
+    story: 'I am Noether. Every continuous symmetry hides a conservation law. Spend your qumatessence on a new attack, or a sharper stat.',
   },
   bloch: {
     story: 'I am Bloch. Name a world you have already touched, and I will fold you there.',

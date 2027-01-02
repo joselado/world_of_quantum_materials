@@ -28,7 +28,7 @@ export const MOVE_CLASS_LORE = {
   magnon:
     'A spin wave in an ordered magnet. Neighboring moments pay exchange energy to point differently, so tipping one cannot stay put. The tilt spreads as a wave in which every moment precesses a little out of step with the next. One quantum of that wave carries a single unit of spin away from the ordered state.',
   plasmon:
-    'The whole electron liquid sloshing against the background of positive ions. Displace the electrons and the charge they leave behind pulls them straight back, so the gas rings at one characteristic frequency set by how dense it is. It exists only where charge is free to move, which is why a metal carries one and an insulator does not.',
+    'The whole electron liquid sloshing against the background of positive ions. Displace the electrons and the charge they leave behind pulls them straight back, so the gas rings at one characteristic frequency set by how dense it is. In a metal the charge is free to move, so its own carriers ring in this way. An insulator has no free carriers to do it with.',
   ferron:
     'A quantum of the wobbling electric polarization of a ferroelectric. The crystal has settled with its positive and negative charge centers offset, and that offset can oscillate and propagate the way a magnet\'s moments can, so the polarization carries waves of its own.',
   triplon:
@@ -68,7 +68,7 @@ export const MOVE_CLASS_LORE_BRIEF: Partial<Record<MoveClass, string>> = {
   magnon:
     "A spin wave in an ordered magnet. Exchange spreads one tipped moment's tilt, and each quantum carries one unit of spin.",
   plasmon:
-    'The whole electron liquid sloshing against the positive ions, at a frequency set by its density. Metals carry one. Insulators do not.',
+    'The whole electron liquid sloshing against the positive ions, at a frequency set by its density. It is carried by the free charge of a metal.',
   ferron:
     "A quantum of a ferroelectric's polarization wave. The offset between its charge centers oscillates and travels.",
   triplon:
