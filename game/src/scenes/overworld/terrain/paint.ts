@@ -33,8 +33,9 @@ import { drawAdrift, drawPoolRow, isDry, liquidsAt } from './materials/pools';
 import { drawSwells, seaInView } from './materials/sea';
 import { borderKind, isOpen, openRows, rowAt } from './border';
 import { offPathKindOf } from './plan';
+import { isSeaTint } from '../../../world/generators/world6';
 import { VARIETIES, varietyOf, varietyX, varietyY } from './variety';
-import type { AccentDraw, AccentTile, OffPathKind, PhaseBorder, TerrainTile, TerrainView, TileFeature } from './types';
+import type { AccentDraw, AccentTile, OffPathKind, PhaseBorder, TerrainPlan, TerrainTile, TerrainView, TileFeature } from './types';
 
 // Thinnest projected row still worth painting, in screen pixels. The
 // projection is asymptotic, so rows keep compressing toward the horizon long
@@ -241,12 +242,22 @@ function holdNear(view: TerrainView, y: number) {
   }
 }
 
+// Whether a map has the water of the coast. The mirror of World 10 can bring it there
+// without World 6 being next to it.
+const watered = new WeakMap<TerrainPlan, boolean>();
+function hasCoastWater(plan: TerrainPlan): boolean {
+  const has = watered.get(plan) ?? plan.tiles.some((row) => row.some((tile) => isSeaTint(tile.regionTint)));
+  watered.set(plan, has);
+  return has;
+}
+
 // How far ahead any flat mark of this world is drawn, in tiles.
 function flatReach(view: TerrainView): number {
   let reach = 0;
-  for (const biome of [view.biome, BIOMES[view.world + 1], BIOMES[view.world - 1]]) {
-    if (!biome) continue;
-    const { flat, flatFrom = 0 } = TERRAIN_MATERIALS[offPathKindOf(biome)];
+  const kinds = [view.biome, BIOMES[view.world + 1], BIOMES[view.world - 1]].flatMap((biome) => (biome ? [offPathKindOf(biome)] : []));
+  if (hasCoastWater(view.plan)) kinds.push('coast');
+  for (const kind of kinds) {
+    const { flat, flatFrom = 0 } = TERRAIN_MATERIALS[kind];
     if (flat && flatFrom < 1) reach = Math.max(reach, flatFrom ? (FOCAL / flatFrom - FOCAL) / TILE_SCALE : DRAW_DISTANCE_TILES);
   }
   return reach;
@@ -640,13 +651,13 @@ function drawAccent(kind: OffPathKind, contour: TileContour | null, gx: number, 
   if (standsOn && !standsOn(view, gx, gy, featureCore)) return;
   const ahead = view.camY - gy;
   const kept = reliefInView() !== null;
-  const lies = flat && ahead > -PAST_CAMERA_ROWS && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore)) && !onDryLand(gx, gy);
+  const lies = flat && ahead > -PAST_CAMERA_ROWS && projectStanding(0, ahead).scale > flatFrom && !(kept && flatOn && !flatOn(gx, gy, featureCore, regionTint)) && !onDryLand(gx, gy);
   // What is far, or is a block, the graphics card has.
   const there = !standing || of.bare ? 0 : kept ? (solid || ahead > NEAR_TILES ? 0 : 1) : kind === 'palms' ? 1 : thinned(gx, gy, ahead);
   const stands = there > 0;
   if (!lies && !stands) return;
-  // Only what lies on the tile reads its shape.
-  const fill = !lies ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);
+  // Only what lies on the tile reads its shape, and the ripples of the sea lie about its centre.
+  const fill = !lies || (kind === 'coast' && isSeaTint(regionTint)) ? NO_FILL : contour ? projectContour(contour.outline, view.camX, view.camY).slice() : squareOf(view, gx, gy);
   const tile = accentTile(featureCore, feature, fill, outline, gx, gy, depth, haze, view, regionTint);
   tile.onRoad = of.planted;
   if (lies) {
