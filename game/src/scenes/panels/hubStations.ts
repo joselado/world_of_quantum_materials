@@ -1326,8 +1326,8 @@ export function showSettingsPanel(scene: HubScene) {
       // Auto says what it resolved to on this machine, so the row is never
       // just a word whose effect the player has to guess.
       when: isTouchDevice()
-        ? 'Walking arrows on screen. Auto is on here. On the next world.'
-        : 'Walking arrows on screen. Auto is off here. On the next world.',
+        ? 'Walking arrows on screen. Auto is on here. When you leave the Lab.'
+        : 'Walking arrows on screen. Auto is off here. When you leave the Lab.',
       options: TOUCH_CONTROLS_PRESETS.map((p) => ({
         label: p.label,
         selected: p.value === touch,

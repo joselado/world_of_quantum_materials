@@ -1905,7 +1905,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // data/settings.ts's fingerWalks so 'Auto' means "whatever this
   // device is". Read once per scene create: the arrows, the Lab hint's own
   // wording and the pass prompt's width are all built from one answer, so
-  // a change made in the Lab lands on the next world entered.
+  // a change made in the Lab is there as soon as the player leaves it.
   private touchControlsOn(): boolean {
     return fingerWalks(this.game.registry);
   }

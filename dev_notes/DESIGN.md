@@ -1943,8 +1943,8 @@ arrows the overworld draws in its bottom-left corner
 (`scenes/overworld/touchControls.ts`). Walking was the one action with no click
 target of its own, so those arrows are what make the game playable in a phone or
 tablet browser; Auto, the default, resolves per device (`isTouchDevice()`), and
-On/Off are the player's override in either direction. Read on world entry, so a
-change applies to the next world entered. The keyboard path is untouched by any
+On/Off are the player's override in either direction. Read each time the road
+comes up, so a change is there as soon as the player leaves the Lab. The keyboard path is untouched by any
 of the three values: the arrows are an addition, never a replacement, and the
 standing goal of keyboard-only play (`CODEMAP.md`'s "Input") still holds.
 
