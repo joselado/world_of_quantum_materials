@@ -8125,16 +8125,6 @@ async function runSuite(url, { list = false, names = null } = {}) {
       now = await read();
       await throws(2);
       expect('the second stage', now.stage === 2 && now.lit === 3 && now.foe === now.whole && now.zoom < 1, now);
-      // The three nodes that strike are 40 pixels wide. None may lie under the menu of a
-      // phone, which begins at 505 and 262 there, nor on the player's crystal and plate.
-      const nodes = await page.evaluate(() => {
-        const s = window.__game.scene.getScene('Battle');
-        const cam = s.cameras.main;
-        const seen = (p) => ({ x: Math.round((p.x - cam.midPoint.x) * cam.zoom + cam.width / 2), y: Math.round((p.y - cam.midPoint.y) * cam.zoom + cam.height / 2) });
-        return { you: seen(s['playerCrystal']), at: [0, 1, 2].map((i) => seen(s['uq'].last.thought.placeOf(i))) };
-      });
-      const free = ({ x, y }) => x > 20 && x < 834 && y > 90 && (x < 485 || y < 242) && (Math.abs(x - nodes.you.x) > 90 || Math.abs(y - nodes.you.y + 45) > 95);
-      expect('the nodes that strike can be seen', nodes.at.every(free), nodes);
       await attack(0, 1);
       const three = await read();
       expect('three strikes for a swing', three.slots.filter((mine) => !mine).length % 3 === 0 && three.slots.includes(false), three);
@@ -8239,6 +8229,124 @@ async function runSuite(url, { list = false, names = null } = {}) {
       expect('the meter after a won fight', after.meter === filled, { filled, after: after.meter });
       expect('the other epochs after the ending', [1, 2].every((epoch) => after.epochs[epoch]?.passed.length === 10 && after.epochs[epoch].rivalDefeated[10]), after.epochs);
       return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'the last Lab, three stages, the last question and the morning after them hold' };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The three lit nodes of the second stage are nodes of a net that turns. In two minutes of
+  // it, on a clock of its own, none of them stands still, none rests in front of the heart,
+  // below it, on the player's crystal or under a plate, no two lie on each other, and a light
+  // that has gathered for an Ultimate stays where it is as the next round begins.
+  async function testLitNodes(shape) {
+    const ROUND_MS = 20000;
+    // In so many seconds a lit node goes at least so far, in pixels of the canvas.
+    const [WHILE_MS, LEAST_WAY] = [5000, 5];
+    const [LEAST_TO_HEART, LEAST_APART] = [70, 34];
+    // A light that runs from one node to another does so quickly and seldom.
+    const [LONGEST_RUN_MS, MOST_RUNS] = [2600, 12];
+    const desk = page;
+    await wirePage();
+    try {
+      await page.setViewport(shape);
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { startLastFight } = await import('/src/ultraquantum/lab.ts');
+        const { TUTORIAL_TIPS } = await import('/src/data/tutorial.ts');
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries({ ...finishedOriginal(), tutorialTipsSeen: Object.keys(TUTORIAL_TIPS), storyScreensEnabled: false })) r.set(key, value);
+        r.set('ultraquantum', { ...r.get('ultraquantum'), walking: true, tips: ['meter', 'state', 'stage1', 'stage2'] });
+        startLastFight(window.__game.scene.getScene('Title'));
+      });
+      if (!(await waitScene('Battle')) || (await waitTurnFree(TURN_FREE_BUDGET_MS)) !== 'free') return { pass: false, detail: 'the last fight never offered a turn' };
+      await page.evaluate(() => window.__game.scene.getScene('Battle')['uq'].last.stand(2));
+      if (!(await until(() => {
+        const s = window.__game.scene.getScene('Battle');
+        const { thought } = s['uq'].last;
+        return thought?.pose.open === 1 && s['moveMenu']?.visible && s.cameras.main.zoom < 0.75 && thought.lights.every((l) => l.way.length === 1);
+      }, null, 30000))) return { pass: false, detail: 'the net never opened with its three lights' };
+      const seen = await page.evaluate(({ ROUND_MS }) => {
+        const g = window.__game;
+        const s = g.scene.getScene('Battle');
+        const { last } = s['uq'];
+        const { thought } = last;
+        g.loop.sleep();
+        let now = s.time.now;
+        const cam = s.cameras.main;
+        const matrix = s.add.image(0, 0, '__DEFAULT').getWorldTransformMatrix().constructor;
+        const place = (o) => {
+          const p = o.getWorldTransformMatrix(new matrix());
+          return { x: (p.tx - cam.midPoint.x) * cam.zoom + cam.width / 2, y: (p.ty - cam.midPoint.y) * cam.zoom + cam.height / 2 };
+        };
+        const box = (o) => ({ x: o.x, y: o.y, right: o.right, bottom: o.bottom });
+        const frames = [];
+        let kept = true;
+        for (let round = 0; round < 6; round++) {
+          if (round) {
+            const gathers = round % 2 === 1;
+            thought.strike(2, gathers);
+            const before = thought.lights[2].way.at(-1);
+            last['light']();
+            if (gathers && thought.lights[2].way.at(-1) !== before) kept = false;
+          }
+          for (let t = 0; t < ROUND_MS; t += 100) {
+            now += 100;
+            g.step(now, 100);
+            if (t % 200) continue;
+            frames.push({
+              t: now,
+              round,
+              heart: place(thought.heart[2]),
+              you: place(s['playerCrystal']),
+              plates: [s['moveMenu'], s['logFrame'], s['turnPreviewRow']].map((o) => box(o.getBounds())).concat(box(s['playerPlate'].box), box(s['opponentPlate'].box)),
+              lights: thought.lights.map((l) => {
+                const node = l.way.at(-1);
+                return { rests: l.way.length === 1 && node.lit === 1, shown: l.glow.alpha, ...place(l.way.length === 1 ? node.crystal : l.glow) };
+              }),
+            });
+          }
+        }
+        return { frames, kept };
+      }, { ROUND_MS });
+      const { frames, kept } = seen;
+      const problems = new Map();
+      const expect = (what, ok, got) => ok || problems.has(what) || problems.set(what, JSON.stringify(got));
+      const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const runs = [];
+      let least = Infinity;
+      for (const i of [0, 1, 2]) {
+        let run = 0;
+        frames.forEach(({ t, round, heart, you, plates, lights }, k) => {
+          const at = lights[i];
+          const { x, y } = at;
+          const where = { light: i, t: Math.round(t - frames[0].t), x: Math.round(x), y: Math.round(y) };
+          if (!at.rests) {
+            const begins = k > 0 && frames[k - 1].round === round && frames[k - 1].lights[i].rests;
+            if (begins) runs.push(where);
+            run = k > 0 && !frames[k - 1].lights[i].rests ? run + t - frames[k - 1].t : 0;
+            expect('a light is long on its way', run <= LONGEST_RUN_MS, where);
+            return;
+          }
+          expect('a light goes out', at.shown > 0.9, { ...where, shown: at.shown });
+          expect('a lit node in front of the heart or below it', far(at, heart) >= LEAST_TO_HEART && !(y > heart.y && Math.abs(x - heart.x) < LEAST_TO_HEART), where);
+          expect('a lit node on the crystal of the player', Math.abs(x - you.x) > 40 || Math.abs(y - you.y) > 50, where);
+          expect('a lit node under a plate', x > 14 && x < 840 && y > 14 && !plates.some((p) => x > p.x - 14 && x < p.right + 14 && y > p.y - 14 && y < p.bottom + 14), where);
+          for (const other of lights.slice(0, i)) expect('two lit nodes on each other', !other.rests || far(at, other) >= LEAST_APART, where);
+          const later = frames.slice(k).filter((f) => f.t <= t + WHILE_MS);
+          if (later.length < WHILE_MS / 200) return;
+          const way = Math.max(...later.map((f) => far(at, f.lights[i])));
+          least = Math.min(least, way);
+          expect('a lit node stands still', way >= LEAST_WAY, { ...where, way });
+        });
+      }
+      expect('the lights run on too often', runs.length / 2 <= MOST_RUNS, runs.length);
+      expect('the gathered light leaves its node', kept, kept);
+      if (!frames.length) return { pass: false, detail: 'nothing was seen' };
+      return problems.size ? { pass: false, detail: [...problems].map(([what, got]) => `${what}: ${got}`).join(' | ') } : { pass: true, detail: `${(runs.length / 2).toFixed(1)} times a minute a light runs on, and no lit node goes less than ${least.toFixed(0)} px in ${WHILE_MS / 1000} s` };
     } finally {
       await page.close().catch(() => {});
       page = desk;
@@ -13605,6 +13713,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: what a golem throws', testGolemThrows);
   add('edition: the land of the last Lab', testLastLand);
   add('edition: the last fight and the ending', testLastFight);
+  add('edition: the lit nodes of the second stage', () => testLitNodes({ width: CANVAS_W, height: CANVAS_H }));
+  add('edition: the lit nodes of the second stage on a phone', () => testLitNodes(PHONE));
   add('edition: the talk before the last fight', testLastTalk);
   add('edition: the last picture before its text', testLookFirst);
   add('edition: one form of a move at a time', testOneForm);

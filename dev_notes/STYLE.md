@@ -4390,8 +4390,17 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
     dark outline, so that the player's crystal is the only solid one in the picture.
   - The links are painted and not added as light, so that the net keeps its colours where many of them meet.
   - It is thin around the player's crystal and its plate, and nothing of it reaches out to the player.
-  - Waves of light run into the heart and out again, faster before it strikes. The three nodes that strike are
-    larger, glow in the colour of what they carry, have no sign on them, and stand clear of the menu of a phone.
+  - Waves of light run into the heart and out again, faster before it strikes.
+  - Three of its nodes carry a light and strike. They are larger than the others, glow in the colour of the world of
+    what they host, colour the links around them and the one to the heart, and have no sign on them. They move,
+    tilt and take the waves with the net like every other node, and nothing in the net stands still.
+  - As a round begins the three lights leave the heart and run along the links to their nodes. A lit node is always
+    in the front half of the net, clear of every plate and of the player's crystal, and never in front of the heart
+    or below it. Before its node comes to such a place, a light runs on along the links to one that is coming to a
+    free place, in about a second and some six times a minute for the three together. So the net turns once in
+    50 s: at a faster turn the lights would run on all the time.
+  - A light that gathers for an Ultimate is half as large again, beats, and stays with its node over the end of the
+    round until it strikes.
   - Its crystals grow as its life goes.
   - Its three attacks in a round play one after the other and never together, without the great animations.
 - **The last Lab from outside** is a house seen straight from the front and exactly the same on both sides of its
