@@ -76,7 +76,7 @@ export const MATERIAL_BLURBS: Record<string, string> = {
   'α-Ruthenium Trichloride':
     'This is the leading Kitaev candidate. On its honeycomb lattice each of the three bonds couples a different spin component, the interaction that can split a flipped spin into spinons and visons. Without a field α-RuCl₃ still orders, as a zigzag antiferromagnet below about 7 K. An in-plane field near 8 T suppresses that order, and whether a spin liquid takes its place is still debated.',
   'YbRh₂Si₂':
-    'A conduction electron entangling with a local Yb 4f-moment renormalizes into a quasiparticle hundreds of times heavier than a bare electron, and YbRh₂Si₂ sits right at the Kondo-lattice quantum critical point where that heavy Fermi liquid itself breaks down.',
+    'A conduction electron entangling with a local Yb 4f-moment renormalizes into a quasiparticle hundreds of times heavier than a bare electron. YbRh₂Si₂ orders only below about 70 mK, and a small magnetic field takes it from there to a quantum critical point, where that heavy Fermi liquid itself breaks down.',
   'Barium Titanate':
     "BaTiO₃'s Ti⁴⁺ ion sits off-center in its oxygen cage below ~120°C, giving the whole lattice a spontaneous, switchable electric polarization. This is the textbook ferroelectric, the electric analog of a ferromagnet's spontaneous moment.",
   GeTe:
@@ -271,7 +271,7 @@ export const MATERIAL_BLURBS_BRIEF: Record<string, string> = {
     'A Shastry-Sutherland magnet. Its exact ground state is a product of singlets, one per copper dimer. A broken one, a triplon, hardly moves.',
   'α-Ruthenium Trichloride':
     'The leading Kitaev candidate, whose bonds could split a flipped spin in two. It orders below about 7 K, until an in-plane field suppresses that.',
-  'YbRh₂Si₂': 'A heavy-fermion metal at the Kondo-lattice quantum critical point, where its heavy Fermi liquid breaks down.',
+  'YbRh₂Si₂': 'A heavy-fermion metal close to the quantum critical point where its heavy Fermi liquid breaks down, reached in a small magnetic field.',
   'Barium Titanate': 'BaTiO₃ is the textbook ferroelectric. Below ~120°C its off-center Ti⁴⁺ gives a switchable polarization.',
   GeTe: 'A ferroelectric semiconductor. Spin-orbit coupling locks its polarization to a Rashba spin texture.',
   Silver: "Silver's half-filled 5s band carries one of the sharpest plasmons of any metal, ideal for plasmonics.",
@@ -411,8 +411,8 @@ export function materialBlurbFor(material: { name: string; type: MaterialType },
 // underlying physics fact, just told with more flourish. Twisted CrI₃ keeps
 // the "predicted, not yet observed" hedge for the same reason the
 // MATERIAL_BLURBS/DESIGN.md entries do; CrI₃/NbSe₂ is grounded by analogy to
-// the confirmed NbSe₂/CrBr₃ heterostructure below rather than asserting the
-// same result directly, since only NbSe₂/CrBr₃ is the actual observed pair
+// the NbSe₂/CrBr₃ heterostructure below rather than asserting the
+// same result directly, since only NbSe₂/CrBr₃ is the pair in which signs of the modes were seen
 // (real-world grounding for both -- InAs/Al: the Copenhagen/Delft Majorana
 // nanowire platform; Twisted Bilayer Graphene: Cao et al.'s magic-angle
 // result; Fe/Pb: Nadj-Perge et al.'s iron chain on lead; NbSe₂/CrBr₃:
@@ -423,21 +423,21 @@ export function materialBlurbFor(material: { name: string; type: MaterialType },
 // with no years or paper citations).
 export const HYBRID_FUSION_LORE: Record<string, string> = {
   'InAs/Al Majorana Wire':
-    'Cooper pairs meet spin-orbit coupling. One fermion splits, half at each end of the wire.',
+    'Cooper pairs meet spin-orbit coupling. In a magnetic field, half a fermion is predicted at each end of the wire.',
   'Twisted Bilayer Graphene':
     'Twist graphene against its own twin at the magic angle, and flat bands birth superconductivity.',
   'CrI₃/NbSe₂ Topological-SC Heterostructure':
-    'A van der Waals magnet layered on a superconductor warps its pairing topological.',
+    'A van der Waals magnet layered on a superconductor is predicted to make its pairing topological.',
   'Cr-doped (Bi,Sb)₂Te₃':
     'Chromium seeds a topological insulator. Symmetry breaks inside, and one chiral edge remains.',
   'Fe/Pb Majorana Chain':
-    'Iron atoms chained on lead braid magnetism into the pairing. Majorana modes wait at the ends.',
+    'Iron atoms chained on lead braid magnetism into the pairing. Majorana modes may wait at the ends.',
   'Twisted CrI₃':
     'Twist two CrI₃ sheets and their spins spiral. A polarization is predicted, not yet confirmed.',
   'Twisted Bilayer MoTe₂':
     'Twist two MoTe₂ sheets until flat bands emerge. Electrons fractionalize into charged anyons.',
   'NbSe₂/CrBr₃ Topological-SC Heterostructure':
-    'A superconductor stacked with a ferromagnet warps its pairing into chiral Majorana edges.',
+    'A superconductor stacked with a ferromagnet. Its edges show signs of chiral Majorana modes.',
   '1T/1H-TaS₂ Heterostructure':
     'Two TaS₂ phases interfaced. One locks in moments, the other screens them with free electrons.',
   'HgTe/CdTe Quantum Well':

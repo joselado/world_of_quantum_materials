@@ -25,7 +25,7 @@ export const STAT_LORE: Record<keyof Stats, string> = {
   velocity:
     'How fast news travels through you. Momentum is the second number, and in a fight what matters is how quickly energy changes as momentum changes. That slope is the speed an excitation really moves at. A steep band carries a signal across the crystal at close to a million meters a second, the way a Dirac cone does in graphene. A flat band barely carries it at all, and a heavy electron in one crawls. The faster crystal reaches the other one first, and if it is fast enough it strikes again before the slow one has answered once.',
   correlation:
-    'How long an excitation survives in you before it scatters away. Lifetime is the third number, and it is set by how strongly your electrons act together. When they move as one screened, collective state instead of one at a time, there is no cheap way to disturb just one of them, and a blow is soaked up by the whole rather than spent on a part. Raise your Lifetime and incoming damage is divided down. Nothing is untouchable, so damage always gets through, but a long-lived crystal is very hard to hurt.',
+    'How long an excitation survives in you before it scatters away. Lifetime is the third number, and it is set by how much there is to scatter on, an impurity, a phonon or another electron. In a clean and cold crystal there is little of it, so a quasiparticle lives long. A blow finds just as little to hold on to. Raise your Lifetime and incoming damage is divided down. Nothing is untouchable, so damage always gets through, but a long-lived crystal is very hard to hurt.',
 };
 
 // The Brief versions, what the pane shows while the Settings station's Text
@@ -39,7 +39,7 @@ export const STAT_LORE_BRIEF: Partial<Record<keyof Stats, string>> = {
   velocity:
     "How fast news travels through you. Momentum is the second number, and how steeply energy climbs with momentum is an excitation's speed. The faster crystal strikes first, and fast enough, strikes again before the slower one answers.",
   correlation:
-    'How long an excitation survives before it scatters. Lifetime is the third number, set by how strongly your electrons act together. A collective state soaks up a blow as a whole, so raising Lifetime divides incoming damage down.',
+    'How long an excitation survives before it scatters. Lifetime is the third number, long where there is little to scatter on. A blow finds as little to hold on to, so raising Lifetime divides incoming damage down.',
 };
 
 // The paragraph the pane shows, picked by the Text Length setting, falling

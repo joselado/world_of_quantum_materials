@@ -215,7 +215,7 @@ export const MOVES: Record<string, Move> = {
   // back into a Fermi liquid around it (Nozieres' local Fermi liquid), so
   // the cloud mends its caster (data/balance.ts's restoringHealFraction).
   // Anomalous Cloud is a Kondo lattice held at its quantum critical point,
-  // the Kondo breakdown YbRh2Si2 sits at: the cloud is neither formed nor
+  // the Kondo breakdown YbRh2Si2 sits close to: the cloud is neither formed nor
   // gone, fluctuations grow at every scale and the metal turns anomalous
   // (non-Fermi-liquid), so every chance roll its caster makes swings toward
   // its extreme (data/balance.ts's anomalousPull).
@@ -605,7 +605,7 @@ export const MOVE_COMPATIBILITY = {
   quantumSpinLiquid: ['spinon', 'phonon', 'vison', 'triplon'],
   // 'spinon' as well as 'heavyFermion' -- Kondo-breakdown/fractionalized-
   // Fermi-liquid physics at the quantum critical point YbRh₂Si₂ itself sits
-  // at, on top of the class's own defining heavy-fermion composite.
+  // close to, on top of the class's own defining heavy-fermion composite.
   kondoHeavyFermion: ['electron', 'phonon', 'heavyFermion', 'spinon'],
   // Ordinary (non-topological) Cooper pairing -- 'higgs' (the condensate's
   // own amplitude mode) rather than 'majorana': a plain s-wave

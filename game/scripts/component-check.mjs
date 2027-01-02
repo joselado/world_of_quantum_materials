@@ -5896,11 +5896,16 @@ async function runSuite(url, { list = false, names = null } = {}) {
       const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
       for (const lang of ['en', 'fi']) for (const scale of [1, 1.5, 2]) {
         const where = `${lang} at ${scale}`;
+        // The Lab is drawn anew in another language, and takes no press for a moment after that.
+        await page.evaluate(async (lang) => {
+          window.__game.scene.getScene('Hub').closeDialogue();
+          await (await import('/src/i18n/index.ts')).chooseLanguage(lang);
+        }, lang);
+        await page.waitForFunction((lang) => window.__game.scene.isActive('Hub') && window.__game.scene.getScene('Hub').drawnIn === lang, { timeout: 10000 }, lang);
         await game.pressable(page);
         const walk = await page.evaluate(
           async ({ lang, scale, W, H }) => {
-            const { chooseLanguage, tr } = await import('/src/i18n/index.ts');
-            await chooseLanguage(lang);
+            const { tr } = await import('/src/i18n/index.ts');
             window.__game.registry.set('fontScale', scale);
             const { storyLogIndex } = await import('/src/data/storyLog.ts');
             const { showStoryLog } = await import('/src/scenes/panels/hubStations.ts');
