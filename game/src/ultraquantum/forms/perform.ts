@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { music } from '../../audio/music';
 import type { AttackShape } from '../../audio/sfx';
 import { fxImage, fxPlace } from '../../art/attackFx';
 import { layFlat, placeAt } from '../../art/attackAnalytics';
@@ -12,7 +11,7 @@ import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Sta
 import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from '../camera';
 import { ARENA_VIEW, Fronts, onGround } from '../fronts';
 import { Pen } from '../pen';
-import { playGatherSong, playStrikeSong, quantumCue, type Song } from '../sound';
+import { dipScore, playGatherSong, playStrikeSong, quantumCue, type Song } from '../sound';
 import { lightOf } from '../whirl';
 
 // The common part of the ultraquantum attacks: the times, the camera, the strike,
@@ -267,7 +266,7 @@ export function perform(form: Form, shape: AttackShape, stage: Stage, cast: Cast
   const last = hits[level];
   // The turn goes on here, with the camera at rest and only the land still lit.
   const free = last + fallout;
-  music.duck(free);
+  dipScore(stage, free);
 
   const arena = kit.keep(new LitArena(stage, light, 2));
   const land = waves.land ? kit.waves('ground', level + waves.land) : null;
@@ -285,7 +284,7 @@ export function perform(form: Form, shape: AttackShape, stage: Stage, cast: Cast
     [gather, end.x - 50, end.y + 40, 1.1, strike - gather],
   ];
   playGatherSong(song, strike);
-  const cue = quantumCue(shape, strike);
+  const cue = quantumCue(stage, shape, strike);
 
   let done = false;
   timeline(

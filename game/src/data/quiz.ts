@@ -1463,8 +1463,8 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     },
     {
       prompt: "A single flipped-flux plaquette in a quantum spin liquid's emergent gauge field is a topological defect called a...",
-      correct: 'A vison',
-      incorrect: 'A chargon',
+      correct: 'Vison',
+      incorrect: 'Chargon',
     },
     {
       prompt: 'In the Kondo lattice, turning on the Kondo hybridization $γ_K$ opens a gap where the flat localized-moment band would otherwise cross the dispersive conduction band, converting the metal into a...',

@@ -69,7 +69,7 @@ class SmallStage extends Phaser.Scene {
       this.play();
     };
     ANIMATIONS[moveId](
-      { scene: this, onLand: (obj) => obj },
+      { scene: this, onLand: (obj) => obj, shown: true },
       { from: { ...FROM }, to: { ...TO }, color, level, onImpact: () => {}, onComplete: () => void this.time.delayedCall(REST_MS, again) }
     );
   }

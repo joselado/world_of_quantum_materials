@@ -91,6 +91,13 @@ function lerp(a: ProjectedPoint, b: ProjectedPoint, t: number): ProjectedPoint {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, scale: a.scale + (b.scale - a.scale) * t };
 }
 
+// Whether a domain wall runs along the far edge of a tile, and along its left one.
+const wallBeyond = (gx: number, gy: number) => domainParity(gx, gy - 1) !== domainParity(gx, gy);
+const wallLeft = (gx: number, gy: number) => domainParity(gx - 1, gy) !== domainParity(gx, gy);
+
+// Which tiles have a flat part: all of the sea, and about a fifth of the rock.
+export const hasCoastMark = (gx: number, gy: number, _core: boolean, tint: number | null) => isSeaTint(tint) || wallBeyond(gx, gy) || wallLeft(gx, gy);
+
 // What lies flat on the tile: the sea, or on the rock the domain wall's
 // crack between the boulders.
 export function drawCoastAccent(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
@@ -156,15 +163,14 @@ function drawWall(g: Phaser.GameObjects.Graphics, tile: AccentTile) {
   const { fill, gx, gy, depth, haze, detail, s } = tile;
   if (fill.length !== 4) return;
   const air = depth * 0.75;
-  const parity = domainParity(gx, gy);
   const crack = (a: ProjectedPoint, b: ProjectedPoint) => {
     g.lineStyle(3 + 4 * s, blend(WALL, haze, air), 0.95 * detail);
     g.lineBetween(a.x, a.y, b.x, b.y);
     g.lineStyle(1, blend(WALL_LIP, haze, air), 0.35 * detail);
     g.lineBetween(a.x, a.y + 2 + 2 * s, b.x, b.y + 2 + 2 * s);
   };
-  if (domainParity(gx, gy - 1) !== parity) crack(fill[0], fill[1]);
-  if (domainParity(gx - 1, gy) !== parity) crack(fill[0], fill[3]);
+  if (wallBeyond(gx, gy)) crack(fill[0], fill[1]);
+  if (wallLeft(gx, gy)) crack(fill[0], fill[3]);
 }
 
 // The same rock as a block on the land that is built once (../landRows.ts).
