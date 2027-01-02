@@ -26,7 +26,7 @@ import { paintSky, skyEnd } from '../art/skyPainting';
 import { addFrameShade, addPainting } from './overworld/farLand';
 import type { UltimateStage } from '../art/attackUltimates';
 import { addPassiveHalos } from '../art/passiveHalos';
-import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
+import { fontPx, fontScale, measureOnly, TURN_BACK, TURN_ON } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
 import { KeyLight, mayGiveNothing } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
@@ -1276,7 +1276,7 @@ export class BattleScene extends Phaser.Scene {
     // asks for `desiredPx`; the budget the panel is allowed to grow into
     // (MENU_MIN_TOP down to FIELD_H - MENU_BOTTOM_MARGIN, minus the chrome
     // above) is the hard cap it can never grow past. Measured with a
-    // throwaway Text in the buttons' own style (moveButtonStyle) rather than
+    // Text in the buttons' own style (moveButtonStyle) that is never drawn rather than
     // assumed, and shrunk in whole-pixel steps -- uniformly across the page,
     // every row sharing one btnPx -- until every label on this page wraps to
     // two lines or fewer, none of its words is wider than its line, *and* the
@@ -1298,25 +1298,28 @@ export class BattleScene extends Phaser.Scene {
     let padY = 5;
     const desiredPx = Math.round(MOVE_BUTTON_PX * scale);
     let btnPx = desiredPx;
-    const layoutRows = () => {
-      const heights: number[] = [];
-      let lines = 1;
-      let tooWide = false;
-      section.ids.forEach((moveId) => {
-        const { text, value } = this.moveButtonContent(moveId);
-        const power = this.add.text(0, 0, value, moveValueStyle(btnPx));
-        const name = this.add.text(0, 0, text, moveButtonStyle(btnPx, padY, power.width));
-        lines = Math.max(lines, name.getWrappedText().length);
+    const contents = section.ids.map((moveId) => this.moveButtonContent(moveId));
+    const power = measureOnly(this.add.text(0, 0, '', moveValueStyle(btnPx)));
+    // With the plate from the start, which is what gives a label the face of a button (ui/gameFont.ts).
+    const name = measureOnly(this.add.text(0, 0, '', moveButtonStyle(btnPx, 0, 0)));
+    // The rows at this size of the text, with no room above and below yet. `accents` is what the
+    // dots of an Ä need above the name (ui/translatedText.ts), and it counts toward that room.
+    const measureRows = () =>
+      contents.map(({ text, value }) => {
+        power.setStyle(moveValueStyle(btnPx)).setText(value);
+        const style = moveButtonStyle(btnPx, 0, power.width);
+        name.setText('').setStyle(style).setPadding(style.padding as Phaser.Types.GameObjects.Text.TextPadding).setText(text);
+        const { top: accents } = name.padding as { top: number };
         // A single word is never broken, so one longer than its line runs on
         // over the power beside it.
-        tooWide = tooWide || name.width > MOVE_ROW_W;
-        // An ultraquantum attack has its price under its power.
-        heights.push(Math.max(name.height, power.height + 2 * padY));
-        name.destroy();
-        power.destroy();
+        return { name: name.height - accents, accents, power: power.height, lines: name.getWrappedText().length, tooWide: name.width > MOVE_ROW_W };
       });
+    let measured = measureRows();
+    const layoutRows = () => {
+      // An ultraquantum attack has its price under its power.
+      const heights = measured.map((row) => Math.max(row.name + Math.max(row.accents, padY) + padY, row.power + 2 * padY));
       const total = heights.reduce((sum, h) => sum + h, 0) + MOVE_ROW_GAP * (heights.length - 1);
-      return { heights, lines, tooWide, total };
+      return { heights, lines: Math.max(...measured.map((row) => row.lines)), tooWide: measured.some((row) => row.tooWide), total };
     };
     let rows = layoutRows();
     // Floored at 9px -- legibility wins over both guarantees below that
@@ -1327,8 +1330,11 @@ export class BattleScene extends Phaser.Scene {
     // bigger MENU_WIDTH.
     while (btnPx > 9 && (rows.lines > 2 || rows.tooWide || rows.total > avail)) {
       btnPx -= 1;
+      measured = measureRows();
       rows = layoutRows();
     }
+    power.destroy();
+    name.destroy();
 
     // What is left of the budget goes to the rows on a handheld, up to the
     // height a finger needs.
@@ -1981,9 +1987,25 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.zoomTo(this.arenaZoom, ms, 'Sine.easeInOut', true);
   }
 
+  // The compound that The Adapted becomes after a hit of this class. It is drawn at the cast
+  // (resolveHit), so that its golem is painted while the attack is on its way, and not in the
+  // frame of the swap.
+  private formAgainst(moveClass: MoveClass): Material | null {
+    const hostTypes = typesHosting(moveClass);
+    // A quasiparticle that only the crystals of the edition host is answered with one of them.
+    const known = allCrystals().filter((m) => hostTypes.includes(m.type));
+    const hosts = known.length > 0 ? known : EDITION_CRYSTALS.filter((m) => hostTypes.includes(m.type));
+    const others = hosts.filter((m) => m.name !== this.adaptedAs);
+    return Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts) ?? null;
+  }
+
+  private paintFormAhead({ color, variant }: Material) {
+    paintBossAhead(this, color, variant, { learned: this.learned(), light: this.golemLight() });
+  }
+
   // World 10's rival transmutation (§5/§6, DESIGN.md) -- called from
   // resolveHit's checkEndOrContinue once per player attack that lands on a
-  // still-living Adapted (a whiffed Ultimate doesn't). Picks a new type at random from among
+  // still-living Adapted (a whiffed Ultimate doesn't). Picks (formAgainst) a new type at random from among
   // every MaterialType that genuinely hosts `moveClass` (typesHosting,
   // data/materials.ts's reverse MOVE_COMPATIBILITY lookup), then a real,
   // already-defined compound of that type from the full roster (allCrystals())
@@ -2005,19 +2027,13 @@ export class BattleScene extends Phaser.Scene {
   // glow effect's own exact runtime -- the reshape is a piece of information
   // the player has to take in ("which crystal am I fighting now"), so the hold
   // is sized for reading it rather than gated on the decoration finishing.
-  private transmuteAdapted(moveClass: MoveClass, onDone: () => void) {
-    const hostTypes = typesHosting(moveClass);
-    // A quasiparticle that only the crystals of the edition host is answered with one of them.
-    const known = allCrystals().filter((m) => hostTypes.includes(m.type));
-    const hosts = known.length > 0 ? known : EDITION_CRYSTALS.filter((m) => hostTypes.includes(m.type));
-    if (hosts.length === 0) {
+  private transmuteAdapted(moveClass: MoveClass, onDone: () => void, picked = this.formAgainst(moveClass)) {
+    if (!picked) {
       onDone();
       return;
     }
-    const others = hosts.filter((m) => m.name !== this.adaptedAs);
-    const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
-    paintBossAhead(this, newForm.color, newForm.variant, { learned: this.learned(), light: this.golemLight() });
+    this.paintFormAhead(newForm);
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
@@ -3003,6 +3019,8 @@ export class BattleScene extends Phaser.Scene {
       !whiff &&
       guard.has('fullReflection') &&
       Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, cloudHolds ? this.anomalousPullFor(defenderIsPlayer) : 0);
+    const nextForm = isPlayer && !whiff && (this.finaleStage === 1 || this.uq?.last?.adapts) ? this.formAgainst(effectiveClass) : undefined;
+    if (nextForm && dmg < this.opponentHp) this.paintFormAhead(nextForm);
     // The side this hit's damage actually lands on.
     const hitPlayer = reflected ? isPlayer : defenderIsPlayer;
 
@@ -3139,7 +3157,7 @@ export class BattleScene extends Phaser.Scene {
       }
       if (isPlayer && this.uq?.last?.asks(onDone)) return;
       if (isPlayer && (this.finaleStage === 1 || this.uq?.last?.adapts) && !whiff) {
-        this.transmuteAdapted(effectiveClass, onDone);
+        this.transmuteAdapted(effectiveClass, onDone, nextForm);
         return;
       }
       onDone();

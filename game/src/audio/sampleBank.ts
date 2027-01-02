@@ -138,6 +138,28 @@ class SampleBank {
     if (keys.length) this.order({ do: 'drop', keys });
   }
 
+  // Lets go of all of it, the samples, the streams and the workers, for when no Modern score
+  // plays any more. What was handed out already sounds to its end. The next score that is
+  // asked for hires anew.
+  release() {
+    this.dismiss();
+    this.urgent = [];
+    this.ahead = [];
+    if (this.here) this.here = new Mixer();
+    const waiting = [...this.pending.values()];
+    this.pending.clear();
+    for (const { done } of waiting) done();
+  }
+
+  private dismiss() {
+    this.makers?.forEach((worker) => worker.terminate());
+    this.mixer?.terminate();
+    this.makers = this.mixer = null;
+    this.idle = [];
+    this.made.clear();
+    this.streams.clear();
+  }
+
   // The stems of a score whose samples are there.
   open(score: ModernScore, rate: number, fromBeat: number): StemStream {
     const id = ++this.streamId;
@@ -246,13 +268,8 @@ class SampleBank {
   // here. What is waiting for a zone goes on waiting and gets it from them.
   private fail(why: string) {
     console.warn(`music: a worker failed (${why})`);
-    this.makers?.forEach((worker) => worker.terminate());
-    this.mixer?.terminate();
-    this.makers = this.mixer = null;
-    this.idle = [];
-    this.made.clear();
     const streams = [...this.streams.values()];
-    this.streams.clear();
+    this.dismiss();
     if (++this.failures < FAILURES) {
       if (this.pending.size) this.hire();
     } else {

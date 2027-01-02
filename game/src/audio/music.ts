@@ -1533,6 +1533,8 @@ interface Hall {
 // through, and what takes the rest of it out of the graph once it is silent.
 interface Session {
   gain: GainNode;
+  // What a Modern score is mixed by.
+  stream?: StemStream;
   end: () => void;
 }
 interface ClassicSession extends Session {
@@ -1893,12 +1895,12 @@ class MusicEngine {
       // the score back up where the game currently is rather than leaving
       // silence until the next scene change happens to call play().
       this.stop();
-      return;
-    }
-    if (this.wanted) {
+    } else if (this.wanted) {
       this.current = null;
       this.play(this.wanted);
     }
+    // The Modern orchestra is some tens of megabytes, which nothing plays now.
+    if (style !== 'modern' && !this.active?.modern) sampleBank.release();
   }
 
   private closeOpenings() {
@@ -1957,6 +1959,12 @@ class MusicEngine {
       return;
     }
     this.readyHalls(ctx);
+    // It still sounds, since the score that was asked for after it has not begun. So it goes on.
+    if (this.active?.modern === modern && !this.active.stream?.lost) {
+      if (!which.startsWith('battle:')) this.left = null;
+      void this.prepare(which);
+      return;
+    }
     // A world whose music a battle interrupted goes on after it from the section it
     // was nearest to, and everything else begins at the beginning: a walk with a
     // battle every half minute would otherwise hear the same opening bars for as long
@@ -2001,13 +2009,14 @@ class MusicEngine {
 
   // What the game is likely to ask for next in the Modern style: the battle
   // of the world the player walks in, or that world again after its battle,
-  // and the Lab. Their samples are made and their first seconds mixed while the
-  // current score plays, so a battle starts on its music, and those of the worlds
-  // left behind are let go of.
+  // and the Lab. A score with a list of its own (scoresAfter) has that list instead, and a
+  // battle in its land leads back to it, whichever world the battle is of. Their samples
+  // are made and their first seconds mixed while the current score plays, so a battle
+  // starts on its music, and those of the worlds left behind are let go of.
   private async prepare(which: string) {
     const { asked, left } = this;
     const world = which.split(':')[1];
-    const next = scoresAfter(which);
+    const next = scoresAfter(which) ?? (left && scoresAfter(left.key) && [left.key]);
     if (!next && (world !== '1' || which === 'battle:1')) this.worldHeld = world;
     const keys = new Set([...(next ?? [`overworld:${this.worldHeld}`, `battle:${this.worldHeld}`]), 'overworld:1', which]);
     const zones = [...keys].flatMap((key) => zonesOf(modernScore(key)!));
@@ -2077,7 +2086,7 @@ class MusicEngine {
   private openModern(ctx: BaseAudioContext, score: ModernScore, stream: StemStream, gain: GainNode) {
     const { place, end } = this.modernSession(ctx, score, gain);
     const { sampleRate } = ctx;
-    const session: Session = { gain, end: () => { end(); stream.close(); } };
+    const session: Session = { gain, stream, end: () => { end(); stream.close(); } };
     const feed = (startAt: number): Feed => {
       const first = Math.round(startAt * sampleRate);
       let placed = 0;
