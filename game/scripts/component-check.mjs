@@ -3926,10 +3926,15 @@ async function runSuite(url, { list = false, names = null } = {}) {
         return pixels;
       };
       const open = (scene) => {
+        // Nothing of what a motif covers is drawn. Here all of it is, to see what it lets through.
+        const { cameras } = scene;
+        const only = Object.getOwnPropertyDescriptor(cameras, 'getVisibleChildren');
+        delete cameras.getVisibleChildren;
         const plain = look();
         const sheet = scene.add.rectangle(427, 240, 4000, 4000, 0xff00ff).setScrollFactor(0).setDepth(99999);
         const other = look();
         sheet.destroy();
+        if (only) Object.defineProperty(cameras, 'getVisibleChildren', only);
         let n = 0;
         for (let i = 0; i < plain.length; i += 4) if (Math.abs(plain[i] - other[i]) + Math.abs(plain[i + 1] - other[i + 1]) + Math.abs(plain[i + 2] - other[i + 2]) > 6) n++;
         return n / (W * H);
@@ -4001,11 +4006,48 @@ async function runSuite(url, { list = false, names = null } = {}) {
         let last = null;
         let name = null;
         let frames = 0;
+        // The screen that is left is one picture from the first frame of the motif on. It is the frame that was drawn, it
+        // stays the same, and nothing is worked out behind it.
+        const apart = (a, b) => {
+          let n = 0;
+          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) n++;
+          return (100 * n) / (W * H);
+        };
+        let shown = null;
+        let worked = 0;
+        const draw = s['drawWorld'];
+        s['drawWorld'] = function (...args) {
+          if (shown) worked++;
+          return draw.apply(this, args);
+        };
+        const lookAtPicture = (cover) => {
+          const frame = s.children.list.find((o) => o.texture?.key === 'frame-picture');
+          if (!frame) return 'the screen that is left is no picture';
+          const { cameras } = s;
+          const only = Object.getOwnPropertyDescriptor(cameras, 'getVisibleChildren');
+          if (!only) return 'the screen that is left is drawn behind its picture';
+          cover.setVisible(false);
+          const now = look();
+          let found = null;
+          if (!shown) {
+            shown = now;
+            delete cameras.getVisibleChildren;
+            frame.setVisible(false);
+            const off = apart(now, look());
+            frame.setVisible(true);
+            Object.defineProperty(cameras, 'getVisibleChildren', only);
+            if (off > 0.2) found = `the picture of the screen differs from it in ${off.toFixed(1)} % of the frame`;
+          } else if (apart(now, shown) > 0) found = 'the screen that is left moves behind the motif';
+          cover.setVisible(true);
+          return found;
+        };
         for (; frames < 400 && !g.scene.isActive('Battle'); frames++) {
           step();
           if (g.scene.isActive('Battle')) break;
           const cover = motifOf(s);
           name ??= cover?.pipeline.name;
+          const wrong = cover && (!shown || frames % 6 === 0) && lookAtPicture(cover);
+          if (wrong) return { problems: [wrong] };
           last = (!still || long) && cover?.pipeline.run === 1 ? open(s) : null;
           if (last) return { problems: [`only ${(100 * (1 - last)).toFixed(1)} % of the frame is covered by the closed motif`] };
           // The scene is taken down behind the closed cover.
@@ -4016,6 +4058,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (problems.length) return { problems };
         }
         if (!g.scene.isActive('Battle')) return { problems: ['the fight never begins'] };
+        delete s['drawWorld'];
+        if (worked) problems.push(`the world is worked out ${worked} times behind its picture`);
+        if (g.textures.exists('frame-picture') || Object.hasOwn(s.cameras, 'getVisibleChildren')) problems.push('the picture of the screen stays after it');
         if (still && !long) {
           if (name || motifOf(b)) problems.push('there is a motif although little motion is asked for');
           return { problems };
@@ -14237,6 +14282,32 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: seen.join(' and ') };
   }
 
+  // The line of the Lab says that a Decoherence spreads until the ending is told, and never after it.
+  async function testLineOfTheLab() {
+    const all = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((w) => [w, true]));
+    const runs = [
+      ['a new run', { epoch: 1, epochUnlocked: 1, rivalDefeated: {} }, /is spreading/],
+      ['nine golems fallen', { epoch: 1, epochUnlocked: 1, rivalDefeated: { ...all, 10: undefined } }, /is spreading/],
+      ['the ending told', { epoch: 1, epochUnlocked: 1, rivalDefeated: all }, /is stabilized/],
+      ['the second epoch begun', { epoch: 2, epochUnlocked: 2, rivalDefeated: {} }, /is stabilized/],
+      ['the third epoch begun', { epoch: 3, epochUnlocked: 3, rivalDefeated: {} }, /is stabilized/],
+      ['back in the first epoch', { epoch: 1, epochUnlocked: 3, rivalDefeated: {} }, /is stabilized/],
+    ];
+    const problems = [];
+    for (const [what, run, wanted] of runs) {
+      await page.evaluate(async (run) => {
+        await (await import('/src/data/edition.ts')).switchEdition(false);
+        const r = window.__game.registry;
+        for (const [key, value] of Object.entries({ superpositionMode: false, epochProgress: {}, tutorialTipsEnabled: false, ...run })) r.set(key, value);
+      }, run);
+      await jumpToScene('Hub', {});
+      if (!(await waitScene('Hub'))) return { pass: false, detail: `${what}: the Lab never opened` };
+      const line = await page.evaluate(() => window.__game.scene.getScene('Hub').children.list.map((o) => o.text ?? '').filter((t) => /Decoherence/.test(t)));
+      if (line.length !== 1 || !wanted.test(line[0])) problems.push(`${what}: the Lab says ${JSON.stringify(line)}`);
+    }
+    return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: 'it spreads until the last golem falls, and is stabilized from then on in every epoch' };
+  }
+
   // The large painted pictures that no scene shows any more are let go as scenes change,
   // and what the last scene used stays (art/keptPictures.ts).
   async function testKeptPictures() {
@@ -15554,6 +15625,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('phone: a world, a battle and a finger', testPhonePlay);
   add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
   add('phone: two quick taps and two fingers', testTapsAndFingers);
+  add('lab: what is said of the Decoherence', testLineOfTheLab);
   add('lab: a list draws its rows once', testRowsDrawnOnce);
   add('phone: every setting under a finger', () => testEverySetting(PHONE));
   add('tablet: every setting under a finger', () => testEverySetting(TABLET));

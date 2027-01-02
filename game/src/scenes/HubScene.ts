@@ -12,7 +12,7 @@ import { wildHpForWorld } from '../data/balance';
 import { materialBlurb } from '../data/materialdex';
 import { persistFromRegistry } from '../data/save';
 import { edition, nameOnRoad, onQuantumRoad, type UltraquantumProgress } from '../data/edition';
-import { epochProgressOf, getEpoch } from '../data/epochs';
+import { epochProgressOf, getEpoch, getEpochUnlocked } from '../data/epochs';
 import type { DiscoveredMaterial } from '../data/save';
 import type { Material, MaterialType, MoveClass } from '../data/types';
 import { TUTORIAL_TIPS, hasSeenTip, markTipSeen, tipBodyFor } from '../data/tutorial';
@@ -368,8 +368,9 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
         CANVAS_W / 2,
         62,
         edition()?.labLine(this.game.registry) ??
-          // Once the last rival has fallen the ending has been told (OverworldScene's showFinalePanel).
-          (epochProgressOf(this.game.registry, getEpoch(this.game.registry)).rivalDefeated[Math.max(...BUILT_WORLDS)]
+          // Once the last rival has fallen the ending has been told (OverworldScene's showFinalePanel),
+          // and a later epoch begins only after it.
+          (getEpochUnlocked(this.game.registry) > 1 || epochProgressOf(this.game.registry, getEpoch(this.game.registry)).rivalDefeated[Math.max(...BUILT_WORLDS)]
             ? 'The Decoherence is stabilized, and what you learned stays with you. The worlds are open to walk again.'
             : 'A Decoherence is spreading through the quantum material worlds. Learn each phase of matter from inside, and the worlds hold.'),
         // Wrapped narrow enough to stay clear of the guardian clusters

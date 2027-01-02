@@ -152,6 +152,7 @@ import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { stillness } from '../ui/motion';
 import { FOE_PICTURE, paintMotifAhead, pictureIn } from '../ui/motifs/ahead';
+import { isResting } from '../ui/motifs/motif';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
@@ -1905,7 +1906,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // data/settings.ts's fingerWalks so 'Auto' means "whatever this
   // device is". Read once per scene create: the arrows, the Lab hint's own
   // wording and the pass prompt's width are all built from one answer, so
-  // a change made in the Lab lands on the next world entered.
+  // a change made in the Lab is there as soon as the player leaves it.
   private touchControlsOn(): boolean {
     return fingerWalks(this.game.registry);
   }
@@ -2078,6 +2079,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   update() {
+    if (isResting(this)) return;
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.

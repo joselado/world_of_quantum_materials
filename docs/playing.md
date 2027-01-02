@@ -429,8 +429,8 @@ now.
   you to try a different one.
 - **Touch Controls.** Auto, On, or Off, for the walking arrows in the corner of
   the world. Auto shows them when you play on a touchscreen and leaves them off
-  otherwise. The keyboard works whichever way it is set. It takes effect the
-  next time that you enter a world.
+  otherwise. The keyboard works whichever way it is set. It takes effect
+  when you leave the Lab.
 
 **Sound.**
 
