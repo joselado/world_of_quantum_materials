@@ -46,14 +46,14 @@ import { buildTerrainPlan } from './overworld/terrain/plan';
 import type { TerrainSource } from './overworld/terrain/plan';
 import { arenaCamera, readyArena } from './battle/arenaLand';
 import { arenaZoom } from './battle/arenaZoom';
-import { DIVE_MS, RISE_FROM, RISE_MS, golemStand, holdBack, lookAt, poseAt, setFoe, skyTall, stillness, wayOf, wildStand } from './battle/dive';
-import type { Pose, Stand } from './battle/dive';
+import { RISE_FROM, RISE_MS, poseAt } from './battle/rise';
+import type { Pose } from './battle/rise';
 import type { ArenaPlace } from './battle/arenaLand';
 import { addFarGround, drawFarGround } from './overworld/terrain/farGround';
 import { drawBackdrop, drawTerrain } from './overworld/terrain/paint';
 import { LEVEL_LAND, buildRelief, neighboursOf, reliefSeed, riseAt, setRelief } from './overworld/terrain/relief';
 import type { Relief } from './overworld/terrain/relief';
-import { SKY, addFrameShade, addHorizon } from './overworld/farLand';
+import { addFrameShade, addHorizon } from './overworld/farLand';
 import type { Horizon } from './overworld/farLand';
 import { drawReflectionNet, eventHorizonAt } from './overworld/terrain/materials/consuming';
 import type { AvatarBox, TerrainPlan, TerrainView } from './overworld/terrain/types';
@@ -150,6 +150,8 @@ import { showMapBand } from './panels/mapBand';
 import { showOverlookPanel } from './panels/overlook';
 import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
+import { stillness } from '../ui/motion';
+import { FOE_PICTURE, paintMotifAhead, pictureIn } from '../ui/motifs/ahead';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
@@ -254,11 +256,8 @@ const PLAYER_GROUND_Y = project(0, CAMERA_BACK_TILES * TILE_SCALE).y;
 // prompts at 50.
 const PLAYER_DEPTH = 40;
 const FRONT_LAYER_DEPTH = 41;
-// How much sooner than the camera is in the place of a fight what stands on the map is gone.
-const GONE_BY = 2.5;
 // The wild that one has walked onto goes aside behind the panel, so many tiles ahead and to the
-// right, where the fight has it, and so both are seen from the first frame of a fight. Let
-// pass, it fades.
+// right, so that the player's crystal does not hide it. Let pass, it fades.
 const BESIDE = { lane: 0.8, ahead: 0.25 };
 const ASIDE_MS = 260;
 const LET_GO_MS = 200;
@@ -524,11 +523,6 @@ interface OverworldInitData {
 interface RespawnGround {
   tiles: GridPoint[];
   rowsWithEncounter: Set<number>;
-}
-
-interface Opponent {
-  sprite: WorldSprite;
-  stand: Stand;
 }
 
 interface WorldSprite {
@@ -971,7 +965,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private worldGfx!: Phaser.GameObjects.Graphics;
   private standingGfx!: Phaser.GameObjects.Graphics;
   private frontGfx!: Phaser.GameObjects.Graphics;
-  private frameShade!: Phaser.GameObjects.Container;
   // The sea at the two ends of the country, in layers of its own under the terrain, and where
   // the land ends in it (world/shore.ts).
   private sea?: Sea;
@@ -1416,7 +1409,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.checkTerrainPlan();
     this.standingGfx = layer();
     this.risen?.raisePath();
-    this.frameShade = addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
+    addFrameShade(this, this.look?.shade.color ?? this.biome.skyTop, this.look?.shade.strength);
     // What stands in front of the player's crystal, over it and under every
     // prompt (terrain/standing.ts's standingLayer). Painted with the ground.
     this.frontGfx = layer().setDepth(FRONT_LAYER_DEPTH);
@@ -2012,89 +2005,52 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     else this.game.registry.remove('mapState');
   }
 
-  private leaveTo(scene: string, data?: object, foe: () => Opponent | null = () => null) {
+  private leaveTo(scene: string, data?: object) {
     if (this.leaving) return;
     this.leaving = true;
-    // A battle breaks in, unless its opponent speaks first.
-    if (scene !== 'Battle') return changeScene(this, scene, data);
-    const { meeting, place } = data as { meeting?: Meeting; place: ArenaPlace };
-    if (stillness()) return changeScene(this, scene, data);
-    changeScene(this, scene, data, meeting ? 'fade' : 'dive', this.diveInto(place, foe()));
+    changeScene(this, scene, data);
   }
 
-  // How far the camera is on its way from the road into the place of a fight, or back from it
-  // (battle/dive.ts). `camPos` stays where the player is.
-  private pose: (Pose & { share: number; into: boolean }) | null = null;
-
-  private diveInto(place: ArenaPlace, foe: Opponent | null) {
-    const to = arenaCamera(this, place);
-    // It leaves from where it hovers at this moment, a little beside the middle of its tile.
-    const from = foe && this.metAt(foe.sprite);
-    const sky = this.children.list.filter((o): o is Phaser.GameObjects.Image | Phaser.GameObjects.Container => o.name === SKY);
-    const far = [...sky, this.frameShade].map((o) => ({ o, own: { x: o.x, scaleX: o.scaleX, scaleY: o.scaleY } }));
-    this.bounceTweens.forEach((tween) => tween.remove());
-    this.tweens.killTweensOf(this.player);
-    const lifted = this.player.y - (PLAYER_GROUND_Y - PLAYER_FOOT);
-    // Only the world is seen on the way.
-    for (const o of this.children.list as Phaser.GameObjects.Text[]) if (o.depth > FRONT_LAYER_DEPTH && (o as unknown) !== this.frameShade) o.setVisible(false);
-    return {
-      ms: DIVE_MS,
-      to: (share: number) => {
-        const pose = poseAt(share, to, this.camPos, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE);
-        this.pose = { ...pose, share, into: true };
-        lookAt(this.cameras.main, pose.zoom);
-        const foot = projectStanding(pose.lane, pose.ahead);
-        const uneven = foot.y - this.inView(pose, () => riseAt(pose.lane, pose.ahead, foot.scale));
-        // The ground of the arena lies level under it.
-        const y = Phaser.Math.Linear(uneven, pose.y, share);
-        this.player.setScale(pose.size).setAngle(0);
-        this.player.setPosition(pose.x, y - pose.over + lifted * (1 - share));
-        for (const { o, own } of far) holdBack(o, pose.zoom, own, o.name === SKY ? skyTall(share) : 1);
-        if (!foe) return;
-        const { sprite, stand } = foe;
-        const way = wayOf(share, pose, to, sprite, stand);
-        const hilly = way.y - this.inView(pose, () => riseAt(way.lane, way.ahead, way.scale));
-        const left = 1 - share;
-        // Over all that stands on the map, the light a mirage has stood in too.
-        sprite.container.setVisible(true).setDepth(PLAYER_DEPTH - 1).setAlpha(Math.max(from!.clear, Math.min(1, GONE_BY * share)));
-        setFoe(share, pose, sprite.container, way.x + from!.dx * left, Phaser.Math.Linear(hilly, way.level, share) + from!.dy * left, from!.scale, sprite.foot, stand);
-      },
-    };
+  // A battle breaks in over what is on the screen. The panel that was answered stays as it is
+  // until nothing of it is seen any more, and nothing moves before that.
+  private fight(data: object, foe: 'wild' | 'golem' | 'mirage') {
+    if (this.leaving) return;
+    this.leaving = true;
+    changeScene(this, 'Battle', data, 'facets', {
+      foe: this.dialogueContainer ? pictureIn(this.dialogueContainer) : this.seenOnRoad(foe),
+      own: this.player,
+      covered: () => this.closeDialogue(),
+    });
   }
 
-  // The size of a sprite on the road, how clear it is, and how far it is from the middle of its
-  // tile there. One that stands behind the camera is not seen and has no place on the frame yet.
-  private metAt({ x, y, foot, container }: WorldSprite) {
-    const [lane, ahead] = [x - this.camPos.x, this.camPos.y - y];
-    const at = projectStanding(lane, ahead);
-    if (!container.visible) return { clear: 0, scale: at.scale, dx: 0, dy: 0 };
-    const rise = this.inView({ camX: this.camPos.x, camY: this.camPos.y, stoop: 0 } as Pose, () => riseAt(lane, ahead, at.scale));
-    const { scaleX: scale } = container;
-    return { clear: container.alpha, scale, dx: container.x - at.x, dy: container.y + foot * scale - at.y + rise };
+  // Where an opponent stands on the screen that no panel comes before.
+  private seenOnRoad(foe: 'wild' | 'golem' | 'mirage'): { x: number; y: number } | null {
+    const near = foe === 'wild' ? [this.met] : foe === 'golem' ? this.bossSprites : this.guardianSprites;
+    const { container } = near.find((c) => c?.container.visible && c.container.alpha > 0) ?? {};
+    return container ?? null;
   }
 
   // The camera comes up from the place of the fight, while the player stands on the road again
   // and can walk on. Under a panel it is up at once.
+  private pose: (Pose & { share: number }) | null = null;
+
   private riseFrom() {
     if (stillness()) return;
     const to = arenaCamera(this, this.battlePlace());
     if (to.zoom === 1) return;
-    const set = (share: number) => (this.pose = share > 0 ? { ...poseAt(share, to, { x: 0, y: 0 }, PLAYER_GROUND_Y, PLAYER_CRYSTAL_SIZE, false), share, into: false } : null);
+    const set = (share: number) => (this.pose = share > 0 ? { ...poseAt(share, to.zoom, PLAYER_GROUND_Y), share } : null);
     set(RISE_FROM);
     this.tweens.addCounter({ from: RISE_FROM, to: 0, duration: RISE_MS, ease: 'Sine.easeInOut', onUpdate: (tween) => !this.leaving && set(this.dialogueActive ? 0 : (tween.getValue() ?? 0)), onComplete: () => !this.leaving && set(0) });
   }
 
   // Does something with the camera where a pose has it.
-  private inView<T>(pose: Pose | null, draw: () => T): T {
+  private inView(pose: Pose | null, draw: () => void) {
     if (!pose) return draw();
     const { x, y } = this.camPos;
-    this.camPos.x = pose.camX;
-    this.camPos.y = pose.camY;
-    setRelief(this.reliefCache, pose.camX, pose.camY, pose.stoop);
-    const drawn = draw();
-    this.camPos.x = x;
+    this.camPos.y = y + pose.back;
+    setRelief(this.reliefCache, x, this.camPos.y, pose.stoop);
+    draw();
     this.camPos.y = y;
-    return drawn;
   }
 
   private idleBob() {
@@ -2122,9 +2078,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     const { pose } = this;
     if (!this.dialogueActive && !this.leaving) this.letMetGo();
     // The rise goes on from wherever the player walks.
-    this.inView(pose && !pose.into ? { ...pose, camX: pose.camX + this.camPos.x, camY: pose.camY + this.camPos.y } : pose, () => {
+    this.inView(pose, () => {
       this.drawWorld();
-      if (pose?.into && GONE_BY * pose.share >= 1) return;
       this.updateWorldSprites(this.crystalSprites);
       if (this.met) this.updateWorldSprites([this.met]);
       this.updateWorldSprites(this.tokenSprites);
@@ -2135,7 +2090,6 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.updateWorldSprites(this.bossSprites, this.bossSight);
       this.updateWorldSprites(this.gateSprites, DRAW_DISTANCE_TILES);
     });
-    if (pose?.into) return this.bringDown(pose);
     this.updateGatePrompt();
     this.updateGuardianPrompt();
     this.updateMapZone();
@@ -2143,37 +2097,9 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.touchPad?.setVisible(!this.dialogueActive && !this.leaving);
   }
 
-  // The world's own things lose their names and go, before the first of them is behind the
-  // camera. The arena has none of them.
-  private bringDown({ share }: { share: number }) {
-    for (const sprites of [this.crystalSprites, this.tokenSprites, this.guardianSprites, this.bossSprites, this.gateSprites])
-      for (const { label, container } of sprites) {
-        label?.setVisible(false);
-        container.setAlpha(container.alpha * Math.max(0, 1 - GONE_BY * share));
-      }
-  }
-
   // The wild that the player has walked onto. It stands beside the player behind the panel,
   // and goes when the panel closes without a fight.
   private met: WorldSprite | null = null;
-
-  // Who a fight is with, taken out of what stands on the map, and where the arena has it.
-  private opponentOnRoad(kind: 'wild' | 'golem' | 'mirage', at?: GridPoint): Opponent | null {
-    if (kind === 'wild') {
-      const { met } = this;
-      if (!met) return null;
-      this.tweens.killTweensOf(met);
-      this.met = null;
-      return { sprite: met, stand: wildStand(CRYSTAL_SIZE) };
-    }
-    const sprites = kind === 'golem' ? this.bossSprites : this.guardianSprites;
-    // The light that a mirage stands in has no foot, and stays where it is.
-    const index = sprites.findIndex((c) => c.foot > 0 && (!at || (c.x === at.x && c.y === at.y)));
-    if (index === -1) return null;
-    const [sprite] = sprites.splice(index, 1);
-    sprite.label?.destroy();
-    return { sprite, stand: kind === 'golem' ? golemStand(BOSS_CRYSTAL_SIZE, sprite.foot) : edition()!.mirageStand(GUARDIAN_SCALE) };
-  }
 
   // The direction the player is holding, if any. The arrow keys and the
   // on-screen arrows are read as held state beside each other, not as
@@ -2532,8 +2458,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       front: this.frontGfx,
       groundAir: this.groundAir,
       mist: this.horizon?.mist ?? null,
-      // On its way into a fight the crystal has left its place on the road.
-      avatar: this.player?.visible && !this.pose?.into ? PLAYER_BOX : null,
+      avatar: this.player?.visible ? PLAYER_BOX : null,
       plan: this.terrainPlan(),
       whole: this.quantum,
       camX: this.camPos.x,
@@ -3068,18 +2993,20 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.bossSprites = [];
     this.bossDue = null;
     this.bossSight = DRAW_DISTANCE_TILES;
-    if (this.lab) return;
+    if (this.lab) return paintMotifAhead(this, { isRival: true, guardian: 'last' });
     if (this.place) {
       const { golem, wild, hybrid } = this.place;
       if (!golem) return;
       const learned = edition()?.golemColors(hybrid)?.colorB;
       this.bossDue = { boss: wild, learned, at: golem, painted: paintBossAhead(this, wild.color, wild.variant, { learned, light: this.golemLight(wild), ms: BOSS_AHEAD_MS }) };
       this.bringBoss();
+      paintMotifAhead(this, { isRival: true, light: this.light });
       return;
     }
     if (this.isRivalDefeated()) return;
     const boss = this.getWorldRival();
     if (!boss) return;
+    if (!storyScreensEnabled(this.game.registry)) paintMotifAhead(this, { isRival: true, light: this.light, world: this.world });
     const learned = this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined;
     this.bossDue = { boss, learned, at: this.goalTile, painted: paintBossAhead(this, boss.color, boss.variant, { learned, light: this.golemLight(boss), ms: BOSS_AHEAD_MS }) };
     this.bringBoss();
@@ -3308,8 +3235,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     this.showTutorialTip('encounter', () => this.showEncounter(material));
   }
 
-  // Also where there is no road on that side. It hovers, and the way into the fight goes over
-  // the land there, which from the other side would lead behind the player's crystal.
+  // Also where there is no road on that side, since it hovers.
   private standAside(met: WorldSprite) {
     const to = { x: met.x + BESIDE.lane, y: met.y - BESIDE.ahead };
     if (stillness()) Object.assign(met, to);
@@ -3444,7 +3370,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
             seed: material.name,
             hybrid: material.hybridParents,
           });
-          crystal.setPosition(CANVAS_W / 2, crystalY);
+          crystal.setPosition(CANVAS_W / 2, crystalY).setName(FOE_PICTURE);
           container.add(crystal);
           this.tweens.add({ targets: crystal, y: crystalY + 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         }
@@ -3635,8 +3561,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // Works the arena out while a panel that may end in a fight is read.
-  private readyFight() {
-    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving);
+  private readyFight(isRival = false) {
+    readyArena(this, this.world, this.battlePlace(), this.playerMaterial.color, this.look, () => this.dialogueActive || this.leaving, { isRival, light: this.light, world: this.world });
   }
 
   // The row the walk through this world begins on.
@@ -3653,9 +3579,8 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   // last time the world refilled itself -- most visibly at the guardian.
   private startBattle(material: Material, attackMultiplier: number, isRival = false, guardian = false, portal?: string, meeting?: Meeting) {
     this.showTutorialTip('battle', () => {
-      this.closeDialogue();
       this.saveMapState();
-      this.leaveTo('Battle', {
+      this.fight({
         wild: material,
         world: this.world,
         attackMultiplier,
@@ -3667,7 +3592,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         guardian: guardian ? 'road' : undefined,
         meeting,
         place: this.battlePlace(),
-      }, () => this.opponentOnRoad(isRival ? 'golem' : guardian ? 'mirage' : 'wild'));
+      }, isRival ? 'golem' : guardian ? 'mirage' : 'wild');
     });
   }
 
@@ -3676,11 +3601,10 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   private fightInLab = (world: number) => {
     const { lab } = this;
     if (!lab) return;
-    this.closeDialogue();
     this.saveMapState(world);
     lab.stay(this.playerTile);
     this.game.registry.set('playerHp', 0);
-    this.leaveTo('Battle', { wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() }, () => this.opponentOnRoad('mirage', lab.map.guardians[world]));
+    this.fight({ wild: lab.crystalOf(world), world, attackMultiplier: 1, isRival: false, ultraquantum: true, light: this.light, guardian: 'lab', epoch: lab.epoch, place: this.battlePlace() }, 'mirage');
   };
 
   // Closes whatever dialogue panel is open (wild encounter, the rival gate,
@@ -4003,11 +3927,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       this.camPos = { ...this.playerTile };
       this.lab?.stay(this.playerTile);
     };
+    // What it says is done once nothing of this scene is seen any more.
     const leave = () => {
-      this.closeDialogue();
-      before();
-      this.saveMapState();
       this.leaving = true;
+      return () => {
+        this.closeDialogue();
+        before();
+        this.saveMapState();
+      };
     };
     edition()?.enterCore(this, leave, before);
   }
@@ -4394,7 +4321,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
       extended.markTold(this.game.registry, extended.golemTold(this.world, epoch));
       extended.paintWhirlAhead(this, rival.color, () => this.dialogueActive);
       this.renderRivalTauntPage(rival, `"${tr(line)}"`, 'Battle!', () => this.startBattle(rival, 1, true));
-      this.readyFight();
+      this.readyFight(true);
       return;
     }
 
@@ -4418,7 +4345,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
         () => this.startBattle(rival, 1, true)
       );
     }
-    this.readyFight();
+    this.readyFight(true);
   }
 
   private renderRivalTauntPage(rival: Material, line: string, buttonLabel: string, onButton: () => void) {
@@ -4500,7 +4427,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
     // text.
     const crystalY = y + crystalSize * BOSS_SILHOUETTE_TOP + HEAD_ROOM;
     const crystal = makeBossCrystal(this, crystalSize, rival.color, rival.variant, { learned: this.world === 10 ? getPlayerMaterial(this.game.registry).color : undefined, light: this.golemLight(rival) });
-    crystal.setPosition(CANVAS_W / 2, crystalY);
+    crystal.setPosition(CANVAS_W / 2, crystalY).setName(FOE_PICTURE);
     container.add(crystal);
     y = crystalY + crystalSize * BOSS_SILHOUETTE_BOTTOM + CRYSTAL_TO_TEXT;
 

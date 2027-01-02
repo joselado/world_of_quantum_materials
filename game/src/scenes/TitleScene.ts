@@ -12,16 +12,16 @@ import { killTweensDeep, makeCrystal } from '../art/crystals';
 import { buildQumatuomiMap, drawQumatuomiPlate, QUMATUOMI_NATIVE_W } from '../art/qumatuomiMap';
 import { hashSeed, seededRandom } from '../art/colors';
 import { makeHalo } from '../art/tokens';
-import { DISPLAY_FONT_FAMILY, LOGO_FONT_FAMILY } from '../ui/gameFont';
+import { LOGO_FONT_FAMILY } from '../ui/gameFont';
 import { MENU_BORDER, ON_BUTTON, ON_CHOSEN, ON_PRIMARY, PLATE_BUTTON, PLATE_CHOSEN, PLATE_PRIMARY } from '../ui/theme';
 import { drawStarNetwork } from '../art/stars';
 import { makeStripPipeline } from '../art/strip';
 import { ensureFxTextures, FX_TEX, paintGroundAhead } from '../art/fxTextures';
 import { PLAYER_MATERIAL, findMaterialByName } from '../data/materials';
 import { fontPx, fontScale } from '../ui/text';
-import { forFinger } from '../ui/touch';
+import { forFinger, widen } from '../ui/touch';
 import { isHandheldDevice } from '../data/settings';
-import { installFullscreenKey } from '../ui/fullscreen';
+import { fullscreenCorner, installFullscreenKey } from '../ui/fullscreen';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { addScrim } from './panels/scrim';
 import { paintLabGuardiansAhead } from './HubScene';
@@ -54,19 +54,15 @@ const TITLE_SKY_MID = 0x20255a;
 const TITLE_SKY_LOW = 0x4b3a86;
 const TITLE_GLOW = 0x8fe6ff;
 const TITLE_SHADE = 0x080c28;
-// The same under the sky of the edition.
-const TITLE_SHADE_EDITION = 0x1a1468;
 const TITLE_WORDS = '#dfe7ff';
 // They stand on the map, whatever its colour is there.
 const TITLE_WORDS_SHADE = { offsetX: 0, offsetY: 0, color: '#060a24', blur: 7, fill: true };
 // On the picture of the edition they have a dark edge as well.
-const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: '#1a1260', strokeThickness: 4 } : {}) });
+const wordsOnMap = () => ({ shadow: TITLE_WORDS_SHADE, ...(edition() ? { stroke: edition()!.TITLE_LOOK.wordsEdge, strokeThickness: 4 } : {}) });
 // The game's name is a drawn thing and not reading text, so its size does not
 // follow the text-size preset.
 const TITLE_LOGO_PX = 48;
 const TITLE_LOGO_MAX_W = CANVAS_W - 40;
-// The line under it that names the edition.
-const TITLE_EDITION_PX = 23;
 
 // A "character-select roster" branding image: fourteen compounds of the game as
 // they are met in it, chosen so that no two look alike: all ten habits a
@@ -110,6 +106,13 @@ const NEAR_SHOWCASE: ShowcaseEntry[] = [
   { name: 'MnBi₂Te₄', size: 32, dx: 140, dy: 54, duration: 1300, delay: 120 },
   { name: 'Hafnium Oxide', size: 32, dx: 280, dy: 58, duration: 1400, delay: 180 },
 ];
+
+// How much of the stack the two rows take.
+const SHOWCASE_H = Math.max(...[...FAR_SHOWCASE, ...NEAR_SHOWCASE].map(({ size, dy }) => dy + size * 0.9)) + 12;
+
+// How much closer together the back row stands in the edition on a phone or a tablet, whose
+// full screen button may lie over the corner that its last crystal reaches there.
+const SHOWCASE_BESIDE_BUTTON = () => (fullscreenCorner() ? (CANVAS_W / 2 - fullscreenCorner() - 24) / 360 : 1);
 
 // The game's actual boot scene (main.ts lists this first) -- also where one
 // of the two localStorage save slots (data/save.ts, one per starting mode)
@@ -259,7 +262,7 @@ export class TitleScene extends Phaser.Scene {
   update(time: number) {
     if (!this.starsG) return;
     this.starsG.clear();
-    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: TITLE_SKY, now: time, drown: 0.35 });
+    drawStarNetwork({ g: this.starsG, world: 10, horizonY: TITLE_STARS.horizonY, target: edition()?.TITLE_LOOK.night ?? TITLE_SKY, now: time, drown: 0.35 });
   }
 
   // The sky and the map never change while this screen is up, and the map
@@ -275,7 +278,7 @@ export class TitleScene extends Phaser.Scene {
     this.backdropExtended = !!edition();
     const { layers, places } = this.paintBackdrop();
     const image = bakeLayers(this, 'title-backdrop', layers, { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H });
-    const sparks = this.addWorldSparks(places);
+    const sparks = this.addWorldSparks(places.filter((place) => !edition()?.besideTitleLine(place)));
     // The hidden layers go with it: it is painted from them after a lost context.
     this.backdrop = [image, ...sparks, ...layers];
     // Behind the content that stands there already.
@@ -318,7 +321,8 @@ export class TitleScene extends Phaser.Scene {
     const half = edition()?.paintTitleHalf(this, place);
     if (half) {
       veil.setAlpha(TITLE_MAP_VEIL_ALPHA / 2);
-      shade.setTint(TITLE_SHADE_EDITION).setAlpha(0.62);
+      const [tint, alpha] = edition()!.TITLE_LOOK.shade;
+      shade.setTint(tint).setAlpha(alpha);
     }
     if (uqSky) {
       this.children.sendToBack(uqSky);
@@ -452,7 +456,11 @@ export class TitleScene extends Phaser.Scene {
     const root = this.add.container(0, 0);
     this.root = root;
 
-    let y = this.drawShowcaseCrystals(root, 8);
+    // In the picture of the edition the crystals hang at one height of the canvas, wherever the
+    // stack comes to stand, so they are drawn at the end.
+    const crystalsTop = edition()?.TITLE_LOOK.crystalsTop;
+    if (crystalsTop === undefined) this.drawShowcaseCrystals(root, 8);
+    let y = 8 + SHOWCASE_H;
 
     const title = this.add
       .text(CANVAS_W / 2, y, capitals('World of Quantum Materials'), {
@@ -474,12 +482,10 @@ export class TitleScene extends Phaser.Scene {
     title.setFill(shine);
     root.add(title);
     y = title.y + title.height + 8;
-    if (edition()) {
-      const name = this.add
-        .text(CANVAS_W / 2, y - 10, 'Ultraquantum edition', { fontFamily: DISPLAY_FONT_FAMILY, fontSize: `${TITLE_EDITION_PX}px`, color: '#e6dcff', stroke: '#1b1450', strokeThickness: 6 })
-        .setOrigin(0.5, 0);
-      root.add(name);
-      y = name.y + name.height + 6;
+    const named = edition()?.paintTitleLine(this, y - 8);
+    if (named) {
+      root.addAt(named.line, root.getIndex(title));
+      y += named.height - 5;
     }
 
     const superposition = !!registry.get('superpositionMode');
@@ -529,12 +535,18 @@ export class TitleScene extends Phaser.Scene {
     // buttons leave no room for the line it is left out.
     if (!isHandheldDevice() || !existingSave) y = this.addBeginHint(root, y + 12, label);
 
+    // The words that stand on no plate lie on the map itself.
+    const words = root.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text && o !== title && !o.style.backgroundColor);
+    const shade = edition()?.paintWordsShade(this, words.map((o) => o.getBounds()));
+    if (shade) root.addAt(shade, 0);
+
     // Centered in the space left between what the constellation claims at the
     // top and the bottom of the canvas; the map it is allowed to overlap. Clamped so a tall
     // stack -- an existing save's erase line at the Large text preset -- runs
     // off neither end rather than being centered off the bottom of the screen.
     const centered = TITLE_STARS.topReserve + Math.round((CANVAS_H - TITLE_STARS.topReserve - y) / 2);
     root.y = Phaser.Math.Clamp(centered, 6, Math.max(6, CANVAS_H - y - 6));
+    if (crystalsTop !== undefined) this.drawShowcaseCrystals(root, crystalsTop - root.y, SHOWCASE_BESIDE_BUTTON());
   }
 
   // "New Game (erase save)" is destructive and irreversible (localStorage,
@@ -785,8 +797,15 @@ export class TitleScene extends Phaser.Scene {
     // choice rather than options crammed together. A gap near the padding's
     // own size reads as one combined control instead.
     const gap = modes.length > 2 ? 30 : 50;
-    const width = () => buttons.reduce((sum, button) => sum + button.width, gap * (buttons.length - 1));
+    // The three of the edition are as wide as the widest of them, so that the middle one
+    // stands under the main button and the row is the same to both sides.
+    const widest = () => Math.max(...buttons.map((button) => button.width));
+    const width = () => (modes.length > 2 ? modes.length * widest() : buttons.reduce((sum, button) => sum + button.width, 0)) + gap * (buttons.length - 1);
     for (let px = parseInt(fontPx(this, 12), 10) - 1; px > 10 && width() > CANVAS_W - 40; px--) buttons.forEach((button) => button.setFontSize(px));
+    if (modes.length > 2) {
+      const wide = widest();
+      buttons.forEach((button) => widen(button, wide));
+    }
     let left = CANVAS_W / 2 - width() / 2;
     for (const button of buttons) {
       button.setX(left + button.width / 2);
@@ -821,17 +840,14 @@ export class TitleScene extends Phaser.Scene {
   // Draws both showcase rows (FAR_SHOWCASE/NEAR_SHOWCASE above) into `root`,
   // each crystal bobbing on its own independent duration/delay so the whole
   // roster reads as alive rather than a single synchronized animation.
-  // Returns the y position just past the showcase, for the caller's running
-  // `y`.
-  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number): number {
+  private drawShowcaseCrystals(root: Phaser.GameObjects.Container, topY: number, closer = 1) {
     const centerX = CANVAS_W / 2;
-    let maxBottom = topY;
     [...FAR_SHOWCASE, ...NEAR_SHOWCASE].forEach((entry) => {
       const look = findMaterialByName(entry.name) ?? PLAYER_MATERIAL;
       const crystal = makeCrystal(this, entry.size, look.color, look.variant, { seed: look.name });
       crystal.addAt(makeHalo(this, entry.size * 3.1, look.color, entry.delay * 9), 0);
       const entryY = topY + entry.dy;
-      crystal.setPosition(centerX + entry.dx, entryY);
+      crystal.setPosition(centerX + (FAR_SHOWCASE.includes(entry) ? closer : 1) * entry.dx, entryY);
       root.add(crystal);
       this.tweens.add({
         targets: crystal,
@@ -842,9 +858,7 @@ export class TitleScene extends Phaser.Scene {
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
-      maxBottom = Math.max(maxBottom, entryY + entry.size * 0.9);
     });
-    return maxBottom + 12;
   }
 
   // Reads the slot again, since this screen may have been open for long and

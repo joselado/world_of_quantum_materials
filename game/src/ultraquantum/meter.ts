@@ -128,6 +128,11 @@ export class MeterChip {
     return [this.ask, this.hub].filter((plate) => plate.visible);
   }
 
+  box(): Phaser.Geom.Rectangle {
+    const top = this.ask.y - this.ask.radius;
+    return new Phaser.Geom.Rectangle(this.centre.x - R, top, 2 * R, this.centre.y + R - top);
+  }
+
   // Goes to another place, all of it together.
   moveTo(to: { x: number; y: number }) {
     const parts = this.parts as Phaser.GameObjects.Image[];

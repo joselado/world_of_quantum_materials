@@ -30,7 +30,7 @@ function join(scene: Phaser.Scene) {
 export function enterUltraworlds(scene: Phaser.Scene, move?: Move) {
   const { registry } = scene.game;
   if (!onQuantumRoad(registry)) changeRoad(registry);
-  changeScene(scene, 'Overworld', { world: 1, regenerate: true }, 'fade', move);
+  changeScene(scene, 'Overworld', { world: 1, regenerate: true }, 'fade', { move });
 }
 
 // The last Lab lies behind World 10 of the ultraquantum road in its third epoch, from
@@ -40,26 +40,24 @@ export function openLastLab(scene: Phaser.Scene, move?: Move) {
   join(scene);
   if (!onQuantumRoad(registry)) changeRoad(registry);
   chooseQuantumEpoch(registry, LAST_QUANTUM_EPOCH);
-  changeScene(scene, 'Overworld', { lab: true }, 'fade', move);
+  changeScene(scene, 'Overworld', { lab: true }, 'fade', { move });
 }
 
 // Through the ring. Whoever owns the Ultraquantum Aura chooses first (ringPanel.ts). For
 // anybody else the last fight begins at once, and the first time after the chapter of the Core.
-// A won fight whose ending was not seen leads to the ending. `leave` keeps the land, since
-// a fight comes back to it, and `back` is for whoever turns around at the panel.
-export function enterCore(scene: GuardianPanelHost, leave: () => void, back: () => void) {
+// A won fight whose ending was not seen leads to the ending. `leave` holds the scene and gives
+// back what keeps the land, which a fight comes back to, once nothing of it is seen. `back` is for whoever turns around at the panel.
+export function enterCore(scene: GuardianPanelHost, leave: () => () => void, back: () => void) {
   const { registry } = scene.game;
   const { met, finished } = progressOf(registry);
   if (met && !finished) {
-    leave();
-    return changeScene(scene, 'LastEnding');
+    return changeScene(scene, 'LastEnding', undefined, 'fade', { covered: leave() });
   }
   const begin = () => {
-    const start = () => {
-      leave();
-      startLastFight(scene);
-    };
-    tellChapters(scene, wasTold(registry, CHAMBER.id) ? [] : [CHAMBER], start, { low: true }, (panel) => {
+    const start = () => startLastFight(scene, leave());
+    const untold = wasTold(registry, CHAMBER.id) ? [] : [CHAMBER];
+    if (untold.length) scene.closeDialogue();
+    tellChapters(scene, untold, start, { low: true }, (panel) => {
       scene.dialogueContainer = panel;
       scene.dialogueActive = !!panel;
     });
@@ -69,7 +67,7 @@ export function enterCore(scene: GuardianPanelHost, leave: () => void, back: () 
   if (scene.dialogueActive) paintLastFightAhead(scene, () => scene.dialogueActive);
 }
 
-export function startLastFight(scene: Phaser.Scene) {
+export function startLastFight(scene: Phaser.Scene, covered?: () => void) {
   join(scene);
   // Both lives are full when it begins.
   const { registry } = scene.game;
@@ -78,5 +76,5 @@ export function startLastFight(scene: Phaser.Scene) {
   // the talk from here on, also for whoever skips it or has the Story Screens off.
   const meeting = !storyScreensEnabled(registry) ? undefined : wasTold(registry, MEETING_TOLD) ? LAST_AGAIN : LAST_MEETING;
   markTold(registry, MEETING_TOLD);
-  changeScene(scene, 'Battle', { ultraquantum: true, guardian: 'last', world: LAST_WORLD, wild: lastOpponent(getPlayerMaterial(registry)), isRival: true, attackMultiplier: 1, meeting }, meeting ? 'fade' : 'facets');
+  changeScene(scene, 'Battle', { ultraquantum: true, guardian: 'last', world: LAST_WORLD, wild: lastOpponent(getPlayerMaterial(registry)), isRival: true, attackMultiplier: 1, meeting }, 'facets', { covered });
 }

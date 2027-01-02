@@ -1,6 +1,7 @@
 import { CANVAS_H, CANVAS_W } from '../art/perspective';
 import type { GuardianPanelHost } from '../scenes/OverworldScene';
 import { renderGuardianHeader } from '../scenes/panels/guardianHeader';
+import { FOE_PICTURE } from '../ui/motifs/ahead';
 import { makePrimary } from '../ui/plates';
 import { armPressGrace, inPressGrace } from '../ui/pressGrace';
 import { MENU_BORDER, STORY_LAVENDER_HEX } from '../ui/theme';
@@ -41,7 +42,7 @@ function layChallenge(scene: GuardianPanelHost, world: number, slots: number, be
   scene.dialogueActive = true;
   const container = scene.add.container(0, 0).setDepth(100);
   scene.dialogueContainer = container;
-  let y = renderGuardianHeader(scene, container, { y: TOP, panelWidth: PANEL_W, avatar: (on, scale) => makeAiGuardian(on, world, scale), quote: `"${tr(LINES[world])}"`, trades: false });
+  let y = renderGuardianHeader(scene, container, { y: TOP, panelWidth: PANEL_W, avatar: (on, scale) => makeAiGuardian(on, world, scale).setName(FOE_PICTURE), quote: `"${tr(LINES[world])}"`, trades: false });
   const line = (text: string, px: number, color: string, bold = false) => {
     const made = scene.add
       .text(CANVAS_W / 2, y, text, { fontSize: fontPx(scene, px), color, fontStyle: bold ? 'bold' : '', align: 'center', wordWrap: { width: PANEL_W - 80 } })

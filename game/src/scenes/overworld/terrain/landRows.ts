@@ -11,8 +11,8 @@ import { BANKS, facesOf } from './bank';
 import type { EdgeFace } from './bank';
 import { borderAt, borderKind, isOpen, openRows, rowAt, seaShare } from './border';
 import { GLOW_ALPHA, GLOW_HALF_WIDTH, LINE_HALF_WIDTH } from './borders';
-import { isShore } from './coast';
-import type { CoastLine } from './coast';
+import { GREEN, cut, isShore } from './coast';
+import type { CoastLine, Deep } from './coast';
 import { LandWriter, Layer, Look, OVER_ALL, SEEN_TILES, orderAt } from './landMesh';
 import type { LandLayer, Piece } from './landMesh';
 import { TERRAIN_MATERIALS } from './materials';
@@ -485,7 +485,7 @@ const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.
 // The quarters of a tile, which are also the corners of one of them, in order.
 const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
 const SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-const [WET, GREEN, FOAM_TO, SHALLOW_TO] = [0.3, 3, -0.12, -3.2];
+const [WET, FOAM_TO, SHALLOW_TO] = [0.3, -0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
 function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], land: (p: ContourPoint, color?: number) => void, drop: number) {
@@ -510,21 +510,6 @@ function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint[], lan
   const water = (color: number, alpha: number) => (p: Deep) => ink.vertex(p.x, p.y, heightAt(p.x, p.y) - drop, clear(color, alpha), Look.Mark, 0.8);
   band(FOAM_TO, 0, water(of.foam, 0.85));
   band(SHALLOW_TO, FOAM_TO, (p) => water(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)(p));
-}
-
-// The part of a shape that lies above a level (`side` 1) or under it.
-type Deep = ContourPoint & { z: number };
-function cut(pts: Deep[], level: number, side: 1 | -1): Deep[] {
-  const part: Deep[] = [];
-  let a = pts[pts.length - 1];
-  for (const b of pts) {
-    const [da, db] = [side * (a.z - level), side * (b.z - level)];
-    const t = da / (da - db);
-    if (da > 0 !== db > 0) part.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level });
-    if (db > 0) part.push(b);
-    a = b;
-  }
-  return part;
 }
 
 function fill(outline: ContourPoint[], use: (p: ContourPoint) => void) {

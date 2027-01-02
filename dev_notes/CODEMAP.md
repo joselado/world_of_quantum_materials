@@ -237,11 +237,8 @@ game/src/
                                  a fight without a map; arenaCamera(), where a fight is seen from
       arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
                                  the road, by world size
-      dive.ts                  The camera's way from the road into a fight and back: poseAt()
-                                 (where it is at a share of the way), wayOf()/setFoe() (the
-                                 opponent's way to its Stand in the arena), holdBack() (what does
-                                 not grow: the parts named SKY, farLand.ts, and the shade),
-                                 stillness()
+      rise.ts                  The camera's way back from a fight to the road: poseAt() (where it is
+                                 at a share of the way), RISE_FROM and RISE_MS
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -1379,10 +1376,20 @@ game/src/
                                    setQumatessence() writes the balance,
                                    setQumatessenceBrief() drops the word on a panel
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
-                                   cover and lifts it ("fade" or "facets"), or lets the scene move its
-                                   own camera and its last picture go over into the next ("dive")
-    framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
-                                   on the graphics card
+                                   cover and lifts it: the fade, a motif before a battle, or the facets
+    motion.ts                     stillness(), whether the browser asks for little motion
+    motifs/                       The motifs between the road and a fight. motif.ts has the
+                                   list of them (registerMotif), one quad over the canvas with a small
+                                   program of the graphics card each, closeMotif() over the screen that is
+                                   left and openMotif() over the fight. tiling.ts has LATTICES, the list
+                                   they are drawn from, and its tiles, bonds and sites (tilingOf).
+                                   ahead.ts reads which motif a fight has (motifOn) and where the two
+                                   are seen (pictureIn, fightOf), and paints it ahead (paintMotif).
+                                   normal.ts has the motif of the normal worlds, golems.ts that of their
+                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds.
+                                   net.ts draws a lattice that changes, from bonds, sites and tiles that are laid anew
+                                   in each frame. last.ts uses it before The Adapted, and
+                                   src/ultraquantum/lastMotif.ts before the Core
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1929,18 +1936,43 @@ music keyed to the player's progress, is in the spec and is not built.
   has a `LandWriter` of its own (`rowsAhead`, `farGroundAhead`). `addArenaLand` takes the ground only for the same place on the
   same map (`samePlace`), and builds whatever is missing. A panel that closes without a fight drops it.
   Both ways use one `viewOf`, so the picture is the same.
-- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, move?)` and never
-  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
-  what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
-  `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
-  player's own all the while. `opponentOnRoad` takes the sprite of the opponent out of the list it stands in
-  (`met` for a wild, `bossSprites`, `guardianSprites`), and `diveInto` leads it to its `Stand` in the arena. `met` is the wild
-  that one has walked onto: `standAside` brings it beside the player as the panel opens, and `letMetGo` lets it
-  fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()` after a fight.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, left?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, and through `fight` for a battle. `left` says
+  where the two fighters are on the screen that is left, and `covered` in it runs once nothing of that
+  screen is seen any more. Whatever has to go from it, such as the panel that was answered, goes there and not before.
+  `move` in it is what moves on that screen all the while, such as the walk over the path through the sea.
+  `met` is the wild that one has walked onto: `standAside` brings it beside the player as the panel opens, and
+  `letMetGo` lets it fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()`
+  after a fight: in every frame it sets `pose`, and `update` draws the road from there (`inView`), so a frame of it
+  costs what a step costs. `camPos` stays the player's own all the while.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
   `input.keyboard.enabled`.
+- **A motif between the road and a fight** (`ui/motifs/motif.ts`). `motifOf` gives its name from the road and whether
+  it is a golem, and `changeScene` with the cover `'facets'` to `'Battle'` lets it close over the screen as it is, builds
+  the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
+  corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
+  lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
+  where no panel comes before. The picture is without colour (how light a stone is, the light on it, its share of the
+  second colour), and the program colours it with the two colours and the light of the world (`tones`). The lattice of
+  the next one is drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of
+  `Math.random` gives the same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into
+  `netOf` of `ui/motifs/tiling.ts`. In the Ultraworlds and for the golems the picture is one cell of the lattice, and
+  `net` gives the numbers that take a point into its cells. The way it opens counts at most 50 ms for a frame, so the long
+  first frame of a fight does not swallow it. The Canvas renderer has no such programs and has the facets.
+  `holdMs` is how long a motif stays closed over the built fight (`uHold`). In that time its middle goes from where the
+  opponent was on the screen (`uFoeAt`, from `Fight.foeFrom` to `foeTo`) to where it stands in the fight, and that of the
+  player's crystal too (`uOwnAt`). The lattice itself lies still, so the step does not show. The place on the screen is
+  that of the child of the panel with the name `FOE_PICTURE`, so a new panel before a fight gives its picture that name. Without
+  a panel it is the sprite on the road, and without either the place in the fight. The input of the fight is off until it
+  is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
+  which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
+  frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
+  the program knows each from `outKind` and `outLight`. A motif of a last fight has no picture. It lays its sites and bonds through `net.ts`,
+  from tables that are made once. `waits` is for such a long motif: the clock and the tweens of the fight stand until it opens, a press
+  (`listenForPress`) hastens it, and with little motion it is `calm`, a still picture that `uSeen` fades. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,
@@ -2629,7 +2661,7 @@ keyboard paths rather than replacing them. The rule they serve is STYLE.md's "On
 
 - `ui/touch.ts` -- what makes a menu work under a finger. A new plate, row or tab goes through
   `forFinger(plate)` or takes its height from `fingerHeight(natural)`, a caption that a panel caps
-  goes through `notePx(scene, basePx, cap)`, and `installFingerReach()` (once, `main.ts`) gives a
+  goes through `notePx(scene, basePx, cap)`, plates that have to be equally wide go through `widen(plate, width)`, and `installFingerReach()` (once, `main.ts`) gives a
   touch that meets nothing the nearest target within reach. What `ui/plates.ts`'s
   `standsBehindPanel` names takes no touch from it, neither lights up nor sounds: the screen behind a
   panel or behind the title's `popup`, and the move menu of a battle under `turnLock`. The touch
@@ -3253,8 +3285,10 @@ epoch of either road calls the same two functions. All of this is there only whi
 `start`, and moves nothing else. `southCoast(start)` and `northCoast(end)` give a `Coast`, whose `land(x, y)` is above zero on land and
 about the distance to the water in tiles. `OverworldScene.coastHere()` chooses one and hands it to the terrain plan
 (`TerrainSource.coast`), where `terrain/coast.ts`'s `CoastLine` reads it once on half tiles, as `plan.coast`. The kept rows
-leave the ground out past it, bring the hills down to it and lay the beach, the foam and the shallows
-(`landRows.ts`). `isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
+leave the ground out past it and lay the beach, the foam and the shallows
+(`landRows.ts`). `reliefSteps` brings all of the land down to one level at the water (`CoastLine.slope`), and the sheet of the sea
+ends at that level one row behind the last of the coast, so a shore that stood higher would hang over the sky.
+`isShore` and `isSea` say where nothing may stand. `scaleOfGrid` gets the height without these rows, as
 without `END_ROWS`. The level land of the Canvas renderer has no coast: woods stand there on both sides of the round
 place. `gateAtPlayer` offers the way back of World 1 from `SHORE_END` rows south of the start tile on.
 
@@ -3738,7 +3772,8 @@ Its callers measure their own title/button rather than estimating them:
 recurse on the leftover onto a "Next ▶" screen. `showTutorialTopics`' detail pane keeps its size
 and turns pages instead: `pagesOfSentences(probe, shown, budget, first)` breaks the translated body
 between sentences into pages that fit the budget, `first` being the room beside a picture on the
-first page. `showStoryLog`'s pane does the same with `pagesOfParagraphs(probe, shown, whole, budget)`, which
+first page. A topic of several paragraphs and `showStoryLog`'s pane do the same with
+`pagesOfParagraphs(probe, shown, whole, budget, first)`, which keeps the empty lines,
 prefers a break between paragraphs and leaves no page with one line. The arrows of both carry
 `turnsText` (`ui/keyLight.ts`), so that the light of the keys stays on them. `showStoryBeat` needs
 no fitting -- it's one line -- but follows the same principle by sizing its panel rectangle
@@ -4905,7 +4940,10 @@ guardian panels above.
   takes the camera of a frame. `quantumSky.ts` (with
   `paintAurora`) and `hillLight.ts` paint once. `mapLook.ts` is the look of the country on the
   map (`CountryLook` in `art/qumatuomiPaint.ts`), and `titlePicture.ts` paints the sky and the lower half of the
-  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. What the CPU
+  title, which `TitleScene.drawBackdrop` puts together and builds again when the version changes. It also paints what
+  stands between the words, which `redrawContent` lays out anew each time: `paintTitleLine` (the line under the name, one
+  image whose `name` is what it says) and `paintWordsShade`. `TITLE_LOOK` holds what `TitleScene` takes from the
+  picture for what it draws itself. What the CPU
   draws takes `look.held` as its air, and the program turns this into the air of the frame. `lookOf` returns
   null where the card cannot build the program, and the scene is then the original one. No code of a frame
   may ask the card a question such as `gl.isProgram`, since the frame then waits for the card.
@@ -4951,7 +4989,10 @@ guardian panels above.
 - `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
-  second stage (`call` lights its three nodes, `grow` follows its life), and its `gather` takes what is left of it
+  second stage (`call` lights its three nodes, `grow` follows its life). Its nodes move by a formula of the time
+  (`turnsAt`, `place`), so `choose` looks ahead for the one that stays longest in a free place, `passOn` lets a light
+  run on before its node is covered, and `placeOf` is where a light is now. What covers the screen it asks of the
+  fight (`LastHost.covered`, `BattleScene.coveredByHud`, `Nameplate.box`). Its `gather` takes what is left of it
   (`remains`) into the wings of the third. `mind.ts` is the figure of the third. Both are painted step by step
   ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`). After them come the
   figures of the ten and their halo (`paintOrbitsAhead`, `paintHalo`), in the size of the ring during the first

@@ -52,7 +52,7 @@ function rayOf(color: number): HTMLCanvasElement {
 // The veils of an aurora over a sky of height `h`: curtains of rays, hanging one before
 // the other. Each is one long band laid in folds, so it is brighter where it turns back
 // and is seen through twice. Light that is added on a dark sky, and colour on a bright one.
-export function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing, beside }: { x0: number; x1: number; h: number; glowing: boolean; beside?: SkyPaint['beside'] }) {
+function paintAurora(ctx: Ctx, veils: Veil[], { x0, x1, h, glowing, beside }: { x0: number; x1: number; h: number; glowing: boolean; beside?: SkyPaint['beside'] }) {
   const w = x1 - x0;
   ctx.save();
   if (glowing) ctx.globalCompositeOperation = 'lighter';

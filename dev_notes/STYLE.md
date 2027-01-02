@@ -331,30 +331,54 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
 - A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
   the title's sky, `140` ms to close and `240` ms to open. Nothing pressed while a scene is being
   left reaches it.
-- **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
-  In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
-  seen from, so the land near the player grows to its real scale while the horizon stays. Both
-  fighters are seen all the way and arrive where the fight has them. The player's crystal stays on
-  its tile. Its opponent (a wild crystal, a golem, a mirage on the road or in the last Lab) goes over
-  the land from where it was met to the tile under its place in the arena, and a golem that stands
-  behind the camera comes out of the air on the way. The sky, which is every part with the name
-  `SKY` (the painted one with its sun, the next world's over it, the clouds of the Winding Borders), and the
-  shade at the edge of the frame do not grow, and the skyline goes to that of the arena. The network of stars
-  in the late worlds is drawn with the far land and grows with it. What else stands on the map is gone after
-  `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
-  the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
-  the end of the way, since that arena begins in the dark.
+- **A fight breaks in over the screen that was answered** (`ui/motifs/`). The panel stays as it is, and neither
+  the camera nor a fighter moves, until a motif covers the whole frame. What has to change its place does so under it, and
+  it opens over the fight with everybody in place. A usual fight is open about `1` s after the press, one with a golem
+  within `1.9` s. The motif is one plane lattice over the whole
+  frame, never two with a wall between them. Which one comes is chance, and none comes twice in a row: it says nothing about
+  the opponent. Its colours are those of the world, so they say where one is. None is
+  white, none is nearly black, none flickers, and each of them can be read in grey.
+  - *The lattices* (`ui/motifs/tiling.ts`): square, centred square, Lieb, oblique, rhombic, triangular, honeycomb, kagome
+    and the dimer net of squares and triangles. Each has to be recognised in the half second that it is closed, so a net that
+    looks like another one of the list stays out of it.
+  - *Normal worlds.* The lattice, each tile cut like a stone, grows over the frame from the lower left in `360` ms and goes
+    the same way in `440` ms. An opening of a honeycomb or a kagome net is a dark floor between raised bonds. A site is light, and the
+    second kind of site is dark in a ring of light. The colours are the hills, the sky and the edge light of the world
+    (`art/biomes.ts`).
+  - *Ultraworlds.* Two sheets of the lattice, turned against each other by `0.105` rad when closed, so that the period of the moiré
+    is nine and a half lattice constants. It is nowhere painted and follows from the two. One sheet comes out of the aura of each fighter
+    where it is seen on the screen, and goes back into it where it stands in the fight, `340` and `440` ms with `180` ms closed
+    between them. Three strong arms of light turn in the sense of the whirl around each fighter, in the
+    colour of its flame. The sheets have the colour that one knows the world by (`ultraquantum/worldColor.ts`) over its land.
+  - *The golem of a normal world.* As its crystals come together, large facets of one lattice fly in from around the frame in its dark
+    violet aura and fit together without a mark, around its picture in the panel. They are cut along the rows of the lattice, so
+    each crack is straight and there are three directions of them. Each has a bevel, light on the side that faces the light and dark on
+    the other, which shows most while the facet flies. A second layer of the same lattice lies deeper in the dark. They close in
+    `660` ms, its light comes up between them for `380` ms, and they break open from where it stands in `660` ms.
+  - *The golem of an Ultraworld.* Its aura leads a stack of sheets without end, each twice as wide as the one behind it, and the far
+    ones are faint. They close in `620` ms from its picture outward. For `400` ms the twist goes to zero until all sheets lie in each
+    other, and they go past the eye in `620` ms.
+  - *Before The Adapted* all nine lattices grow one out of the other, each in the colours of one of the first nine worlds in their
+    order, and the last one breaks outward into the dark arena. Each way between two of them is one that a lattice can take. The squares
+    of the dimer net turn until they stand straight, which gives the square lattice. A site comes into the middle of each cell and goes again, and
+    one comes onto the middle of each bond. The cell then leans over and is strained to a rhombus and to 60 degrees, where the short diagonal
+    becomes a bond. One site in three is taken out of the triangular lattice, and each of the others opens into a triangle until
+    the triangles meet. Every change begins at the golem and runs outward, and then the whole frame stands still for a moment as a true lattice.
+  - *Before the Core* one lattice shines in all its sites, over the land as it is. They go out one by one, those far from the Core
+    first, and its bonds with them, until only the light of the Core is left.
+  - Both take about three seconds, and the talk of the fight begins when they open. A key or a touch lets the rest go by nine times as
+    fast. Nowhere does an area flash more than three times in a second. Where little motion is asked for they are one still picture that fades in and out in two seconds.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
-  beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never
-  leads behind the player's crystal. Let pass, it fades in `200` ms.
+  beside the road, since it hovers. Let pass, it fades in `200` ms.
 - **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
   rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
   interface is there, and one can walk on at once. Under a panel there is no rise.
-- A fight that starts on no road (the trial fight, the fights of the title, the last fight) breaks in
+- Where the graphics card draws nothing (the Canvas renderer), a fight breaks in
   as a front of rhombic facets, the tiling of a crystal plane, sweeping from the lower left, `260` ms to close and `380` ms to open.
+  The end of a show on the title leaves the same way.
 - Where the browser is asked for little motion (`prefers-reduced-motion`), the camera does not
-  move, and a fight begins and ends with the fade.
+  move, and a fight begins and ends with the fade, a last fight with the still picture of its motif. The panel stays until it has closed.
 
 ## Title screen (`scenes/TitleScene.ts`)
 
@@ -674,8 +698,8 @@ What follows is the title of the original game. The Ultraquantum edition has a p
   the save has reached (its own short `listLabel` where a topic has one, its full `title`
   otherwise), paginated once the set outgrows one page; the right column shows the selected
   topic's full title, its picture and its body. The body stands at `12 * min(fontScale, 1.5)`px and never shrinks:
-  a topic longer than the pane goes on over further pages, broken between sentences
-  (`ui/text.ts`'s `pagesOfSentences`), with the same two arrows and page number as a list
+  a topic longer than the pane goes on over further pages, broken between paragraphs or sentences
+  (`ui/text.ts`'s `pagesOfParagraphs` and `pagesOfSentences`), with the same two arrows and page number as a list
   (`listDetail.ts`'s `addPageTurns`) at the foot of the pane. Every
   listed topic is visible up front rather than reachable only by paging through the rest, and
   the list grows as the playthrough does -- Story Mode lists only discovered topics, in the
@@ -1323,7 +1347,8 @@ pool in it, so nothing here stands higher than the player.
   and the lights there are brighter. The night sea of ultraquantum World 1 goes into a blue of its own in the distance
   (`SeaTones.sky`), since the air there is no light to see water by.
 - **The coast** is a beach, a white line of foam and the shallows, in the colours of the world's own ground. Nothing
-  stands nearer to the water than `2.4` tiles, and hills go down to it over `9`.
+  stands nearer to the water than `3.4` tiles, and hills go down to it over `9`, so the line of the water lies on one
+  level all the way round. The cape on which one wakes up is of sand from side to side.
 - **The mountain** (`ultraquantum/mountain.ts`) has two tops that lean to the outside with a hollow between them, and
   low ridges to both sides. Its left top stands right of the plate with the name of the world. It is a net of facets
   over spurs in five tones of violet, each with the light of its own slope. **The portal** is `8.6` tiles wide and
@@ -1348,7 +1373,8 @@ What is read at the map in the ground (`scenes/panels/mapBand.ts`), the ending a
   hidden, which is zero.
 - **A chapter stands in two columns**: the painting at `0.8` of its size over the buttons at the left, the gold title
   and the text at the right. The map's own page has no painting, so its text runs over the whole width and the
-  buttons stand in one row under it.
+  buttons stand in one row under it. The band is low and its words reach down to its edge, so "Farewell" stands in
+  that row and not in the corner.
 - The title is `24` at "Normal" and "Large", the text `17`, or down to `15` where that holds it on one page. A text
   that is longer, as the Detailed chapters are, goes on over further pages at its full size. The large button
   then reads "Next ▶" and the last page has the button that leads on. The panel has one height on all of them.
@@ -4408,8 +4434,17 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
     dark outline, so that the player's crystal is the only solid one in the picture.
   - The links are painted and not added as light, so that the net keeps its colours where many of them meet.
   - It is thin around the player's crystal and its plate, and nothing of it reaches out to the player.
-  - Waves of light run into the heart and out again, faster before it strikes. The three nodes that strike are
-    larger, glow in the colour of what they carry, have no sign on them, and stand clear of the menu of a phone.
+  - Waves of light run into the heart and out again, faster before it strikes.
+  - Three of its nodes carry a light and strike. They are larger than the others, glow in the colour of the world of
+    what they host, colour the links around them and the one to the heart, and have no sign on them. They move,
+    tilt and take the waves with the net like every other node, and nothing in the net stands still.
+  - As a round begins the three lights leave the heart and run along the links to their nodes. A lit node is never
+    far back in the net, always clear of every plate and of the player's crystal, and never in front of the heart
+    or below it. Before its node comes to such a place, a light runs on along the links to one that is coming to a
+    free place, in about a second and some eight times a minute for the three together. So the net turns once in
+    a minute: at a faster turn the lights would run on all the time.
+  - A light that gathers for an Ultimate is half as large again, beats, and stays with its node over the end of the
+    round until it strikes.
   - Its crystals grow as its life goes.
   - Its three attacks in a round play one after the other and never together, without the great animations.
 - **The last Lab from outside** is a house seen straight from the front and exactly the same on both sides of its
@@ -4465,13 +4500,27 @@ front like the others, as in "Magnon Maelstrom" and "Magnon Cataclysm".
 
 ### The title of the edition
 
-- **The picture** (`titlePicture.ts`). "Ultraquantum edition" stands under the name of the game.
-  The sky is a deep blue and violet dusk with an aurora, dark enough that the words and the crystals are the
-  brightest things on it. The country is in two parts: above it is the one in the ultraquantum light, and
+- **The sky** (`titlePicture.ts`) is a dark violet night with an aurora in the colours of the five large crystals,
+  from orange on the left over pink, cyan, violet and lime to pink on the right, so that each colour stands over its
+  crystal. One great curtain comes over the sky and goes down beside the country, and two weaker ones hang behind it.
+  The colours go into each other over pure ones and never over a grey or a brown. All of it is painted once.
+- **The country** is in two parts: above it is the one in the ultraquantum light, and
   below the same country in the original game. The interface is sudden, one thin line of white light, and rough on
   every scale like a noisy one, with teeth of 2 to 4 pixels and small grains of each world in the other. It
   bends along the middle of the country, so about half of every world is in each part. There are no rings or
   circles in the picture. The design is the owner's.
+- **The name** is white and blue, as in the original game, letter for letter.
+- **"Ultraquantum edition"** stands under it in white letters, with the colours of the aurora in their border, in one
+  slow sweep from orange to green. Small letters that change their colour themselves are hard to read on the map.
+  A thin dark edge and a soft dark ground hold the line off the map, all of it one picture (`paintTitleLine`). No
+  spark of the map stands beside it (`besideTitleLine`), since it would flicker there.
+- **The crystals** hang higher than in the original game, before the star network and over the country, so that the
+  whole map is seen. On a phone and a tablet the back row stands a little closer together, free of the full screen
+  button.
+- **Everything stands on the middle axis.** The three modes are equally wide, so Superposition Mode is exactly under the
+  main button and the row is the same to both sides. Each caption stands under its own mode.
+- **The map is a little calmer behind the small words** (`paintWordsShade`): one soft shade, close to the colour of the
+  night, lies around the words that have no plate. It has no visible edge, and the map keeps its colours elsewhere.
 - Neither title screen has a button for the version. The picture and the line "Ultraquantum edition" say which
   one it is.
 
