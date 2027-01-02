@@ -3575,6 +3575,14 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'lint: an option brings the article of its prompt again',
+    because: /brings the article of its prompt again: "A vison"/,
+    file: 'src/data/quiz.ts',
+    find: "correct: 'Vison',",
+    put: "correct: 'A vison',",
+    lint: true,
+  },
+  {
     name: 'i18n: the page of the moves has another word than the glossary',
     because: /a word that the glossary rules out, and "isku"/,
     file: 'src/i18n/fi/ui.json',

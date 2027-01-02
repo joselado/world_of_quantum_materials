@@ -544,6 +544,9 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
 // the K is gone (`c_{i}K_i` keeps it). That one is found by running the game's
 // own parser, lifted out of ui/mathtext.ts, and asking that every glyph written
 // is a glyph drawn, so this check has no second copy of the grammar.
+//
+// An option that completes its prompt must not bring the article again: "is
+// called a..." with the option "A vison".
 {
   const mathSf = parseFile('src/ui/mathtext.ts');
   const PARSER_PARTS = ['UPRIGHT_WORDS', 'ITALIC_LETTER', 'SUP_CHARS', 'SUB_CHARS', 'row', 'mergeRuns', 'MathParser'];
@@ -579,8 +582,11 @@ for (const w of BUILT_WORLDS.filter((w) => w !== '10')) {
   const fieldRe = /(prompt|correct|incorrect):\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g;
   const short = (t) => (t.length > 70 ? `${t.slice(0, 70)}...` : t);
   let m;
+  let prompt = '';
   while ((m = fieldRe.exec(quizText)) !== null) {
     const body = m[2].slice(1, -1);
+    if (m[1] === 'prompt') prompt = body;
+    else if (/\b(a|an|the) ?\.\.\.$/i.test(prompt) && /^(a|an|the) /i.test(body)) flag(`quiz.ts ${m[1]} brings the article of its prompt again: "${short(body)}"`);
     const spans = body.split('$');
     if (spans.length % 2 === 0) {
       flag(`quiz.ts ${m[1]} has an unclosed formula span: "${short(body)}"`);
