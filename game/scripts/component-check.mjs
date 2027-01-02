@@ -2374,9 +2374,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
             hub.tutorialSelectedIndex = i;
             hub.tutorialPage = 0;
             showTutorialTopics(hub);
-            const read = flat(hub.dialogueContainer.list).filter((o) => typeof o.text === 'string' && !o.input).map((o) => o.text).sort((a, b) => b.length - a.length)[0];
+            // The lines that are drawn, since a Text gives its source back. An empty one leaves two spaces.
+            const read = flat(hub.dialogueContainer.list).filter((o) => o.getWrappedText && !o.input).map((o) => o.getWrappedText().map((line) => line.trim()).join(' ')).sort((a, b) => b.length - a.length)[0];
             pages++;
-            if (!whole.startsWith(read)) problems.push(`${title}${superposition ? ' in Superposition Mode' : ''} at ${size} begins "${read.slice(0, 60)}" and is not its own text`);
+            if (!whole.replaceAll('\n\n', '  ').startsWith(read)) problems.push(`${title}${superposition ? ' in Superposition Mode' : ''} at ${size} ends its first page with "${read.slice(-60)}" and is not its own text`);
           }
         }
       hub.closeDialogue();
