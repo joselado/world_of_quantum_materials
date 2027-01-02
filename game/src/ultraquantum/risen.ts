@@ -191,7 +191,7 @@ export class Risen {
   // The picture of it in this epoch, and the part of it where there is something.
   private painted({ textures }: Phaser.Scene): string {
     const { kind, epoch, water: sea } = this.place;
-    const key = `risen-${kind}-${epoch}`;
+    const key = `risen-${kind}-${epoch}-${sea.toString(16)}`;
     keepPicture(key, key);
     if (textures.exists(key)) return key;
     const water = WATER[kind][epoch];
