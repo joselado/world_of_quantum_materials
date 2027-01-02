@@ -50,14 +50,15 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     s.playerTile = { x: Math.round(x), y: Math.round(y) };
     s.stepTarget = null;
     s.moving = false;
-    // The far country of a new place comes a little in every frame.
-    let plain = shot('#000000', 0);
-    for (let i = 0; i < 60; i++) {
+    // The far country of a new place comes a little in every frame, so the three pictures count only
+    // where the first of them is the same again after the last.
+    let [plain, white, sheet] = [shot('#000000', 0)];
+    for (let i = 0; i < 90; i++) {
+      [white, sheet] = [shot('#ffffff', 0), shot('#000000', 0xffffff)];
       const was = plain;
       plain = shot('#000000', 0);
       if (plain.every((v, k) => v === was[k])) break;
     }
-    const [white, sheet] = [shot('#ffffff', 0), shot('#000000', 0xffffff)];
     const eye = relief.eyeInView();
     const end = proj.projectStanding(0, proj.COUNTRY_TILES);
     // Behind the map the sea goes to the horizon. Elsewhere the mist lies over the skyline.
@@ -68,6 +69,8 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
       const scale = (py - persp.HORIZON_Y) / (persp.CANVAS_H - persp.HORIZON_Y + (eye + drop) * TILE_PX);
       if (scale <= 0) return null;
       const ahead = (persp.FOCAL / scale - persp.FOCAL) / proj.TILE_SCALE - proj.CAMERA_BACK_TILES;
+      // The land comes into view row by row at this distance, each about a pixel high.
+      if (coast.north && ahead > proj.DRAW_DISTANCE_TILES - 1) return null;
       return { x: x + (px - persp.CANVAS_W / 2) / (TILE_PX * scale), y: y - ahead };
     };
     // Well inside of the land: that is so for the points round it as well.
