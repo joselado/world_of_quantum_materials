@@ -2,20 +2,24 @@ import Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from '../config/screen';
 import { playEncounterSfx } from '../audio/sfx';
 import { dropOldPictures } from '../art/keptPictures';
-import { addFrame, takeFrame } from './framePicture';
+import { fightOf, motifOn } from './motifs/ahead';
+import { stillness } from './motion';
+import type { Seen } from './motifs/ahead';
+import { closeMotif, openMotif } from './motifs/motif';
+import './motifs/normal';
+import './motifs/golems';
 
 // How one screen gives way to the next. The scene being left is covered, the
 // next one starts under the cover, and the cover lifts once its create() is
 // done. A walk through a door is a short fade to the dark of the
-// night sky; a battle breaks in as a front of rhombic facets, the tiling of a
-// crystal plane, sweeping across from the lower left. A battle that starts on the
-// road has no cover: the scene being left moves its own camera into the place of the
-// fight (`Move`), and its last picture goes over into the arena.
+// night sky. A battle breaks in with a motif (ui/motifs/), a lattice that closes over what is on the
+// screen and opens over the fight. Where the graphics card draws nothing, and for the way out of a show, it is a front of
+// rhombic facets, sweeping across from the lower left. Where little motion is asked for, every change is the fade.
 //
 // Only a change asked for through `changeScene` leaves a cover to lift, so a
 // scene started any other way (a check script's jump, the first Title) is
 // simply there.
-export type SceneCover = 'fade' | 'facets' | 'dive';
+export type SceneCover = 'fade' | 'facets';
 
 // What the scene being left does until the next one starts, told how far it is, 0 to 1.
 export interface Move {
@@ -23,9 +27,16 @@ export interface Move {
   to(share: number): void;
 }
 
+// The screen that is left: where the two of a battle are on it, what moves there until the cover has closed
+// over the last of it, and what happens once nothing of it is seen any more.
+export interface Left extends Seen {
+  move?: Move;
+  covered?: () => void;
+}
+
 const COVER_COLOR = 0x070a20;
-const COVER_MS: Record<SceneCover, number> = { fade: 140, facets: 260, dive: 0 };
-const LIFT_MS: Record<SceneCover, number> = { fade: 240, facets: 380, dive: 260 };
+const COVER_MS: Record<SceneCover, number> = { fade: 140, facets: 260 };
+const LIFT_MS: Record<SceneCover, number> = { fade: 240, facets: 380 };
 const COVER_DEPTH = 100000;
 
 const FACET_W = 122;
@@ -44,10 +55,11 @@ export const isLeaving = (scene: Phaser.Scene): boolean => leaving.has(scene);
 // Covers the screen and starts `key` behind the cover. Nothing pressed
 // meanwhile reaches the scene that is going away, and a second call while one
 // is under way does nothing.
-export function changeScene(scene: Phaser.Scene, key: string, data?: object, cover: SceneCover = 'fade', move?: Move) {
+export function changeScene(scene: Phaser.Scene, key: string, data?: object, cover: SceneCover = 'fade', left: Left = {}) {
   if (leaving.has(scene)) return;
   leaving.add(scene);
   if (cover !== 'fade') playEncounterSfx();
+  if (stillness()) cover = 'fade';
   scene.input.enabled = false;
   if (scene.input.keyboard) {
     scene.input.keyboard.resetKeys();
@@ -59,33 +71,19 @@ export function changeScene(scene: Phaser.Scene, key: string, data?: object, cov
     leaving.delete(scene);
     if (scene.input.keyboard) scene.input.keyboard.enabled = true;
   });
+  const battle = data as Parameters<typeof fightOf>[1];
+  const motif = key === 'Battle' && cover === 'facets' ? motifOn(scene, battle) : null;
+  const fight = motif ? fightOf(scene, battle, left) : null;
   const start = () => {
-    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (cover === 'dive' ? dissolve(next, LIFT_MS.dive) : play(next, cover, LIFT_MS[cover], 1, 0)));
+    scene.scene.get(key).events.once(Phaser.Scenes.Events.CREATE, (next: Phaser.Scene) => (motif ? openMotif(next, motif, COVER_DEPTH, fight!) : play(next, cover, LIFT_MS[cover], 1, 0)));
+    left.covered?.();
     dropOldPictures(scene.textures);
     scene.scene.start(key, data);
   };
-  if (move) {
-    const { ms } = move;
-    scene.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: ms,
-      ease: 'Sine.easeInOut',
-      onUpdate: (tween) => move.to(tween.getValue() ?? 1),
-      onComplete: () => {
-        move.to(1);
-        if (cover === 'dive') takeFrame(scene, start);
-      },
-    });
-  }
-  // A cover closes over the last of the way.
-  if (cover !== 'dive') play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
-}
-
-// The last picture of the scene that was left, over the next one, until it is gone.
-function dissolve(scene: Phaser.Scene, duration: number) {
-  const picture = addFrame(scene).setDepth(COVER_DEPTH);
-  scene.tweens.add({ targets: picture, alpha: 0, duration, ease: 'Sine.easeInOut', onComplete: () => picture.destroy() });
+  const { move } = left;
+  if (move) scene.tweens.addCounter({ from: 0, to: 1, duration: move.ms, ease: 'Sine.easeInOut', onUpdate: (tween) => move.to(tween.getValue() ?? 1), onComplete: () => move.to(1) });
+  if (motif) closeMotif(scene, motif, COVER_DEPTH, fight!, start);
+  else play(scene, cover, COVER_MS[cover], 0, 1, start, move ? move.ms - COVER_MS[cover] : 0);
 }
 
 function play(scene: Phaser.Scene, cover: SceneCover, duration: number, from: number, to: number, onDone?: () => void, delay = 0) {

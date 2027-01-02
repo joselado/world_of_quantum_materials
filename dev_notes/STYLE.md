@@ -331,30 +331,45 @@ moment, such as an attack the meter cannot pay, it is at `0.45`. A finger never 
 - A walk through a door (the title, the Lab, the next world) is a short fade through the dark of
   the title's sky, `140` ms to close and `240` ms to open. Nothing pressed while a scene is being
   left reaches it.
-- **A fight begins with the camera going down into the spot where one stands** (`battle/dive.ts`).
-  In `540` ms (`DIVE_MS`), slow at both ends, the camera of the road moves to where the arena is
-  seen from, so the land near the player grows to its real scale while the horizon stays. Both
-  fighters are seen all the way and arrive where the fight has them. The player's crystal stays on
-  its tile. Its opponent (a wild crystal, a golem, a mirage on the road or in the last Lab) goes over
-  the land from where it was met to the tile under its place in the arena, and a golem that stands
-  behind the camera comes out of the air on the way. The sky, which is every part with the name
-  `SKY` (the painted one with its sun, the next world's over it, the clouds of the Winding Borders), and the
-  shade at the edge of the frame do not grow, and the skyline goes to that of the arena. The network of stars
-  in the late worlds is drawn with the far land and grows with it. What else stands on the map is gone after
-  `40` percent of the way (`GONE_BY`), names and the interface are away, and then the last picture of
-  the road goes over into the arena in `260` ms. Before a last fight with a talk the dark closes over
-  the end of the way, since that arena begins in the dark.
+- **A fight breaks in over the screen that was answered** (`ui/motifs/`). The panel stays as it is, and neither
+  the camera nor a fighter moves, until a motif covers the whole frame. What has to change its place does so under it, and
+  it opens over the fight with everybody in place. A usual fight is open about `1` s after the press, one with a golem
+  within `1.9` s. The motif is one plane lattice over the whole
+  frame, never two with a wall between them. Which one comes is chance, and none comes twice in a row: it says nothing about
+  the opponent. Its colours are those of the world, so they say where one is. None is
+  white, none is nearly black, none flickers, and each of them can be read in grey.
+  - *The lattices* (`ui/motifs/tiling.ts`): square, centred square, Lieb, oblique, rhombic, triangular, honeycomb, kagome
+    and the dimer net of squares and triangles. Each has to be recognised in the half second that it is closed, so a net that
+    looks like another one of the list stays out of it.
+  - *Normal worlds.* The lattice, each tile cut like a stone, grows over the frame from the lower left in `360` ms and goes
+    the same way in `440` ms. An opening of a honeycomb or a kagome net is a dark floor between raised bonds. A site is light, and the
+    second kind of site is dark in a ring of light. The colours are the hills, the sky and the edge light of the world
+    (`art/biomes.ts`).
+  - *Ultraworlds.* Two sheets of the lattice, turned against each other by `0.105` rad when closed, so that the period of the moiré
+    is nine and a half lattice constants. It is nowhere painted and follows from the two. One sheet comes out of the aura of each fighter
+    where it is seen on the screen, and goes back into it where it stands in the fight, `340` and `440` ms with `180` ms closed
+    between them. Three strong arms of light turn in the sense of the whirl around each fighter, in the
+    colour of its flame. The sheets have the colour that one knows the world by (`ultraquantum/worldColor.ts`) over its land.
+  - *The golem of a normal world.* As its crystals come together, large facets of one lattice fly in from around the frame in its dark
+    violet aura and fit together without a mark, around its picture in the panel. They are cut along the rows of the lattice, so
+    each crack is straight and there are three directions of them. Each has a bevel, light on the side that faces the light and dark on
+    the other, which shows most while the facet flies. A second layer of the same lattice lies deeper in the dark. They close in
+    `660` ms, its light comes up between them for `380` ms, and they break open from where it stands in `660` ms.
+  - *The golem of an Ultraworld.* Its aura leads a stack of sheets without end, each twice as wide as the one behind it, and the far
+    ones are faint. They close in `620` ms from its picture outward. For `400` ms the twist goes to zero until all sheets lie in each
+    other, and they go past the eye in `620` ms.
+  - *A last fight* has the motif of the golem of its road.
 - **A wild that one has walked onto stands beside the player's crystal** (`BESIDE`), not behind it. It goes
   there in `260` ms while its panel opens, always to the right, where the fight has it, also over the land
-  beside the road, since it hovers. So both are seen from the first frame of the fight, and its way never
-  leads behind the player's crystal. Let pass, it fades in `200` ms.
+  beside the road, since it hovers. Let pass, it fades in `200` ms.
 - **After a fight the camera comes up again.** The road opens with the camera near the ground, and it
   rises to its place in `520` ms (`RISE_MS`) while the fade lifts. The player's crystal stays where it is, the
   interface is there, and one can walk on at once. Under a panel there is no rise.
-- A fight that starts on no road (the trial fight, the fights of the title, the last fight) breaks in
+- Where the graphics card draws nothing (the Canvas renderer), a fight breaks in
   as a front of rhombic facets, the tiling of a crystal plane, sweeping from the lower left, `260` ms to close and `380` ms to open.
+  The end of a show on the title leaves the same way.
 - Where the browser is asked for little motion (`prefers-reduced-motion`), the camera does not
-  move, and a fight begins and ends with the fade.
+  move, and a fight begins and ends with the fade. The panel stays until it has closed.
 
 ## Title screen (`scenes/TitleScene.ts`)
 

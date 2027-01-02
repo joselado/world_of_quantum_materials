@@ -1,0 +1,328 @@
+import Phaser from 'phaser';
+import { CANVAS_H, CANVAS_W } from '../../config/screen';
+import { addCanvasTexture } from '../../art/paintedTexture';
+import { allOf } from '../../art/steps';
+import type { Steps } from '../../art/steps';
+import { PLAYER_POS } from '../../scenes/battle/hud';
+import { LATTICES } from './tiling';
+import type { Lattice } from './tiling';
+
+// What lies between the road and a fight: a pattern that closes over the screen that the player has just
+// answered, is there while the arena is built, and opens over the fight.
+//
+// A motif is one quad over the whole canvas and a small program of the graphics card, which
+// gets only how far it is. What is dear in its picture is painted once, while the panel before
+// the fight is read. So a frame of it costs the processor nothing, and nothing is made in it.
+
+export interface Point {
+  x: number;
+  y: number;
+}
+// The fight as far as a motif shows it: the colour of the opponent, that of the crystal of the player, the
+// world, and where the two are, the opponent on the screen that is left (`foeFrom`) and in the fight (`foeTo`),
+// and the crystal of the player on that screen (`ownFrom`).
+export interface Fight {
+  color: number;
+  own: number;
+  world: number;
+  foeFrom: Point;
+  foeTo: Point;
+  ownFrom: Point;
+}
+export interface Motif {
+  closeMs: number;
+  openMs: number;
+  // The body of the program: `vec4 look(vec2 at)` gives the colour, already times its alpha, at a
+  // point of the canvas, from `uRun`, how far the pattern has closed or opened, `uOpen`, 0 while it closes and 1
+  // while it opens, and `picture(x, y)`, the painted picture from 0 to 1.
+  look: string;
+  // The picture of a lattice, without colour.
+  paint: (lattice: Lattice) => Steps<HTMLCanvasElement>;
+  // The two colours and the light of a world (`uA`, `uB`, `uLight`).
+  tones: (world: number) => [number, number, number];
+  // What takes a point to its place in the cells of the lattice (`uNet`).
+  net?: (lattice: Lattice) => number[];
+  // The light of a crystal (`uOwn`, `uFoe`), where it is not its colour.
+  light?: (color: number) => number;
+  // How long the pattern stays closed over the fight (`uHold`, 0 to 1). In this time the middle of it goes from where
+  // the opponent was on the screen that is left to where it stands in the fight (`uFoeAt`), and that
+  // of the crystal of the player too (`uOwnAt`).
+  holdMs?: number;
+  // What lays the pattern in each frame, where that is not one quad over the whole frame.
+  // `middle` is where the opponent is.
+  plates?: (lattice: Lattice, middle: Point) => (at: MotifPipeline) => void;
+  // More numbers for the program that follow from the lattice, by their names.
+  more?: (lattice: Lattice) => Record<string, number[]>;
+  // Gives the program, once for each frame, what it would else work out for every point alike.
+  each?: (at: MotifPipeline) => void;
+}
+
+const motifs = new Map<string, Motif>();
+export const registerMotif = (name: string, motif: Motif) => motifs.set(name, motif);
+
+// The name of the motif of a fight. Null under the Canvas renderer, which has no such program.
+export interface MotifKind {
+  quantum: boolean;
+  golem: boolean;
+}
+export function motifOf({ game }: Phaser.Scene, { quantum, golem }: MotifKind): string | null {
+  const name = `${quantum ? 'ultra-' : ''}${golem ? 'golem' : 'usual'}`;
+  return game.renderer.type === Phaser.WEBGL && motifs.has(name) ? name : null;
+}
+const keyOf = (name: string) => `motif-${name}`;
+// What the picture of a motif was last painted for.
+const paintedFor = new Map<string, Lattice>();
+
+// The lattice of the next motif is drawn when one opens, so that its picture can be painted before the fight.
+// None comes twice in a row. The draw has a source of its own, since each number taken from Math.random shifts
+// every later map and fight of a fixed seed.
+let coming = drawnAfter(null);
+export function drawnAfter(last: Lattice | null): Lattice {
+  const others = LATTICES.filter((lattice) => lattice !== last);
+  return others[crypto.getRandomValues(new Uint32Array(1))[0] % others.length];
+}
+
+const SHADER = 'QM_MOTIF';
+const VERTEX = `
+#define SHADER_NAME ${SHADER}_VS
+precision mediump float;
+attribute vec2 inPosition;
+attribute vec2 inTexCoord;
+attribute float inTexId;
+attribute float inTintEffect;
+attribute vec4 inTint;
+varying vec2 outAt;
+varying vec2 outTexCoord;
+varying float outKind;
+varying vec4 outLight;
+void main () {
+  // In the pixels of the canvas, wherever the camera of the scene is.
+  outAt = inPosition;
+  outTexCoord = inTexCoord;
+  outKind = inTintEffect;
+  outLight = inTint;
+  gl_Position = vec4(inPosition.x * ${(2 / CANVAS_W).toFixed(8)} - 1.0, 1.0 - inPosition.y * ${(2 / CANVAS_H).toFixed(8)}, 0.0, 1.0);
+}`;
+const fragmentOf = (look: string) => `
+#define SHADER_NAME ${SHADER}_FS
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uMainSampler;
+uniform float uRun;
+uniform float uOpen;
+uniform float uHold;
+uniform vec3 uA;
+uniform vec3 uB;
+uniform vec3 uLight;
+uniform vec3 uOwn;
+uniform vec3 uFoe;
+uniform vec4 uNet;
+uniform vec2 uFoeAt;
+uniform vec2 uOwnAt;
+varying vec2 outAt;
+varying vec2 outTexCoord;
+varying float outKind;
+varying vec4 outLight;
+vec3 picture(float x, float y) { return texture2D(uMainSampler, vec2(x, y)).rgb; }
+${look}
+void main () { gl_FragColor = look(outAt); }`;
+
+export class MotifPipeline extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
+  run = 0;
+  opens = 0;
+  hold = 0;
+  colors: Record<string, number[]> = {};
+  net = [0, 0, 0, 0];
+  foe: [Point, Point] = [PLAYER_POS, PLAYER_POS];
+  own: Point = PLAYER_POS;
+  plates?: () => void;
+  each?: (at: MotifPipeline) => void;
+  private texture!: Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
+  onBind() {
+    this.set1f('uRun', this.run);
+    this.set1f('uOpen', this.opens);
+    this.set1f('uHold', this.hold);
+    for (const name in this.colors) this.set3f(name, this.colors[name][0], this.colors[name][1], this.colors[name][2]);
+    const go = this.opens ? this.hold * this.hold * (3 - 2 * this.hold) : 0;
+    const [from, to] = this.foe;
+    this.set2f('uFoeAt', from.x + (to.x - from.x) * go, from.y + (to.y - from.y) * go);
+    this.set2f('uOwnAt', this.own.x + (PLAYER_POS.x - this.own.x) * go, this.own.y + (PLAYER_POS.y - this.own.y) * go);
+    this.set4f('uNet', this.net[0], this.net[1], this.net[2], this.net[3]);
+    this.each?.(this);
+  }
+  batchSprite(quad: Phaser.GameObjects.Image) {
+    this.manager!.set(this, quad);
+    this.texture = quad.frame.glTexture!;
+    if (this.plates) this.plates();
+    else this.whole();
+  }
+  private whole() {
+    this.stripe(-1, 1);
+  }
+  // The part of the frame between two lines that run parallel to its diagonal from the upper left, each
+  // given by x / width - y / height, which is -1 at the lower left corner and 1 at the upper right one.
+  stripe(from: number, to: number) {
+    const [W, H] = [CANVAS_W, CANVAS_H];
+    this.batchQuad(null as unknown as Phaser.GameObjects.GameObject, from * W, 0, (1 + from) * W, H, (1 + to) * W, H, to * W, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, this.texture);
+  }
+  // The dark or the light behind the pieces: the whole frame, with an `outKind` below 0.
+  ground() {
+    this.corners(WHOLE, WHOLE, WHOLE, -1, 1, 1);
+    this.corners(WHOLE_TOO, WHOLE_TOO, WHOLE_TOO, -1, 1, 1);
+  }
+  // A triangle that carries its own part of the picture: `at` has its three corners on the canvas
+  // and `from` where each is in the picture. `share` has two numbers of each corner that go
+  // linearly over it (`outLight.rg`), `light` and `seen`, from 0 to 1, are its blue and its alpha there, and `kind` is
+  // for the program to read.
+  piece(at: Float32Array, from: Float32Array, share: Float32Array, kind: number, light: number, seen: number) {
+    this.corners(at, from, share, kind, light, seen);
+  }
+  private corners(at: Float32Array, from: Float32Array, share: Float32Array, kind: number, light: number, seen: number) {
+    if (this.shouldFlush(3)) this.flush();
+    if (!this.currentBatch) this.setTexture2D(this.texture);
+    for (let k = 0; k < 6; k += 2) {
+      const tint = (byte(share[k]) | (byte(share[k + 1]) << 8) | (byte(light) << 16) | (byte(seen) << 24)) >>> 0;
+      this.batchVert(at[k], at[k + 1], from[k], from[k + 1], this.currentUnit, kind, tint);
+    }
+    this.currentBatch!.count = this.vertexCount - this.currentBatch!.start;
+  }
+}
+const WHOLE = new Float32Array([0, 0, 0, CANVAS_H, CANVAS_W, CANVAS_H]);
+const WHOLE_TOO = new Float32Array([0, 0, CANVAS_W, CANVAS_H, CANVAS_W, 0]);
+const byte = (v: number) => Math.max(0, Math.min(255, (255 * v) | 0));
+const partsOf = (color: number) => [((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255];
+function pipelineOf({ game }: Phaser.Scene, name: string): MotifPipeline {
+  const { pipelines } = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  const key = keyOf(name);
+  if (!pipelines.has(key)) pipelines.add(key, new MotifPipeline({ game, vertShader: VERTEX, fragShader: fragmentOf(motifs.get(name)!.look) } as Phaser.Types.Renderer.WebGL.WebGLPipelineConfig));
+  return pipelines.get(key) as MotifPipeline;
+}
+
+// Paints the picture for the next lattice and makes the program, a little in each step.
+export function* motifSteps(scene: Phaser.Scene, name: string | null): Steps<void> {
+  if (!name) return;
+  const key = keyOf(name);
+  pipelineOf(scene, name);
+  yield;
+  if (paintedFor.get(name) === coming && scene.textures.exists(key)) return;
+  const lattice = coming;
+  const canvas = yield* motifs.get(name)!.paint(lattice);
+  if (scene.textures.exists(key)) scene.textures.remove(key);
+  addCanvasTexture(scene.textures, key, canvas);
+  paintedFor.set(name, lattice);
+  yield;
+}
+
+const WARM_FRAMES = 4;
+// No single frame takes more of its way than this, so a long one does not swallow it.
+const LONGEST_MS = 50;
+
+function lay(scene: Phaser.Scene, name: string, opens: boolean, depth: number, fight: Fight) {
+  allOf(motifSteps(scene, name));
+  const pipeline = pipelineOf(scene, name);
+  const { plates, net, more, each, tones, light = (color: number) => color } = motifs.get(name)!;
+  const [a, b, lit] = tones(fight.world).map(partsOf);
+  pipeline.colors = { uA: a, uB: b, uLight: lit, uOwn: partsOf(light(fight.own)), uFoe: partsOf(light(fight.color)), ...more?.(coming) };
+  pipeline.foe = [fight.foeFrom, fight.foeTo];
+  pipeline.own = fight.ownFrom;
+  pipeline.each = each;
+  pipeline.opens = opens ? 1 : 0;
+  pipeline.run = pipeline.hold = 0;
+  const layPieces = plates?.(coming, opens ? fight.foeTo : fight.foeFrom);
+  pipeline.plates = layPieces && (() => layPieces(pipeline));
+  if (net) pipeline.net = net(coming);
+  const quad = scene.add.image(0, 0, keyOf(name)).setOrigin(0).setScrollFactor(0).setDepth(depth).setPipeline(pipeline);
+  return { pipeline, quad };
+}
+
+// Closes it, and calls `then` once it covers the frame.
+export function closeMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight, then: () => void) {
+  const { pipeline } = lay(scene, name, false, depth, fight);
+  const { closeMs } = motifs.get(name)!;
+  const at = { run: 0 };
+  scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
+}
+
+export function openMotif(scene: Phaser.Scene, name: string, depth: number, fight: Fight) {
+  const { pipeline, quad } = lay(scene, name, true, depth, fight);
+  coming = drawnAfter(coming);
+  const { openMs, holdMs = 0 } = motifs.get(name)!;
+  // Nobody picks an attack that is not seen yet.
+  const listen = (on: boolean) => {
+    scene.input.enabled = on;
+    if (scene.input.keyboard) scene.input.keyboard.enabled = on;
+  };
+  if (holdMs) listen(false);
+  // What it covers is not drawn. The first frames draw it all the same, so that the card has
+  // every picture of the fight before it opens.
+  let frames = 0;
+  const { cameras } = scene;
+  const alone = [quad];
+  const seenBy = cameras.getVisibleChildren.bind(cameras);
+  cameras.getVisibleChildren = (children, camera) => seenBy(pipeline.run === 0 && frames > WARM_FRAMES ? alone : children, camera);
+  let ms = 0;
+  const step = (_: number, delta: number) => {
+    // The first frame of the fight is the one that was long in the making.
+    if (frames++) ms += Math.min(LONGEST_MS, delta);
+    pipeline.hold = holdMs ? Math.min(1, ms / holdMs) : 1;
+    pipeline.run = Math.max(0, Math.min(1, (ms - holdMs) / openMs));
+    if (ms >= holdMs + openMs) quad.destroy();
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, step);
+  quad.once(Phaser.GameObjects.Events.DESTROY, () => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, step);
+    Reflect.deleteProperty(cameras, 'getVisibleChildren');
+    if (holdMs) listen(true);
+  });
+}
+
+// --- Motifs that are one painted picture --------------------------------------------------
+
+const ROWS = 12;
+// The picture, and under it on the same canvas the order in which it comes and goes: the red of
+// a point says when it is covered, the green when it is free again. `point` writes the red, green
+// and blue of the picture and these two, each from 0 to 1.
+export function* paintPoints(point: (x: number, y: number, out: Float32Array) => void): Steps<HTMLCanvasElement> {
+  const canvas = Object.assign(document.createElement('canvas'), { width: CANVAS_W, height: 2 * CANVAS_H });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const out = new Float32Array(5);
+  for (let y0 = 0; y0 < CANVAS_H; y0 += ROWS) {
+    const colors = ctx.createImageData(CANVAS_W, ROWS);
+    const order = ctx.createImageData(CANVAS_W, ROWS);
+    const [a, b] = [colors.data, order.data];
+    for (let i = 0, y = y0; y < y0 + ROWS; y++)
+      for (let x = 0; x < CANVAS_W; x++, i += 4) {
+        point(x + 0.5, y + 0.5, out);
+        a[i] = 255 * out[0];
+        a[i + 1] = 255 * out[1];
+        a[i + 2] = 255 * out[2];
+        b[i] = 255 * out[3];
+        b[i + 1] = 255 * out[4];
+        a[i + 3] = b[i + 3] = 255;
+      }
+    ctx.putImageData(colors, 0, y0);
+    ctx.putImageData(order, 0, CANVAS_H + y0);
+    yield;
+  }
+  return canvas;
+}
+
+// The program of such a motif. `colored` is the function of the program that gives the colour of a point of
+// the picture, `wide` how far the light of the front reaches behind it, and `edge` how soft
+// the front is, both as shares of the whole way.
+export const paintedLook = (colored: string, wide: number, edge: number) => `
+vec4 look(vec2 at) {
+  float y = at.y / ${2 * CANVAS_H}.0;
+  float x = at.x / ${CANVAS_W}.0;
+  vec3 order = picture(x, 0.5 + clamp(y, 0.0008, 0.4992));
+  float past = uRun * ${(1 + 2 * wide + edge).toFixed(3)} - mix(order.r, order.g, uOpen) - ${(0.5 * wide).toFixed(3)};
+  float reached = smoothstep(0.0, ${edge.toFixed(4)}, past);
+  float cover = mix(reached, 1.0 - reached, uOpen);
+  float near = max(0.0, 1.0 - abs(past - ${(0.5 * edge).toFixed(4)}) / ${wide.toFixed(3)});
+  float glow = near * near * smoothstep(0.0, 0.06, uRun) * smoothstep(1.0, 0.94, uRun * uOpen);
+  vec3 color = ${colored}(picture(x, clamp(y, 0.0008, 0.4992))) * cover + uLight * glow * mix(0.5, 0.75, cover);
+  return vec4(color, max(cover, 0.5 * glow));
+}`;

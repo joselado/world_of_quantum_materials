@@ -52,7 +52,6 @@ export function showRingPanel(scene: GuardianPanelHost, begin: () => void, back:
   };
   const enter = () => {
     if (inPressGrace()) return;
-    scene.closeDialogue();
     begin();
   };
   const leave = () => {

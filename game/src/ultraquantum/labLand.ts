@@ -14,6 +14,7 @@ import { addSky } from '../scenes/overworld/farLand';
 import type { Country } from '../scenes/battle/arenaLand';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
+import { paintMotifAhead } from '../ui/motifs/ahead';
 import { HUD_PLATE } from '../ui/theme';
 import { fontPx } from '../ui/text';
 import type { GridPoint } from '../world/generators/shared';
@@ -276,6 +277,7 @@ export class LabLand {
     if (!this.isCalm(world)) {
       showChallenge(scene, world, LAB_SLOTS, () => fight(world));
       paintWhirlAhead(scene, this.crystalOf(world).color, () => scene.dialogueActive);
+      paintMotifAhead(scene, { light: 'lab' });
       return;
     }
     const again = () => {

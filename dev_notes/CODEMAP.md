@@ -237,11 +237,8 @@ game/src/
                                  a fight without a map; arenaCamera(), where a fight is seen from
       arenaZoom.ts             ARENA_ZOOM, how many times larger the land is in a fight than on
                                  the road, by world size
-      dive.ts                  The camera's way from the road into a fight and back: poseAt()
-                                 (where it is at a share of the way), wayOf()/setFoe() (the
-                                 opponent's way to its Stand in the arena), holdBack() (what does
-                                 not grow: the parts named SKY, farLand.ts, and the shade),
-                                 stillness()
+      rise.ts                  The camera's way back from a fight to the road: poseAt() (where it is
+                                 at a share of the way), RISE_FROM and RISE_MS
       hud.ts                   Battle-screen layout, split out of BattleScene: the rails/positions/
                                  sizing constants every battle element is placed from (LEFT/RIGHT/
                                  TOP/BOTTOM_RAIL, PLAYER_POS/OPPONENT_POS/BOSS_OPPONENT_POS, the
@@ -1378,10 +1375,17 @@ game/src/
                                    setQumatessence() writes the balance,
                                    setQumatessenceBrief() drops the word on a panel
     sceneChange.ts                changeScene() -- covers the screen, starts the next scene under the
-                                   cover and lifts it ("fade" or "facets"), or lets the scene move its
-                                   own camera and its last picture go over into the next ("dive")
-    framePicture.ts               takeFrame()/addFrame() -- the frame on the screen as one picture, copied
-                                   on the graphics card
+                                   cover and lifts it: the fade, a motif before a battle, or the facets
+    motion.ts                     stillness(), whether the browser asks for little motion
+    motifs/                       The motifs between the road and a fight. motif.ts has the
+                                   list of them (registerMotif), one quad over the canvas with a small
+                                   program of the graphics card each, closeMotif() over the screen that is
+                                   left and openMotif() over the fight. tiling.ts has LATTICES, the list
+                                   they are drawn from, and its tiles, bonds and sites (tilingOf).
+                                   ahead.ts reads which motif a fight has (motifOn) and where the two
+                                   are seen (pictureIn, fightOf), and paints it ahead (paintMotif).
+                                   normal.ts has the motif of the normal worlds, golems.ts that of their
+                                   golems, and src/ultraquantum/motifs.ts the two of the Ultraworlds
     theme.ts                      PLATE_*/ON_* (what a label's plate and its text look like:
                                    button, chosen, idle, primary), HUD_PLATE, PANEL_BG (the pass
                                    crossing's fade)/GOLD_ACCENT(_HEX)/REFERENCE_BLUE_GREY(_HEX)/BOSS_RED(_HEX)/
@@ -1924,18 +1928,41 @@ music keyed to the player's progress, is in the spec and is not built.
   has a `LandWriter` of its own (`rowsAhead`, `farGroundAhead`). `addArenaLand` takes the ground only for the same place on the
   same map (`samePlace`), and builds whatever is missing. A panel that closes without a fight drops it.
   Both ways use one `viewOf`, so the picture is the same.
-- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, move?)` and never
-  `scene.start` directly; the overworld goes through `leaveTo`, which also stops its walk. A `move` is
-  what the scene does until the next one starts. For a fight it is `diveInto`: in every frame it sets `pose`, and
-  `update` draws the road from there (`inView`), so a frame of it costs what a step costs. `camPos` stays the
-  player's own all the while. `opponentOnRoad` takes the sprite of the opponent out of the list it stands in
-  (`met` for a wild, `bossSprites`, `guardianSprites`), and `diveInto` leads it to its `Stand` in the arena. `met` is the wild
-  that one has walked onto: `standAside` brings it beside the player as the panel opens, and `letMetGo` lets it
-  fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()` after a fight.
+- **Changing scene.** Gameplay code calls `changeScene(scene, key, data?, cover?, left?)` and never
+  `scene.start` directly; the overworld goes through `leaveTo`, and through `fight` for a battle. `left` says
+  where the two fighters are on the screen that is left, and `covered` in it runs once nothing of that
+  screen is seen any more. Whatever has to go from it, such as the panel that was answered, goes there and not before.
+  `move` in it is what moves on that screen all the while, such as the walk over the path through the sea.
+  `met` is the wild that one has walked onto: `standAside` brings it beside the player as the panel opens, and
+  `letMetGo` lets it fade when the panel closes without a fight. `riseFrom` is the way back, begun in `create()`
+  after a fight: in every frame it sets `pose`, and `update` draws the road from there (`inView`), so a frame of it
+  costs what a step costs. `camPos` stays the player's own all the while.
   The cover lifts on the next scene's CREATE event, so a scene started any other way (a check
   script's jump) simply appears. `changeScene` switches the leaving scene's input off, and gives
   the keyboard back on SHUTDOWN: Phaser resets the pointer when a scene starts again but not
   `input.keyboard.enabled`.
+- **A motif between the road and a fight** (`ui/motifs/motif.ts`). `motifOf` gives its name from the road and whether
+  it is a golem, and `changeScene` with the cover `'facets'` to `'Battle'` lets it close over the screen as it is, builds
+  the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
+  corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
+  lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
+  where no panel comes before. The picture is without colour (how light a stone is, the light on it, its share of the
+  second colour), and the program colours it with the two colours and the light of the world (`tones`). The lattice of
+  the next one is drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of
+  `Math.random` gives the same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into
+  `netOf` of `ui/motifs/tiling.ts`. In the Ultraworlds and for the golems the picture is one cell of the lattice, and
+  `net` gives the numbers that take a point into its cells. The way it opens counts at most 50 ms for a frame, so the long
+  first frame of a fight does not swallow it. The Canvas renderer has no such programs and has the facets.
+  `holdMs` is how long a motif stays closed over the built fight (`uHold`). In that time its middle goes from where the
+  opponent was on the screen (`uFoeAt`, from `Fight.foeFrom` to `foeTo`) to where it stands in the fight, and that of the
+  player's crystal too (`uOwnAt`). The lattice itself lies still, so the step does not show. The place on the screen is
+  that of the child of the panel with the name `FOE_PICTURE`, so a new panel before a fight gives its picture that name. Without
+  a panel it is the sprite on the road, and without either the place in the fight. The input of the fight is off until it
+  is open, since nobody picks an attack that is not seen. What the closed motif covers is not drawn, after the first frames in
+  which the card gets every picture of the fight. A program leaves with `vec4(0.0)` where its front has not come yet, before anything dear. `plates` lays what is drawn in each frame: the part of the
+  frame that the front has come to (`MotifPipeline.stripe`), or the facets before a golem in one batch (`piece`), of which
+  the program knows each from `outKind` and `outLight`. `more` gives the program further numbers that follow from the lattice. `each` gives it, once for each frame, what it would else work out
+  for every point alike, such as the turn and the size of each sheet.
 - **Two typefaces, carried by the game.** A text style names no font family, except where a
   label that would count as a heading is set as a sentence (a quiz answer) or the reverse.
   `ui/gameFont.ts`'s `installGameFont()` gives a bold label, or one on a button's plate,

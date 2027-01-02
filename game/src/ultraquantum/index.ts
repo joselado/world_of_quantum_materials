@@ -1,16 +1,18 @@
 // The Ultraquantum edition, as the rest of the game sees it (data/edition.ts).
+import { registerMotifs } from './motifs';
 import { registerShapes } from './normalForms';
 import { registerWeave } from './weave';
 
 registerShapes();
 registerWeave();
+registerMotifs();
 
 export { AURA, addAura, addGolemAura, golemLight, ownsAura, wearsAura } from './aura';
 export { addFormRings } from './crystalRing';
 export { UltraquantumBattle, stateIsPermanent } from './battle';
 export { guardianForm, makeAiGuardian, mirageName } from './aiGuardian';
 export { showChallenge } from './challengePanel';
-export { mirageStand } from './guardianFight';
+export { MIRAGE_AT } from './guardianFight';
 export { beginNextQuantumEpoch, changeRoad, chooseQuantumEpoch, guardianStands, lastLabIsOpen, quantumEpochOf, quantumEpochs, quantumRoadOf, roadIsOpen } from './road';
 export { quantumMap } from './mapLook';
 export { TITLE_LOOK, besideTitleLine, paintTitleHalf, paintTitleLine, paintTitleSky, paintWordsShade } from './titlePicture';
