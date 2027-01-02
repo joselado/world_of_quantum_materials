@@ -151,6 +151,7 @@ import {
   LOG_X,
   LOG_Y,
   LOG_MIN_TOP,
+  BOSS_BAR_LEFT,
   LOG_WRAP_WIDTH,
   STATUS_PILL_COLOR,
   drawNameplate,
@@ -1027,6 +1028,7 @@ export class BattleScene extends Phaser.Scene {
           this.playerHp = Math.min(this.playerMaxHp, this.playerHp + share * this.playerMaxHp);
           this.updateBars();
         },
+        covered: () => this.coveredByHud(),
       },
     });
     // The move menu comes up where the encounter panel had its answers.
@@ -1937,6 +1939,21 @@ export class BattleScene extends Phaser.Scene {
             },
     });
     this.playerStatusLabel = this.playerPlate.statusLabel;
+  }
+
+  // What the bars, the menu and the log take of the screen, for a figure that keeps its lights
+  // out from under them (ultraquantum/thought.ts). The menu and the log count as high as they
+  // can grow, since they change with each page and each line.
+  private coveredByHud(): Phaser.Geom.Rectangle[] {
+    const { Rectangle } = Phaser.Geom;
+    const plates = [this.playerPlate, this.opponentPlate].flatMap((plate) => (plate ? [plate.box, ...(plate.statusLabel.text ? [plate.statusLabel.getBounds()] : [])] : []));
+    return [
+      ...plates,
+      new Rectangle(0, 0, BOSS_BAR_LEFT, this.turnPreviewRow ? turnPreviewBottom(this.turnPreviewRow) : 0),
+      new Rectangle(MENU_X, MENU_MIN_TOP, FIELD_W - MENU_X, FIELD_H - MENU_MIN_TOP),
+      new Rectangle(0, LOG_MIN_TOP, MENU_X, FIELD_H - LOG_MIN_TOP),
+      ...(this.uq?.meterBox() ?? []),
+    ];
   }
 
   // Where an arena point sits on the HUD at the arena's rest zoom: the main

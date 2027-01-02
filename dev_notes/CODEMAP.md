@@ -4981,7 +4981,10 @@ guardian panels above.
 - `lastFight.ts` holds the rules of the
   three stages: BattleScene runs the rounds and asks `uq.last` what the opponent hosts, throws and keeps of its
   life, and `LastHost` is what the fight asks of the scene. `thought.ts` is the figure of the
-  second stage (`call` lights its three nodes, `grow` follows its life), and its `gather` takes what is left of it
+  second stage (`call` lights its three nodes, `grow` follows its life). Its nodes move by a formula of the time
+  (`turnsAt`, `place`), so `choose` looks ahead for the one that stays longest in a free place, `passOn` lets a light
+  run on before its node is covered, and `placeOf` is where a light is now. What covers the screen it asks of the
+  fight (`LastHost.covered`, `BattleScene.coveredByHud`, `Nameplate.box`). Its `gather` takes what is left of it
   (`remains`) into the wings of the third. `mind.ts` is the figure of the third. Both are painted step by step
   ahead (`paintThought`, `paintMind`) and removed with the scene (`dropThought`, `dropMind`). After them come the
   figures of the ten and their halo (`paintOrbitsAhead`, `paintHalo`), in the size of the ring during the first
