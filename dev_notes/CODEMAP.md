@@ -3747,7 +3747,8 @@ numbers. A Text that is only measured, many times and never shown, goes
 through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
 notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
 measuring off again, so that the row draws with the size it is given next. A text that is shown and whose
-size has to be found goes through `layThenDraw`, as `fitProseToBudget` and the line of a guardian do. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+size has to be found goes through `layThenDraw`, as `fitProseToBudget`, the line of a guardian and the blurb of
+the Qumatex do. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -4677,15 +4678,15 @@ plates" holds the look and the rules a new plate is judged against.
 **Qumatex indexes every crystal, not just discovered ones, as a two-column list+detail
 panel.** `HubScene.materialdexIndex()` sorts `data/materials.ts`'s `qumatexEntries()`, which holds `allCrystals()` against
 registry `discoveredMaterials` and adds the crystals of the edition that were met. `BattleScene.endBattle` counts the same
-list for the line on the Qumatex after a first win (`neverBeaten`); `filteredMaterialdexIndex()` narrows that by
-`materialdexTypeFilter` (a `MaterialType` or `'all'`). `renderMaterialdexPanel()` renders the
+list for the line on the Qumatex after a first win (`neverBeaten`). `renderMaterialdexPanel()` sorts the index once, narrows it by
+`materialdexTypeFilter` (a `MaterialType` or `'all'`), and renders the
 left column as one clickable row per (filtered) entry -- masked to "???" when undiscovered,
 long labels trimmed to an ellipsis against their own measured width (`fitListLabel`) rather
 than wrapped -- paginated via `materialdexListPage` once the list outgrows one screen, same
 sample-row-measurement technique `OverworldScene.renderPagedButtons` uses. The right column
-renders whichever entry `materialdexSelectedName` points at (looked up by name in the
-*unfiltered* index, so it stays valid across a list-page flip and only gets reassigned to the
-new filtered list's first entry on a type-filter change) -- crystal render, name, physics
+renders whichever entry `materialdexSelectedName` points at (looked up by name, so it
+stays valid across a list-page flip, and falls to the first entry of the list on a type-filter
+change) -- crystal render, name, physics
 blurb, masked the same way when undiscovered. This panel skips the `labPanelColumns` treatment
 the Moves, Stats, Abilities and Settings panels use (above)
 in favor of its own two-column list/detail layout, the same shape the Lab's own Tutorial
@@ -4838,7 +4839,7 @@ streak. Noether's stat points do not arm it, so they can be bought in quick succ
 (`720`) is the panel width every list+detail panel uses.
 
 **A preview click is a scoped update, not a panel rebuild** in Dresselhaus's, Anderson's,
-Majorana's, Kondo's and Bloch's panels, and in the Lab's own Tutorial station -- follow this in
+Majorana's, Kondo's and Bloch's panels, and in the Lab's own Qumatex, Moves, Abilities, Tutorial and Story stations -- follow this in
 any new list+detail panel. Each of the five guardian panels opens by building its avatar/intro/
 list rows once into the panel container, plus two sub-containers: a `chromeBlock` added *first*
 (so the divider, the way out and the panel background inside it render beneath everything added after)

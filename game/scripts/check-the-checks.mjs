@@ -2118,8 +2118,8 @@ const FAULTS = [
     name: 'one long blurb pushes its panel past the edge',
     because: /" reaches/,
     file: 'src/scenes/HubScene.ts',
-    find: 'while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 9) {',
-    put: 'while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 11) {',
+    find: 'for (let base = 11; base >= 9 && rightY',
+    put: 'for (let base = 11; base >= 11 && rightY',
     seenBy: '^every row at text size 2$',
   },
   {
@@ -2425,6 +2425,14 @@ const FAULTS = [
     find: 'fingers.set(pointer.id, null);',
     put: 'fingers.delete(pointer.id);',
     seenBy: '^phone: two quick taps',
+  },
+  {
+    name: 'a row of the Qumatex makes the whole panel anew',
+    because: /Qumatex: a pick makes the whole list anew/,
+    file: 'src/scenes/HubScene.ts',
+    find: '        listResult.setSelectedId(e.material.name);\n        renderDetail();\n',
+    put: '        this.renderMaterialdexPanel();\n',
+    seenBy: '^lab: a list',
   },
   {
     name: 'a panel without the counter is measured in each frame',

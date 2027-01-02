@@ -7819,7 +7819,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (rows().includes(most[0]) && most[1] > 6) out.push(`${name} draws "${most[0].text}" ${most[1]} times as it opens`);
         }
         if (!cut) out.push('no list has a name to cut');
-        for (const name of ['Moves', 'Story']) {
+        panels.Qumatex = () => hub['showMaterialdex']();
+        for (const name of ['Moves', 'Story', 'Qumatex']) {
           hub.closeDialogue();
           panels[name]();
           const here = rows();
@@ -7827,6 +7828,10 @@ async function runSuite(url, { list = false, names = null } = {}) {
           while (inPressGrace()) await new Promise((done) => setTimeout(done, 20));
           drawn.clear();
           next.emit('pointerdown', hub.input.activePointer);
+          if (!next.active) {
+            out.push(`${name}: a pick makes the whole list anew`);
+            continue;
+          }
           const count = here.map((o) => drawn.get(o) ?? 0);
           const lit = here.filter((o) => o.style.backgroundColor === PLATE_CHOSEN);
           if (lit.length !== 1 || lit[0] !== next) out.push(`${name}: "${next.text}" was pressed and ${lit.map((o) => `"${o.text}"`).join(', ')} stands chosen`);

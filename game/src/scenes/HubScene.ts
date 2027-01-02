@@ -20,7 +20,7 @@ import { tutorialTipsEnabled, storyLength, DEFAULT_SETTINGS_CATEGORY } from '../
 import type { SettingsCategoryId } from '../data/settings';
 import { music } from '../audio/music';
 import { playGuardianChime } from '../audio/sfx';
-import { fontPx, fontScale, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
+import { fontPx, fontScale, layThenDraw, NEXT_LABEL, PREV_LABEL, TURN_LABEL_W, TURN_ON } from '../ui/text';
 import { fingerHeight, forFinger } from '../ui/touch';
 import { KeyLight, besideTheRows } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
@@ -1169,17 +1169,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
     return qumatexEntries(this.game.registry).sort((a, b) => byShownName(a.material.name, b.material.name));
   }
 
-  // materialdexIndex() narrowed by the current type filter.
-  private filteredMaterialdexIndex(): MaterialdexEntry[] {
-    return this.materialdexIndex().filter(
-      ({ material }) => this.materialdexTypeFilter === 'all' || material.type === this.materialdexTypeFilter
-    );
-  }
-
   private showMaterialdex() {
     this.materialdexListPage = 0;
     this.materialdexTypeFilter = 'all';
-    this.materialdexSelectedName = this.materialdexIndex()[0]?.material.name ?? null;
+    this.materialdexSelectedName = null;
     this.renderMaterialdexPanel();
   }
 
@@ -1188,25 +1181,31 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // list outgrows that), and a right-hand detail pane (crystal render, name,
   // physics blurb) for whichever row is currently selected
   // (materialdexSelectedName) -- lets a player scan ~90+ compound names at
-  // once instead of stepping through them one at a time.
+  // once instead of stepping through them one at a time. A row click is a
+  // scoped update (CODEMAP): only `detailBlock` and `chromeBlock`, which hold
+  // the pane and what its height decides, are drawn again. A page of the list
+  // or another type builds the panel anew.
   private renderMaterialdexPanel() {
     // Not closeDialogue, whose press grace would slow down a walk through the list.
     destroyPanel(this);
     const container = this.add.container(0, 0).setDepth(100);
     this.dialogueContainer = container;
+    const chromeBlock = this.add.container(0, 0);
+    container.add(chromeBlock);
 
-    const totalAll = this.materialdexIndex().length;
-    const discoveredAll = this.materialdexIndex().filter((e) => e.discovered).length;
-    const entries = this.filteredMaterialdexIndex();
+    // Sorted once for all of the panel, by names that are translated.
+    const index = this.materialdexIndex();
+    const discoveredAll = index.filter((e) => e.discovered).length;
+    const entries = index.filter(({ material }) => this.materialdexTypeFilter === 'all' || material.type === this.materialdexTypeFilter);
+    let selected = entries.find((e) => e.material.name === this.materialdexSelectedName) ?? entries[0] ?? null;
 
     const panelW = LIST_DETAIL_PANEL_W;
     const top = 16;
-    const bottomMargin = 14;
     const panelLeft = CANVAS_W / 2 - panelW / 2;
     let y = top;
 
     const titleText = this.add
-      .text(CANVAS_W / 2, y, say('Qumatex, {n}/{of} discovered', { n: discoveredAll, of: totalAll }), {
+      .text(CANVAS_W / 2, y, say('Qumatex, {n}/{of} discovered', { n: discoveredAll, of: index.length }), {
         fontSize: fontPx(this, 14),
         color: GOLD_ACCENT_HEX,
         fontStyle: 'bold',
@@ -1232,14 +1231,13 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       y,
       `${say('Type {type}', { type: this.materialdexTypeFilter === 'all' ? 'All' : materialTypeLabel(this.materialdexTypeFilter) })} ${TURN_ON}`,
       () => {
-        const listed = new Set(this.materialdexIndex().map((e) => e.material.type));
+        const listed = new Set(index.map((e) => e.material.type));
         const types = (Object.keys(TYPE_LOOK) as MaterialType[]).filter((type) => listed.has(type));
         const options: (MaterialType | 'all')[] = ['all', ...types];
         const currentIndex = options.indexOf(this.materialdexTypeFilter);
         this.materialdexTypeFilter = options[(currentIndex + 1) % options.length];
         this.materialdexListPage = 0;
-        const filtered = this.filteredMaterialdexIndex();
-        this.materialdexSelectedName = filtered[0]?.material.name ?? null;
+        this.materialdexSelectedName = null;
         this.renderMaterialdexPanel();
       },
       fontPx(this, 10)
@@ -1265,7 +1263,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       labelFor: (e) => (e.discovered ? materialDisplayName(e.material) : '???'),
       nameFor: (e) => e.material.name,
       colorFor: (e) => (e.discovered ? '#cfd8ff' : '#6a7396'),
-      selectedId: this.materialdexSelectedName,
+      selectedId: selected?.material.name ?? null,
       page: this.materialdexListPage,
       onPageChange: (page) => {
         this.materialdexListPage = page;
@@ -1273,114 +1271,116 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
       },
       onSelect: (e) => {
         this.materialdexSelectedName = e.material.name;
-        this.renderMaterialdexPanel();
+        selected = e;
+        listResult.setSelectedId(e.material.name);
+        renderDetail();
       },
       emptyText: 'No materials\nof this type.',
     });
     this.materialdexListPage = listResult.page;
-    const leftY = listResult.bottom;
 
-    // Right column: the selected compound's crystal render, name, and
-    // physics blurb, driven by materialdexSelectedName.
-    const selectedEntry =
-      this.materialdexIndex().find((e) => e.material.name === this.materialdexSelectedName) ?? entries[0] ?? null;
+    const detailBlock = this.add.container(0, 0);
+    container.add(detailBlock);
 
-    let rightY = columnsTop;
-    if (selectedEntry) {
-      const { material, discovered } = selectedEntry;
-      const crystal = makeCrystal(
-        this,
-        DETAIL_CRYSTAL_SIZE,
-        discovered ? material.color : 0x33394a,
-        material.variant,
-        discovered ? { seed: material.name, hybrid: material.hybridParents } : { plain: true }
-      );
-      // Same fixed art block every list+detail detail pane opens with
-      // (scenes/panels/listDetail.ts), so this pane and a guardian's read at
-      // the same weight.
-      const crystalBlockH = DETAIL_STAGE_H;
-      crystal.setPosition(rightColCenterX, rightY + crystalBlockH / 2);
-      container.add(crystal);
-      rightY += crystalBlockH;
+    const scale = fontScale(this);
+    const nameOf = (e: MaterialdexEntry) => (e.discovered ? materialDisplayName(e.material) : '???');
+    const blurbOf = (e: MaterialdexEntry) =>
+      e.discovered ? materialBlurb(e.material) : 'You have not met this crystal yet. Win a battle against it, and its page opens.';
 
-      const nameText = this.add
-        .text(rightColCenterX, rightY, discovered ? materialDisplayName(material) : '???', {
-          fontSize: fontPx(this, 14),
-          color: '#ffffff',
-          fontStyle: 'bold',
-          align: 'center',
-          wordWrap: { width: rightColW },
-        })
-        .setOrigin(0.5, 0);
-      container.add(nameText);
-      rightY += nameText.height + 8;
+    // The right column, which is the selected compound's crystal render, name and physics
+    // blurb, and the way out, the divider and the frame under it.
+    const renderDetail = () => {
+      killTweensDeep(this, detailBlock);
+      detailBlock.removeAll(true);
+      chromeBlock.removeAll(true);
 
-      // Blurb length varies a lot, from one line to eight. A long one runs on
-      // beside Close, and shrinks in whole-px steps, floor 9, only where the
-      // panel has no height left for it.
-      const scale = fontScale(this);
-      const blurbOf = (e: MaterialdexEntry) =>
-        e.discovered ? materialBlurb(e.material) : 'You have not met this crystal yet. Win a battle against it, and its page opens.';
-      standStill(
-        this,
-        container,
-        columns,
-        columnsTop + DETAIL_STAGE_H,
-        () => entries.map((e) => ({
-          lines: [
-            { text: e.discovered ? materialDisplayName(e.material) : '???', px: Math.round(14 * scale), gap: 8, bold: true },
-            { text: blurbOf(e), px: Math.round(12 * scale), gap: 0, leading: 5 },
-          ],
-        }))
-      );
-      let blurbBase = 12;
-      const blurbText = this.add
-        .text(rightColCenterX, rightY, blurbOf(selectedEntry), {
-          fontSize: `${Math.round(blurbBase * scale)}px`,
-          color: '#cfd8ff',
-          align: 'left',
-          wordWrap: { callback: aroundWayOut(columns, besideWayOut(this, container, columns)) },
-          lineSpacing: 5,
-        })
-        .setOrigin(0.5, 0);
-      container.add(blurbText);
-      while (rightY + blurbText.height > PANE_FLOOR && blurbBase > 9) {
-        blurbBase -= 1;
-        blurbText.setFontSize(`${Math.round(blurbBase * scale)}px`);
+      let rightY = columnsTop;
+      if (selected) {
+        const { material, discovered } = selected;
+        const crystal = makeCrystal(
+          this,
+          DETAIL_CRYSTAL_SIZE,
+          discovered ? material.color : 0x33394a,
+          material.variant,
+          discovered ? { seed: material.name, hybrid: material.hybridParents } : { plain: true }
+        );
+        // Same fixed art block every list+detail detail pane opens with
+        // (scenes/panels/listDetail.ts), so this pane and a guardian's read at
+        // the same weight.
+        crystal.setPosition(rightColCenterX, rightY + DETAIL_STAGE_H / 2);
+        detailBlock.add(crystal);
+        rightY += DETAIL_STAGE_H;
+
+        const nameText = this.add
+          .text(rightColCenterX, rightY, nameOf(selected), {
+            fontSize: fontPx(this, 14),
+            color: '#ffffff',
+            fontStyle: 'bold',
+            align: 'center',
+            wordWrap: { width: rightColW },
+          })
+          .setOrigin(0.5, 0);
+        detailBlock.add(nameText);
+        rightY += nameText.height + 8;
+
+        standStill(
+          this,
+          chromeBlock,
+          columns,
+          columnsTop + DETAIL_STAGE_H,
+          () => entries.map((e) => ({
+            lines: [
+              { text: nameOf(e), px: Math.round(14 * scale), gap: 8, bold: true },
+              { text: blurbOf(e), px: Math.round(12 * scale), gap: 0, leading: 5 },
+            ],
+          }))
+        );
+        const foot = besideWayOut(this, chromeBlock, columns);
+        const blurb = blurbOf(selected);
+        const blurbText = this.add
+          .text(rightColCenterX, rightY, '', {
+            fontSize: `${Math.round(12 * scale)}px`,
+            color: '#cfd8ff',
+            align: 'left',
+            wordWrap: { callback: aroundWayOut(columns, foot) },
+            lineSpacing: 5,
+          })
+          .setOrigin(0.5, 0);
+        detailBlock.add(blurbText);
+        // Blurb length varies a lot, from one line to eight. A long one runs on
+        // beside Close, and shrinks in whole-px steps, floor 9, only where the
+        // panel has no height left for it.
+        layThenDraw(blurbText, () => {
+          blurbText.setText(blurb);
+          for (let base = 11; base >= 9 && rightY + blurbText.height > PANE_FLOOR; base--) blurbText.setFontSize(`${Math.round(base * scale)}px`);
+          // The longest blurbs at the Large text size still pass the bottom of the
+          // panel at that floor; closing the lines up is what is left to give.
+          if (rightY + blurbText.height > PANE_FLOOR) blurbText.setLineSpacing(2);
+          // In a language that takes more words the crystal gives up the rest: it
+          // stands smaller, and what is under it moves up.
+          const over = Math.min(rightY + blurbText.height - PANE_FLOOR, DETAIL_STAGE_H * 0.4);
+          if (over > 0) {
+            crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
+            nameText.y -= over;
+            blurbText.y -= over;
+            // Fewer of its lines stand beside Close there.
+            blurbText.updateText();
+            rightY -= over;
+          }
+        });
+        // Lines that run on beside Close start at the left edge of the column.
+        if (rightY + blurbText.height > PANE_FLOOR - foot.height) blurbText.setX(columns.rightColLeft + blurbText.width / 2);
+        rightY += blurbText.height;
       }
-      // The longest blurbs at the Large text size still pass the bottom of the
-      // panel at that floor; closing the lines up is what is left to give.
-      if (rightY + blurbText.height > PANE_FLOOR) blurbText.setLineSpacing(2);
-      // In a language that takes more words the crystal gives up the rest: it
-      // stands smaller, and what is under it moves up.
-      const over = Math.min(rightY + blurbText.height - PANE_FLOOR, DETAIL_STAGE_H * 0.4);
-      if (over > 0) {
-        crystal.setScale(1 - over / DETAIL_STAGE_H).setY(crystal.y - over / 2);
-        nameText.y -= over;
-        blurbText.y -= over;
-        // Fewer of its lines stand beside Close there.
-        blurbText.updateText();
-        rightY -= over;
-      }
-      // Lines that run on beside Close start at the left edge of the column.
-      const foot = besideWayOut(this, container, columns);
-      if (rightY + blurbText.height > PANE_FLOOR - foot.height) blurbText.setX(columns.rightColLeft + blurbText.width / 2);
-      rightY += blurbText.height;
-    }
 
-    const columnsBottom = renderWayOut(this, container, columns, leftY, rightY, () => this.closeDialogue());
-    insertColumnDivider(this, container, dividerX, columnsTop, columnsBottom);
+      const columnsBottom = renderWayOut(this, chromeBlock, columns, listResult.bottom, rightY, () => this.closeDialogue());
+      insertColumnDivider(this, chromeBlock, dividerX, columnsTop, columnsBottom);
 
-    const panelTop = top - LAB_TITLE_PAD;
-    this.insertMaterialdexPanelBg(container, panelW, panelTop, columnsBottom + bottomMargin - panelTop);
-  }
-
-  // Background rectangle for the Qumatex panel, inserted behind
-  // everything once renderMaterialdexPanel above knows the real content
-  // height.
-  private insertMaterialdexPanelBg(container: Phaser.GameObjects.Container, panelW: number, top: number, height: number) {
-    const panel = addPanelFrame(this, CANVAS_W / 2, top + height / 2, panelW, height, MENU_BORDER);
-    container.addAt(panel, 0);
+      const panelTop = top - LAB_TITLE_PAD;
+      const panelH = columnsBottom + 14 - panelTop;
+      chromeBlock.addAt(addPanelFrame(this, CANVAS_W / 2, panelTop + panelH / 2, panelW, panelH, MENU_BORDER), 0);
+    };
+    renderDetail();
   }
 
   // Public, not private -- see the dialogueContainer field comment above.
