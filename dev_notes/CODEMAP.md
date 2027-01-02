@@ -1960,7 +1960,10 @@ music keyed to the player's progress, is in the spec and is not built.
   the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
   corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
   lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
-  where no panel comes before. The picture is without colour (how light a stone is, the light on it, its share of the
+  where no panel comes before. Whoever needs it takes the next step of the same work (`painting` in `motif.ts`), so a press
+  before it is ready finishes what the panel began, and none is painted twice. Its key has the lattice in it, so a picture is never
+  painted over one that is shown, and it is let go when the motif has opened. Without its program, which cannot be made while the
+  graphics context is lost, a fight has the facets (`canShow`). The picture is without colour (how light a stone is, the light on it, its share of the
   second colour), and the program colours it with the two colours and the light of the world (`tones`). The lattice of
   the next one is drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of
   `Math.random` gives the same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into
