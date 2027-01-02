@@ -3314,7 +3314,7 @@ The ultraquantum state puts one more page in front of the ones below ("The Ultra
   labels at Large come down to 17px); every other page renders at the setting's own size.
 - The name wraps inside the space between the sign and the value, and the value (`Pwr <n>`, with
   `!!2x` before it on a mismatch) never wraps. An ultraquantum one has a second line, the price.
-  `btnPx` is checked against every label on the current page with throwaway `Text` objects in the buttons' own style (`moveButtonStyle`, shared
+  `btnPx` is checked against every label on the current page with a never drawn `Text` in the buttons' own style (`moveButtonStyle`, shared
   with the real buttons so a measured height is a rendered one) and shrunk in whole-pixel steps,
   uniformly across the page, until none of them wraps past 2 lines -- a 3rd line is a row the
   stack has no room for.

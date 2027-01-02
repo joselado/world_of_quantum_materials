@@ -2436,9 +2436,9 @@ would bleed into the first move row; each arrow's hit area is its glyph's frame 
 `MENU_ARROW_HIT_PAD` on every side (a `Phaser.Geom.Rectangle` in the `Text`'s local space, which
 Phaser measures from the object's top-left whatever its origin), so the click target is far
 larger than the glyph without the row growing to hold it. Rows are sized to their content:
-`drawMoveMenu` measures every label on the page with a throwaway `Text` in the buttons' own
-style (`moveButtonStyle(btnPx, padY)`, shared with `addMoveButton` so measured heights are
-rendered heights) at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
+`drawMoveMenu` measures every label on the page with one never drawn `Text` (`measureOnly`) in the buttons' own
+style (`moveButtonStyle`, shared with `addMoveButton`), adds the room above and below (`padY`), so measured heights are
+rendered heights, at `desiredPx = MOVE_BUTTON_PX * scale`, and shrinks `btnPx` in whole-pixel
 steps, uniformly across the page, until every label wraps to 2 lines or fewer *and* the rows as
 measured (each button's own height, `MOVE_ROW_GAP` apart) fit the band the panel may occupy
 (`MENU_MIN_TOP` down to `MENU_BOTTOM`, minus the chrome above) -- floored at 9px. Since a page

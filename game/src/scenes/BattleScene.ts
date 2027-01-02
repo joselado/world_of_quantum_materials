@@ -26,7 +26,7 @@ import { paintSky, skyEnd } from '../art/skyPainting';
 import { addFrameShade, addPainting } from './overworld/farLand';
 import type { UltimateStage } from '../art/attackUltimates';
 import { addPassiveHalos } from '../art/passiveHalos';
-import { fontPx, fontScale, TURN_BACK, TURN_ON } from '../ui/text';
+import { fontPx, fontScale, measureOnly, TURN_BACK, TURN_ON } from '../ui/text';
 import { forFinger, TAP } from '../ui/touch';
 import { KeyLight, mayGiveNothing } from '../ui/keyLight';
 import { onKeyPress } from '../ui/keys';
@@ -1274,7 +1274,7 @@ export class BattleScene extends Phaser.Scene {
     // asks for `desiredPx`; the budget the panel is allowed to grow into
     // (MENU_MIN_TOP down to FIELD_H - MENU_BOTTOM_MARGIN, minus the chrome
     // above) is the hard cap it can never grow past. Measured with a
-    // throwaway Text in the buttons' own style (moveButtonStyle) rather than
+    // Text in the buttons' own style (moveButtonStyle) that is never drawn rather than
     // assumed, and shrunk in whole-pixel steps -- uniformly across the page,
     // every row sharing one btnPx -- until every label on this page wraps to
     // two lines or fewer, none of its words is wider than its line, *and* the
@@ -1296,25 +1296,28 @@ export class BattleScene extends Phaser.Scene {
     let padY = 5;
     const desiredPx = Math.round(MOVE_BUTTON_PX * scale);
     let btnPx = desiredPx;
-    const layoutRows = () => {
-      const heights: number[] = [];
-      let lines = 1;
-      let tooWide = false;
-      section.ids.forEach((moveId) => {
-        const { text, value } = this.moveButtonContent(moveId);
-        const power = this.add.text(0, 0, value, moveValueStyle(btnPx));
-        const name = this.add.text(0, 0, text, moveButtonStyle(btnPx, padY, power.width));
-        lines = Math.max(lines, name.getWrappedText().length);
+    const contents = section.ids.map((moveId) => this.moveButtonContent(moveId));
+    const power = measureOnly(this.add.text(0, 0, '', moveValueStyle(btnPx)));
+    // With the plate from the start, which is what gives a label the face of a button (ui/gameFont.ts).
+    const name = measureOnly(this.add.text(0, 0, '', moveButtonStyle(btnPx, 0, 0)));
+    // The rows at this size of the text, with no room above and below yet. `accents` is what the
+    // dots of an Ä need above the name (ui/translatedText.ts), and it counts toward that room.
+    const measureRows = () =>
+      contents.map(({ text, value }) => {
+        power.setStyle(moveValueStyle(btnPx)).setText(value);
+        const style = moveButtonStyle(btnPx, 0, power.width);
+        name.setText('').setStyle(style).setPadding(style.padding as Phaser.Types.GameObjects.Text.TextPadding).setText(text);
+        const { top: accents } = name.padding as { top: number };
         // A single word is never broken, so one longer than its line runs on
         // over the power beside it.
-        tooWide = tooWide || name.width > MOVE_ROW_W;
-        // An ultraquantum attack has its price under its power.
-        heights.push(Math.max(name.height, power.height + 2 * padY));
-        name.destroy();
-        power.destroy();
+        return { name: name.height - accents, accents, power: power.height, lines: name.getWrappedText().length, tooWide: name.width > MOVE_ROW_W };
       });
+    let measured = measureRows();
+    const layoutRows = () => {
+      // An ultraquantum attack has its price under its power.
+      const heights = measured.map((row) => Math.max(row.name + Math.max(row.accents, padY) + padY, row.power + 2 * padY));
       const total = heights.reduce((sum, h) => sum + h, 0) + MOVE_ROW_GAP * (heights.length - 1);
-      return { heights, lines, tooWide, total };
+      return { heights, lines: Math.max(...measured.map((row) => row.lines)), tooWide: measured.some((row) => row.tooWide), total };
     };
     let rows = layoutRows();
     // Floored at 9px -- legibility wins over both guarantees below that
@@ -1325,8 +1328,11 @@ export class BattleScene extends Phaser.Scene {
     // bigger MENU_WIDTH.
     while (btnPx > 9 && (rows.lines > 2 || rows.tooWide || rows.total > avail)) {
       btnPx -= 1;
+      measured = measureRows();
       rows = layoutRows();
     }
+    power.destroy();
+    name.destroy();
 
     // What is left of the budget goes to the rows on a handheld, up to the
     // height a finger needs.

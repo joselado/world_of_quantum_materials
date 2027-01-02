@@ -38,6 +38,22 @@ const FAULTS = [
     seenBy: '^adapted transmute via tunnelStrike',
   },
   {
+    name: 'the menu of a fight draws every text that it measures',
+    because: /a text that only measures is drawn/,
+    file: 'src/scenes/BattleScene.ts',
+    find: "const name = measureOnly(this.add.text(0, 0, '', moveButtonStyle(btnPx, 0, 0)));",
+    put: "const name = this.add.text(0, 0, '', moveButtonStyle(btnPx, 0, 0));",
+    seenBy: '^phone: the menu of a fight',
+  },
+  {
+    name: 'the menu of a fight measures its names in another face',
+    because: /the row is not as high as its name/,
+    file: 'src/scenes/BattleScene.ts',
+    find: "const name = measureOnly(this.add.text(0, 0, '', moveButtonStyle(btnPx, 0, 0)));",
+    put: "const name = measureOnly(this.add.text(0, 0, ''));",
+    seenBy: '^phone: the menu of a fight',
+  },
+  {
     name: 'every name of a world is made as it opens',
     because: /tiles away is made, and nobody can read it there/,
     file: 'src/scenes/OverworldScene.ts',

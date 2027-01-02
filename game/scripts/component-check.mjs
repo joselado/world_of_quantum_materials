@@ -1922,6 +1922,58 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${rows} rows, every name clear of its power` };
   }
 
+  // The menu finds the size of its rows by measuring their texts many times over, and draws
+  // none of them for it: a text that is not shown is at most made once and given its room.
+  async function testMenuMeasures() {
+    return onPhone(async () => {
+      await resetRegistryOnly();
+      const problems = [];
+      let most = 0;
+      for (const size of [1, 1.5, 2]) {
+        await page.evaluate((size) => window.__game.registry.set('fontScale', size), size);
+        await jumpToScene('Battle', { wild: { name: 'Layout Foe', type: 'metal', color: 0x7a8a99, variant: 'shard', moves: ['tunnelStrike'] }, world: 1, attackMultiplier: 1, isRival: false });
+        if (!(await waitScene('Battle'))) return { pass: false, detail: 'Battle never active' };
+        await settle(10);
+        const { drawn, shown, heights, loose } = await page.evaluate(async () => {
+          const { ORDINARY_MOVE_IDS } = await import('/src/data/materials.ts');
+          const s = window.__game.scene.getScene('Battle');
+          const proto = Phaser.GameObjects.Text.prototype;
+          const draw = proto.updateText;
+          const times = new Map();
+          proto.updateText = function () {
+            times.set(this, (times.get(this) ?? 0) + 1);
+            return draw.call(this);
+          };
+          try {
+            s['drawMoveMenu'](ORDINARY_MOVE_IDS);
+          } finally {
+            proto.updateText = draw;
+          }
+          const rows = () => s['moveMenu'].list.filter((o) => o.type === 'Text' && o.input && o.padding.left > 20);
+          const shown = s['moveMenu'].list.filter((o) => o.type === 'Text').length;
+          const drawn = Math.max(0, ...[...times].filter(([text]) => !s['moveMenu'].list.includes(text)).map(([, n]) => n));
+          const heights = rows().map((o) => o.input.hitArea.height);
+          // A row is as high as its name with the same room above and below, so a name that is
+          // measured otherwise than it is drawn leaves more above it. The longest names wrap.
+          window.__game.registry.set('moveLevels', Object.fromEntries(ORDINARY_MOVE_IDS.map((id) => [id, 3])));
+          const loose = [];
+          for (let i = 0; i < ORDINARY_MOVE_IDS.length; i += 3) {
+            s['drawMoveMenu'](ORDINARY_MOVE_IDS.slice(i, i + 3));
+            loose.push(...rows().filter((o) => Math.abs(o.padding.top - o.padding.bottom) > 1).map((o) => o.text));
+          }
+          window.__game.registry.remove('moveLevels');
+          return { drawn, shown, heights, loose };
+        });
+        most = Math.max(most, drawn);
+        if (!shown) problems.push(`text size ${size}: no menu`);
+        if (heights.some((h) => h < LEAST_TARGET)) problems.push(`text size ${size}: a row is ${Math.min(...heights).toFixed(0)} tall`);
+        if (loose.length) problems.push(`text size ${size}: the row is not as high as its name, ${loose.join(', ')}`);
+        if (drawn > 3) problems.push(`text size ${size}: a text that only measures is drawn ${drawn} times`);
+      }
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `no text that only measures is drawn more than ${most} times` };
+    });
+  }
+
   // The release that follows a rival's fall is told once per save: over the
   // fade as its pass is crossed, never on a later crossing, and on the next
   // world's first entry, ahead of its lore, for a player who beat the rival
@@ -14224,6 +14276,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('quiz: every question in turn', testQuestionsInTurn);
   add('quiz: a wrong answer shows the right one', testWrongAnswerTeaches);
   add('phone: the title, the Lab and its panels', testPhoneLab);
+  add('phone: the menu of a fight is measured without drawing', testMenuMeasures);
   add('phone: a world, a battle and a finger', testPhonePlay);
   add('phone: panels that rebuild under the finger', testPanelsUnderTheFinger);
   add('phone: two quick taps and two fingers', testTapsAndFingers);
