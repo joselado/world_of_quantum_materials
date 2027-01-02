@@ -13257,6 +13257,31 @@ async function runSuite(url, { list = false, names = null } = {}) {
       await word('on');
       if (!(await standing(true))) return { pass: false, detail: 'no portal to walk into', ...(problems.length && { detail: problems.join(' | ') }) };
       await settle(4);
+      // A portal that only waits puts the player beside it, and not into a cloud where another
+      // side is free.
+      const beside = await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        const r = window.__game.registry;
+        const known = r.get('majoranaUnlockedResults');
+        const { x, y } = s.portal;
+        const sides = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]);
+        const before = sides.map(([x, y]) => [s.walkable[y][x], s.encounterTiles[y][x], s.tokenTiles[y][x]]);
+        const lay = (tiles) => sides.forEach(([x, y], i) => ([s.walkable[y][x], s.encounterTiles[y][x], s.tokenTiles[y][x]] = tiles[i]));
+        const stands = { ...s.playerTile };
+        r.set('majoranaUnlockedResults', []);
+        const out = [[5, 0, 0, 0], [5, 5, 0, 5], [5, 5, 5, 5]].map((clouds) => {
+          lay(clouds.map((n) => [true, null, n]));
+          s.stepIntoPortal(s.portal);
+          s.closeDialogue();
+          return sides.findIndex(([x, y]) => x === s.playerTile.x && y === s.playerTile.y);
+        });
+        lay(before);
+        r.set('majoranaUnlockedResults', known);
+        s.playerTile = stands;
+        s.camPos = { ...stands };
+        return out;
+      });
+      expect('the side on which one comes out, with clouds beside the portal', beside.join() === '1,2,0', beside);
       // The arrow stays down through every change of scene, as under a finger.
       await page.evaluate(() => {
         const s = window.__game.scene.getScene('Overworld');

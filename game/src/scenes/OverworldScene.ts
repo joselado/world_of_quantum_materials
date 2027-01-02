@@ -2380,12 +2380,14 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   // A step into the portal leads to the land behind it, and there a step into it leads
-  // back. The player comes out on the tile beside it.
+  // back. The player comes out on a tile beside it, where there is one without a cloud, since
+  // a cloud is taken by a step alone.
   private stepIntoPortal({ x, y }: GridPoint) {
     const extended = edition();
     if (!extended) return;
     if (this.place) return this.leavePlace();
-    const beside = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const sides = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((t) => this.walkable[t.y]?.[t.x] && !this.encounterTiles[t.y][t.x]);
+    const beside = sides.find((t) => !this.tokenTiles[t.y][t.x]) ?? sides[0];
     if (beside) this.playerTile = beside;
     const golem = extended.portalGolem(this.game.registry);
     if (golem) {

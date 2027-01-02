@@ -46,6 +46,14 @@ const FAULTS = [
     seenBy: '^battle: the talk before',
   },
   {
+    name: 'one comes out of a portal inside a cloud',
+    because: /with clouds beside the portal/,
+    file: 'src/scenes/OverworldScene.ts',
+    find: 'sides.find((t) => !this.tokenTiles[t.y][t.x]) ?? sides[0]',
+    put: 'sides[0]',
+    seenBy: '^edition: the arrow held',
+  },
+  {
     name: 'every win says that the crystal is now in the Qumatex',
     because: /the second win/,
     file: 'src/scenes/BattleScene.ts',
