@@ -140,9 +140,11 @@ export function drawBackdrop(g: Phaser.GameObjects.Graphics, view: TerrainView) 
   if (coast?.north) {
     // Past the coast there is the sea (../sea.ts), with the mist on its own skyline. Up to
     // there it lies over the land that is too far to be drawn.
-    const from = Math.max(SKYLINE_Y, seaPoint(0, view.camY - coast.to, -dropOf(view.biome.wallTheme)).y);
+    // The level land is one plain up to its last row.
+    const hills = reliefInView() !== null;
+    const from = Math.max(SKYLINE_Y, hills ? seaPoint(0, view.camY - coast.to, -dropOf(view.biome.wallTheme)).y : seaPoint(0, view.camY - view.plan.farEdgeRow, 0).y);
     if (from >= to) return;
-    if (reliefInView()) {
+    if (hills) {
       const [air, ground] = [skylineAir(view), farColor(view)];
       g.fillGradientStyle(air, air, ground, ground, 1).fillRect(frame.x0, from, frame.x1 - frame.x0, to - from);
     } else layPlain(g, view, from, to);
