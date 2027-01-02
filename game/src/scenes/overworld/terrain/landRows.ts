@@ -485,7 +485,9 @@ const shoreOf = (theme: WallTheme, { look }: TerrainView): ShoreTones => (look?.
 // The quarters of a tile, which are also the corners of one of them, in order.
 const QUARTERS = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
 const SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-const [WET, FOAM_TO, SHALLOW_TO] = [0.3, -0.12, -3.2];
+// The sand is wet at the water and dries over so many tiles.
+const DRIES = 1.1;
+const [FOAM_TO, SHALLOW_TO] = [-0.12, -3.2];
 // The step at the edge of the road is of sand where the land is not more than this.
 const SAND = 3.6;
 // A tile with its middle so far from the water is land all over, and one so far out is only sea.
@@ -512,8 +514,8 @@ export function shore(view: TerrainView, coast: CoastLine, outline: ContourPoint
     for (let i = 2; i < part.length; i++) for (const p of [part[0], part[i - 1], part[i]]) use(p);
   };
   band(GREEN, Infinity, (p) => land(p));
-  band(WET, GREEN, (p) => land(p, of.beach));
-  band(0, WET, (p) => land(p, of.wet));
+  band(DRIES, GREEN, (p) => land(p, of.beach));
+  band(0, DRIES, (p) => land(p, blend(of.wet, of.beach, Math.min(1, Math.max(0, p.z / DRIES)))));
   band(FOAM_TO, 0, (p) => water(p, clear(of.foam, 0.85)));
   band(SHALLOW_TO, FOAM_TO, (p) => water(p, clear(of.shallow, 0.62 * Math.min(1, Math.max(0, 1 - p.z / SHALLOW_TO)) ** 1.5)));
 }
