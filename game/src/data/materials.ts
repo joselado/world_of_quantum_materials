@@ -1606,8 +1606,10 @@ export const WORLD_CRYSTALS: Partial<Record<number, Material[]>> = {
     // Fe chains on Pb (Nadj-Perge et al. 2014) -- topological
     // superconductivity from a magnetic chain on an s-wave SC, genuinely
     // 'chernSuperconductor' rather than plain 'superconductor': the whole
-    // point is the Majorana zero modes at the chain's ends.
-    crystal('Fe/Pb Majorana Chain', 'chernSuperconductor', ['decoherenceWave', 'chiralCurrent'], 2),
+    // point is the Majorana zero modes at the chain's ends. Those two ends are
+    // all the boundary a chain has, so no chiral mode runs along it, and it
+    // gets the Higgs of the lead.
+    crystal('Fe/Pb Majorana Chain', 'chernSuperconductor', ['decoherenceWave', 'higgsOscillation'], 2),
   ],
 };
 
