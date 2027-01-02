@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { music } from '../audio/music';
 import { latchAnchor, type EffectAnchor } from '../art/attackAnchors';
 import { registerShape } from '../art/attackEffects';
 import { fxCounter, fxGraphics, fxImage, lightAt } from '../art/attackFx';
@@ -14,7 +13,7 @@ import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Sta
 import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { Fronts, onGround } from './fronts';
 import { GOLDEN, SPIRAL, ensureSpiral } from './goldenSpiral';
-import { playMeetingSfx, playWeaveSfx, quantumCue } from './sound';
+import { dipScore, playMeetingSfx, playWeaveSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // Fibonacci Weave. Three small lights fly together and pass around each other, and
@@ -136,7 +135,7 @@ export function playFibonacci(stage: Stage, { from, to, color, level, onImpact, 
   const landings = Array.from({ length: level + 1 }, (_, i) => GATHER_MS + CROSS_MS + (i ? NEXT_MS * (1 - Math.pow(GOLDEN, -i)) * (GOLDEN / (GOLDEN - 1)) : 0));
   const last = landings[level];
   const total = last + FALLOUT_MS;
-  music.duck(total);
+  dipScore(stage, total);
 
   const [here, there] = [onGround(to.x, to.y + GROUND_DROP), onGround(origin.x, origin.y + GROUND_DROP)];
   const arena = new LitArena(stage, light);
@@ -155,7 +154,7 @@ export function playFibonacci(stage: Stage, { from, to, color, level, onImpact, 
 
   moveCamera(scene, origin.x + 20, origin.y - 50, 1.35, GATHER_MS * 0.8);
   playWeaveSfx(last);
-  const cue = quantumCue('weave', GATHER_MS + CROSS_MS);
+  const cue = quantumCue(stage, 'weave', GATHER_MS + CROSS_MS);
 
   timeline(
     scene,

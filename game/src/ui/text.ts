@@ -49,17 +49,19 @@ export function fitProseToBudget(
   minPx = 9
 ): string[] {
   let shown = paragraphs.length;
-  text.setText(paragraphs.join('\n\n'));
-  while (shown > 1 && text.height > budget) {
-    shown -= 1;
-    text.setText(paragraphs.slice(0, shown).join('\n\n'));
-  }
+  layThenDraw(text, () => {
+    text.setText(paragraphs.join('\n\n'));
+    while (shown > 1 && text.height > budget) {
+      shown -= 1;
+      text.setText(paragraphs.slice(0, shown).join('\n\n'));
+    }
 
-  let px = parseInt(String(text.style.fontSize), 10);
-  while (text.height > budget && px > minPx) {
-    px -= 1;
-    text.setFontSize(`${px}px`);
-  }
+    let px = parseInt(String(text.style.fontSize), 10);
+    while (text.height > budget && px > minPx) {
+      px -= 1;
+      text.setFontSize(`${px}px`);
+    }
+  });
 
   return paragraphs.slice(shown);
 }
@@ -127,6 +129,20 @@ export function measureOnly(text: Phaser.GameObjects.Text): Phaser.GameObjects.T
     return this;
   };
   return text;
+}
+
+// Runs `lay`, which lays out something whose size is asked and that is then thrown away.
+// Every Text made in it is only measured, and a formula (ui/mathtext.ts) makes none.
+let measuring = false;
+export const isMeasuring = () => measuring;
+export function justMeasured<T>(lay: () => T): T {
+  const outer = measuring;
+  measuring = true;
+  try {
+    return lay();
+  } finally {
+    measuring = outer;
+  }
 }
 
 // Runs `lay`, which sets a label one property after another and measures it in between,

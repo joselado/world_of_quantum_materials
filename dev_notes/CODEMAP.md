@@ -1354,7 +1354,8 @@ game/src/
                                    constructor draws it again for its padding and its spacings, and
                                    each drawing goes up to the graphics card. Anything new that
                                    wraps `updateText` is installed before it. A label that is laid
-                                   out by several setters goes through text.ts's layThenDraw()
+                                   out by several setters goes through text.ts's layThenDraw().
+                                   In text.ts's justMeasured() every Text is only measured
     gameFont.ts                   loadGameFont()/installGameFont(), GAME_FONT_FAMILY for sentences
                                    and DISPLAY_FONT_FAMILY for headings and buttons (fonts/display.woff2,
                                    a subset of Exo 2 under fonts/EXO2-OFL.txt; LOGO_FONT_FAMILY is its
@@ -1644,12 +1645,16 @@ music keyed to the player's progress, is in the spec and is not built.
   container is assigned, leaves the scrim off (the finale, read over the worlds it speaks of), and
   `sync` reconciles the scrim against it on every write, so two panels that hand over to each other
   need not agree. `keepUntilAnswered(container)` is for a question that is already paid for: the
-  Lab hint of a touchscreen is off there, and Enter leaves from no panel. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
+  Lab hint of a touchscreen is off there, and Enter leaves from no panel. Feynman's ultraquantum offers set it on
+  each ordering question, which is itself the `dialogueContainer` while it is asked
+  (`showOrderingQuestion`'s `open`): what stands outside of that container counts as behind the
+  panel (`ui/plates.ts`'s `standsBehindPanel`), so it does not light up and takes no touch beside it. `PanelChrome`'s optional fourth argument is a label that is also a tap target with
   no key behind it (the overworld's Lab hint with the touch controls up): it stays above the panel
   while its own box is clear of what the panel lays out, and its box then counts as taken when the
   counter looks for a corner. `dialogueContainer` rather than `dialogueActive` is the signal because
   `dialogueActive` is the overworld's wider movement lock (the pass crossing holds it with no panel
-  up) and the Lab's panels do not all set it. While a marked panel is open the counter is placed
+  up) and the Lab's panels do not all set it. Under a panel without a mark, and in a scene without a tap
+  target, nothing is measured. While a marked panel is open the counter is placed
   every frame (the scene's `postupdate` event) against what the panel holds at that moment, since a
   panel is filled in after its container is assigned and rebuilds parts of itself on every row
   picked: inside the panel's own top-right corner without a plate (`IN_PANEL_PLATE`), else the
@@ -1955,7 +1960,10 @@ music keyed to the player's progress, is in the spec and is not built.
   the fight under it, and opens it there. A motif gets one number in a frame, how far it is, and its quad lies on the
   corners of the frame itself, so no zoom and no shake of a camera shows a border. What is dear in it is a picture of the
   lattice, which is painted in steps before the fight: by `readyArena` while the panel is read, and by `paintMotifAhead`
-  where no panel comes before. The picture is without colour (how light a stone is, the light on it, its share of the
+  where no panel comes before. Whoever needs it takes the next step of the same work (`painting` in `motif.ts`), so a press
+  before it is ready finishes what the panel began, and none is painted twice. Its key has the lattice in it, so a picture is never
+  painted over one that is shown, and it is let go when the motif has opened. Without its program, which cannot be made while the
+  graphics context is lost, a fight has the facets (`canShow`). The picture is without colour (how light a stone is, the light on it, its share of the
   second colour), and the program colours it with the two colours and the light of the world (`tones`). The lattice of
   the next one is drawn when a motif opens (`drawnAfter`, with `crypto` as its source, so that a fixed seed of
   `Math.random` gives the same maps and fights), and only that one is painted. A new net goes into `LATTICES` and into
@@ -3428,7 +3436,10 @@ land how a part can be built once:
 - `castInAir`: what is cast has a colour of its own (an islet and its mirror image), so it goes into the
   air and does not fade like a shadow.
 - `flatKept`: what of the flat part never moves (the Screened Lakes' glints). The rest of `flat` is drawn on
-  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names.
+  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names. How
+  far ahead `paint.ts` looks for it (`flatReach`) follows from the materials of the world and of its two
+  neighbours, and from the water of the coast where the map has any, which is how the ripples reach World 10
+  when it mirrors World 6.
 
 An accent receives an
 `AccentTile` -- the tile's projected outline for a full-tile wash, its screen centre and depth
@@ -3504,7 +3515,8 @@ the finished grid, so the impassable ground on the sea side of the way, the lago
 water and no walkable tile carries the tint. The rock is a boulder per tile (`boulder`: the tile's
 outline pulled in toward its centre by a per-corner amount, lifted by its own height with front faces
 dropped to the ground), shaded by `sublattice`, with the domain wall a crack along the tile edge where
-`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land. The sea is
+`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land, and
+`hasCoastMark` names the tiles that have anything flat there, the sea and the rocks beside a wall. The sea is
 one blue with ripples near the camera, and the swells are laid over all of it at once (`sea.ts`).
 
 Three of those fields are the ones a new material most often gets wrong. **Grid coordinates**, not
@@ -3798,7 +3810,10 @@ world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel
 numbers. A Text that is only measured, many times and never shown, goes
 through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
 notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
-measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+measuring off again, so that the row draws with the size it is given next. A text that is shown and whose
+size has to be found goes through `layThenDraw`, as `fitProseToBudget`, the line of a guardian and the blurb of
+the Qumatex do, and a whole panel that is laid out at several sizes through `justMeasured(lay)`, as an ordering
+question with its explanation is: in it every Text is only measured and a formula makes none. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 
@@ -4729,15 +4744,15 @@ plates" holds the look and the rules a new plate is judged against.
 **Qumatex indexes every crystal, not just discovered ones, as a two-column list+detail
 panel.** `HubScene.materialdexIndex()` sorts `data/materials.ts`'s `qumatexEntries()`, which holds `allCrystals()` against
 registry `discoveredMaterials` and adds the crystals of the edition that were met. `BattleScene.endBattle` counts the same
-list for the line on the Qumatex after a first win (`neverBeaten`); `filteredMaterialdexIndex()` narrows that by
-`materialdexTypeFilter` (a `MaterialType` or `'all'`). `renderMaterialdexPanel()` renders the
+list for the line on the Qumatex after a first win (`neverBeaten`). `renderMaterialdexPanel()` sorts the index once, narrows it by
+`materialdexTypeFilter` (a `MaterialType` or `'all'`), and renders the
 left column as one clickable row per (filtered) entry -- masked to "???" when undiscovered,
 long labels trimmed to an ellipsis against their own measured width (`fitListLabel`) rather
 than wrapped -- paginated via `materialdexListPage` once the list outgrows one screen, same
 sample-row-measurement technique `OverworldScene.renderPagedButtons` uses. The right column
-renders whichever entry `materialdexSelectedName` points at (looked up by name in the
-*unfiltered* index, so it stays valid across a list-page flip and only gets reassigned to the
-new filtered list's first entry on a type-filter change) -- crystal render, name, physics
+renders whichever entry `materialdexSelectedName` points at (looked up by name, so it
+stays valid across a list-page flip, and falls to the first entry of the list on a type-filter
+change) -- crystal render, name, physics
 blurb, masked the same way when undiscovered. This panel skips the `labPanelColumns` treatment
 the Moves, Stats, Abilities and Settings panels use (above)
 in favor of its own two-column list/detail layout, the same shape the Lab's own Tutorial
@@ -4890,7 +4905,7 @@ streak. Noether's stat points do not arm it, so they can be bought in quick succ
 (`720`) is the panel width every list+detail panel uses.
 
 **A preview click is a scoped update, not a panel rebuild** in Dresselhaus's, Anderson's,
-Majorana's, Kondo's and Bloch's panels, and in the Lab's own Tutorial station -- follow this in
+Majorana's, Kondo's and Bloch's panels, and in the Lab's own Qumatex, Moves, Abilities, Tutorial and Story stations -- follow this in
 any new list+detail panel. Each of the five guardian panels opens by building its avatar/intro/
 list rows once into the panel container, plus two sub-containers: a `chromeBlock` added *first*
 (so the divider, the way out and the panel background inside it render beneath everything added after)
@@ -5133,7 +5148,8 @@ guardian panels above.
   `quantumLevel`. `passiveStanding`, `makePassiveActive` and `setPassiveAside` of `panels/franklin.ts` serve both pages of Franklin.
 - `smallStage.ts` plays the same animations in the pane of a guardian's panel. It is a scene of its own over
   the panel, `UltraquantumStage`, whose camera has the stage as its viewport and is held (`holdCamera` of
-  `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
+  `camera.ts`), so an animation cannot move anything of the panel. Its `Stage` says `shown`, and then
+  `dipScore` of `sound.ts`, through which every ultraquantum animation lowers the score, leaves it alone. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
   row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the

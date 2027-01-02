@@ -6,7 +6,7 @@ import { castPalmShadow, drawPalm } from '../../../../art/palms';
 import { isPalmSite } from './palms';
 import { castTreeShadow } from '../../../../art/trees';
 import { castRubble, drawRubble } from './deadFloor';
-import { RIPPLE_SCALE, coastRock, drawCoastAccent, drawCoastBoulder } from './coast';
+import { RIPPLE_SCALE, coastRock, drawCoastAccent, drawCoastBoulder, hasCoastMark } from './coast';
 import { WATER_LIGHTS_SCALE, drawBogAccent, drawGlint, hasWaterLight } from './bog';
 import { drawIslet, drawLakesStanding } from './lakes';
 import { castCrag, drawCrag } from './crag';
@@ -68,7 +68,7 @@ export interface TerrainMaterial {
   // The depth scale under which the flat part draws nothing.
   flatFrom?: number;
   // Which tiles have a flat part at all, where only a few do.
-  flatOn?: (gx: number, gy: number, core: boolean) => boolean;
+  flatOn?: (gx: number, gy: number, core: boolean, tint: number | null) => boolean;
   // What of the flat part never moves, for the land that is built once.
   flatKept?: AccentDraw;
 }
@@ -90,7 +90,7 @@ export const TERRAIN_MATERIALS: Record<OffPathKind, TerrainMaterial> = {
     }, cast: (g, t) => castCrag(g, t, SLATE), upright: true, uprightCast: true },
   lava: { flat: null, standing: (g, t) => drawCrag(g, t, BASALT), cast: (g, t) => castCrag(g, t, BASALT), upright: true, uprightCast: true },
   ice: { flat: null, standing: (g, t) => drawCrag(g, t, PRESSURE_ICE), cast: (g, t) => castCrag(g, t, PRESSURE_ICE), upright: true, uprightCast: true },
-  coast: { flat: drawCoastAccent, flatFrom: RIPPLE_SCALE, standing: drawCoastBoulder, solid: coastRock },
+  coast: { flat: drawCoastAccent, flatFrom: RIPPLE_SCALE, flatOn: hasCoastMark, standing: drawCoastBoulder, solid: coastRock },
   // Drawn whole, before the ground (canyon.ts's drawCanyonRock).
   canyon: { flat: null, standing: null },
   lakes: { flat: drawBogAccent, flatFrom: WATER_LIGHTS_SCALE, flatOn: hasWaterLight, standing: drawLakesStanding, cast: drawIslet, flatKept: drawGlint, castInAir: true, upright: true, uprightCast: true },

@@ -382,7 +382,7 @@ export function showStatsPanel(scene: HubScene, essences = false) {
   // The fourth one belongs to the Ultraquantum edition (null before Noether sells it).
   const coherence = edition()?.coherenceOnSale(registry) ?? null;
   const maxed = [stats.quantumness, stats.velocity, stats.correlation, coherence ?? MAX_STAT].every((value) => value >= MAX_STAT);
-  scene.dialogueContainer?.destroy(true);
+  destroyPanel(scene);
 
   const panelWidth = 600;
   const top = 30;
