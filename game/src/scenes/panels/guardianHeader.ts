@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { GuardianPanelHost } from '../OverworldScene';
 import { CANVAS_W } from '../../art/perspective';
-import { fontScale } from '../../ui/text';
+import { fontScale, layThenDraw } from '../../ui/text';
 import { fingerHeight } from '../../ui/touch';
 import { guardianFigure } from '../../art/guardians/figure';
 import { edition } from '../../data/edition';
@@ -122,8 +122,11 @@ export function renderGuardianHeader(
   // line floating level with the portrait's middle, a tall column of text
   // with the portrait centred in it.
   const portraitHeight = PORTRAIT_SPAN * PORTRAIT_SCALE + FLOAT_TRAVEL;
-  for (let px = desiredPx - 1; px >= floorPx && intro.height > portraitHeight - keepBelow; px -= 1) {
-    intro.setFontSize(`${px}px`);
+  const tooTall = () => intro.height > portraitHeight - keepBelow;
+  if (tooTall()) {
+    layThenDraw(intro, () => {
+      for (let px = desiredPx - 1; px >= floorPx && tooTall(); px -= 1) intro.setFontSize(`${px}px`);
+    });
   }
   const bandHeight = Math.max(portraitHeight, intro.height + keepBelow);
   // The avatar's own origin is not the middle of what it paints -- every one

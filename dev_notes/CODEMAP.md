@@ -3746,7 +3746,8 @@ world-entry lore screen"/"Contextual tutorial tips," STYLE.md, for the per-panel
 numbers. A Text that is only measured, many times and never shown, goes
 through `measureOnly` first, which draws nothing (`pagesOfParagraphs` cuts a chapter of the
 notebook with it). A row of a list is cut to its column the same way (`fitListLabel`), which takes the
-measuring off again, so that the row draws with the size it is given next. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
+measuring off again, so that the row draws with the size it is given next. A text that is shown and whose
+size has to be found goes through `layThenDraw`, as `fitProseToBudget` and the line of a guardian do. Reach for `fitProseToBudget` for any new panel rendering per-world or per-topic authored
 prose -- a fixed panel box plus an uncapped `fontPx` is what lets a longer entry for one
 world spill off the canvas while every other world looks fine.
 

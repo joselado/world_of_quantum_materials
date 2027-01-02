@@ -49,17 +49,19 @@ export function fitProseToBudget(
   minPx = 9
 ): string[] {
   let shown = paragraphs.length;
-  text.setText(paragraphs.join('\n\n'));
-  while (shown > 1 && text.height > budget) {
-    shown -= 1;
-    text.setText(paragraphs.slice(0, shown).join('\n\n'));
-  }
+  layThenDraw(text, () => {
+    text.setText(paragraphs.join('\n\n'));
+    while (shown > 1 && text.height > budget) {
+      shown -= 1;
+      text.setText(paragraphs.slice(0, shown).join('\n\n'));
+    }
 
-  let px = parseInt(String(text.style.fontSize), 10);
-  while (text.height > budget && px > minPx) {
-    px -= 1;
-    text.setFontSize(`${px}px`);
-  }
+    let px = parseInt(String(text.style.fontSize), 10);
+    while (text.height > budget && px > minPx) {
+      px -= 1;
+      text.setFontSize(`${px}px`);
+    }
+  });
 
   return paragraphs.slice(shown);
 }

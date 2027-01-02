@@ -2443,6 +2443,14 @@ const FAULTS = [
     seenBy: '^lab: the work of an open panel',
   },
   {
+    name: 'the line of a guardian is drawn at every size that is tried',
+    because: /the line of \w+ is drawn [3-9]/,
+    file: 'src/scenes/panels/guardianHeader.ts',
+    find: '    layThenDraw(intro, () => {',
+    put: '    ((_: unknown, lay: () => void) => lay())(layThenDraw, () => {',
+    seenBy: '^lab: the work of an open panel',
+  },
+  {
     name: 'a paid question stands behind an empty panel',
     because: /has no light under the pointer/,
     file: 'src/ultraquantum/upgradePanel.ts',

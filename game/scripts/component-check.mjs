@@ -12807,14 +12807,19 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: true, detail: `${lab.made} labels of the panels and three offers are drawn once, ${lab.alike} compared with Phaser's own` };
   }
 
-  // Nothing is measured while nothing stands over an open panel.
+  // What an open panel does beyond what is seen of it. Nothing is measured while nothing stands
+  // over the panel, and a text whose size has to be found is not drawn at each
+  // size that is tried, since each drawing goes up to the graphics card.
   async function testWorkOfPanels() {
     if (!(await openRichLab(2))) return { pass: false, detail: 'the Lab never opened' };
     const r = await page.evaluate(async () => {
       const game = window.__game;
+      const { renderer, registry } = game;
+      if (!renderer.gl) return { problems: ['no WebGL to count on'] };
       const hub = game.scene.getScene('Hub');
       const guardians = Object.values(game.scene.getScene('Overworld').constructor['WORLD_GUARDIANS']);
       const frames = (n) => new Promise((done) => game.events.once('postrender', () => (n > 1 ? frames(n - 1).then(done) : done())));
+      const flat = (list) => list.flatMap((o) => (o.list ? flat(o.list) : [o]));
       const problems = [];
 
       const chrome = hub['panelChrome'];
@@ -12844,10 +12849,35 @@ async function runSuite(url, { list = false, names = null } = {}) {
       if (hub.tokenText.visible) problems.push('the counter of one panel stays over the next one');
       delete chrome['collect'];
 
-      return { problems };
+      const sent = new Map();
+      const send = renderer.canvasToTexture;
+      renderer.canvasToTexture = function (canvas, ...rest) {
+        // The empty canvas of a new Text goes up at one by one.
+        if (canvas.width * canvas.height > 1) sent.set(canvas, (sent.get(canvas) ?? 0) + 1);
+        return send.call(this, canvas, ...rest);
+      };
+      let smaller = 0;
+      try {
+        registry.set('storyLength', 'detailed');
+        for (const g of guardians) {
+          hub.closeDialogue();
+          sent.clear();
+          g.open(hub);
+          const quote = flat(hub.dialogueContainer.list).find((o) => o.style?.fontStyle === 'italic' && o.text.length > 100);
+          if (!quote) problems.push(`${g.id} says nothing`);
+          else if (sent.get(quote.canvas) > 2) problems.push(`the line of ${g.id} is drawn ${sent.get(quote.canvas)} times`);
+          if (quote && parseFloat(quote.style.fontSize) < 21) smaller++;
+        }
+        if (smaller < 5) problems.push(`only ${smaller} guardians have a line that has to be set smaller`);
+        hub.closeDialogue();
+      } finally {
+        delete renderer.canvasToTexture;
+        if (renderer.canvasToTexture !== send) renderer.canvasToTexture = send;
+      }
+      return { problems, smaller };
     });
     if (r.problems.length) return { pass: false, detail: `${r.problems.length}: ${r.problems.slice(0, 5).join(' | ')}` };
-    return { pass: true, detail: 'a panel without the counter is not measured' };
+    return { pass: true, detail: `${r.smaller} lines are set smaller and drawn once more` };
   }
 
   // A guardian asks the questions of a paid level: what can be pressed lights up under the
