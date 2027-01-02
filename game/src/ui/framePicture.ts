@@ -3,12 +3,12 @@ import Phaser from 'phaser';
 const KEY = 'frame-picture';
 
 // Takes the frame that is about to be drawn as one picture, and gives it to `then` as an image over the scene, as large as
-// the canvas. It goes from the screen into a texture on the graphics card itself, so that no frame waits
+// the canvas. Nothing comes of it once `beside` is gone, which goes with the visit of its scene. It goes from the screen into a texture on the graphics card itself, so that no frame waits
 // for it. At most one is there at a time. Only for the WebGL renderer.
-export function takeFrame(scene: Phaser.Scene, then: (picture: Phaser.GameObjects.Image) => void) {
+export function takeFrame(scene: Phaser.Scene, beside: Phaser.GameObjects.GameObject, then: (picture: Phaser.GameObjects.Image) => void) {
   const { game, textures } = scene;
   game.events.once(Phaser.Core.Events.POST_RENDER, () => {
-    if (!scene.sys.isActive()) return;
+    if (!beside.active) return;
     const { width, height } = game.canvas;
     const renderer = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
     const { gl } = renderer;

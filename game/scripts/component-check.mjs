@@ -4006,11 +4006,48 @@ async function runSuite(url, { list = false, names = null } = {}) {
         let last = null;
         let name = null;
         let frames = 0;
+        // The screen that is left is one picture from the first frame of the motif on. It is the frame that was drawn, it
+        // stays the same, and nothing is worked out behind it.
+        const apart = (a, b) => {
+          let n = 0;
+          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) n++;
+          return (100 * n) / (W * H);
+        };
+        let shown = null;
+        let worked = 0;
+        const draw = s['drawWorld'];
+        s['drawWorld'] = function (...args) {
+          if (shown) worked++;
+          return draw.apply(this, args);
+        };
+        const lookAtPicture = (cover) => {
+          const frame = s.children.list.find((o) => o.texture?.key === 'frame-picture');
+          if (!frame) return 'the screen that is left is no picture';
+          const { cameras } = s;
+          const only = Object.getOwnPropertyDescriptor(cameras, 'getVisibleChildren');
+          if (!only) return 'the screen that is left is drawn behind its picture';
+          cover.setVisible(false);
+          const now = look();
+          let found = null;
+          if (!shown) {
+            shown = now;
+            delete cameras.getVisibleChildren;
+            frame.setVisible(false);
+            const off = apart(now, look());
+            frame.setVisible(true);
+            Object.defineProperty(cameras, 'getVisibleChildren', only);
+            if (off > 0.2) found = `the picture of the screen differs from it in ${off.toFixed(1)} % of the frame`;
+          } else if (apart(now, shown) > 0) found = 'the screen that is left moves behind the motif';
+          cover.setVisible(true);
+          return found;
+        };
         for (; frames < 400 && !g.scene.isActive('Battle'); frames++) {
           step();
           if (g.scene.isActive('Battle')) break;
           const cover = motifOf(s);
           name ??= cover?.pipeline.name;
+          const wrong = cover && (!shown || frames % 6 === 0) && lookAtPicture(cover);
+          if (wrong) return { problems: [wrong] };
           last = (!still || long) && cover?.pipeline.run === 1 ? open(s) : null;
           if (last) return { problems: [`only ${(100 * (1 - last)).toFixed(1)} % of the frame is covered by the closed motif`] };
           // The scene is taken down behind the closed cover.
@@ -4021,6 +4058,9 @@ async function runSuite(url, { list = false, names = null } = {}) {
           if (problems.length) return { problems };
         }
         if (!g.scene.isActive('Battle')) return { problems: ['the fight never begins'] };
+        delete s['drawWorld'];
+        if (worked) problems.push(`the world is worked out ${worked} times behind its picture`);
+        if (g.textures.exists('frame-picture') || Object.hasOwn(s.cameras, 'getVisibleChildren')) problems.push('the picture of the screen stays after it');
         if (still && !long) {
           if (name || motifOf(b)) problems.push('there is a motif although little motion is asked for');
           return { problems };

@@ -152,6 +152,7 @@ import { PAGE_OF_SELECTED, toCorner } from './panels/listDetail';
 import { enemyLine, oneLine } from '../ui/enemyLine';
 import { stillness } from '../ui/motion';
 import { FOE_PICTURE, paintMotifAhead, pictureIn } from '../ui/motifs/ahead';
+import { isResting } from '../ui/motifs/motif';
 import { DISPLAY_FONT_FAMILY, GAME_FONT_FAMILY } from '../ui/gameFont';
 import { spaceForOnlyButton } from '../ui/onlyButton';
 import { makePrimary } from '../ui/plates';
@@ -2078,6 +2079,7 @@ export class OverworldScene extends Phaser.Scene implements GuardianPanelHost {
   }
 
   update() {
+    if (isResting(this)) return;
     // A key read while standing starts its step in this same frame, and the
     // walk is advanced before the world is drawn, so the first frame of a
     // step already shows the camera under way.

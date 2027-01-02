@@ -281,12 +281,18 @@ export function closeMotif(scene: Phaser.Scene, name: string, depth: number, fig
   const at = { run: 0 };
   if (waits) listenForPress();
   quad.setVisible(false);
-  takeFrame(scene, (picture) => {
+  takeFrame(scene, quad, (picture) => {
     quad.setVisible(true);
+    resting.add(scene);
+    quad.once(Phaser.GameObjects.Events.DESTROY, () => resting.delete(scene));
     showOnly(scene, [picture.setDepth(depth - 1), quad], () => true);
     scene.tweens.add({ targets: at, run: 1, duration: closeMs, onUpdate: () => (pipeline.run = at.run), onComplete: () => ((pipeline.run = 1), then()) });
   });
 }
+// Whether a scene is shown as that picture, so that it has nothing to work out for its next frame.
+const resting = new WeakSet<Phaser.Scene>();
+export const isResting = (scene: Phaser.Scene) => resting.has(scene);
+
 // Draws nothing else of a scene while `when` says so, until the last of them is gone.
 function showOnly({ cameras }: Phaser.Scene, only: Phaser.GameObjects.GameObject[], when: () => boolean) {
   const seenBy = cameras.getVisibleChildren.bind(cameras);
