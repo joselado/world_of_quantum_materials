@@ -63,12 +63,23 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
     // Behind the map the sea goes to the horizon. Elsewhere the mist lies over the skyline.
     const top = coast.north ? persp.HORIZON_Y + 1 : Math.max(proj.SKYLINE_Y + sky.MIST_UNDER_LINE, end.y + (eye + drop) * TILE_PX * end.scale + 1);
     const found = { x, y, open: 0, through: 0, sheet: 0, at: null, where: null };
+    // The land at a point of the picture, where it lies on the level of the water.
+    const landAt = (px, py) => {
+      const scale = (py - persp.HORIZON_Y) / (persp.CANVAS_H - persp.HORIZON_Y + (eye + drop) * TILE_PX);
+      if (scale <= 0) return null;
+      const ahead = (persp.FOCAL / scale - persp.FOCAL) / proj.TILE_SCALE - proj.CAMERA_BACK_TILES;
+      return { x: x + (px - persp.CANVAS_W / 2) / (TILE_PX * scale), y: y - ahead };
+    };
+    // Well inside of the land: that is so for the points round it as well.
+    const isLand = (px, py) =>
+      [[0, 0], [0, -1.5], [0, 1.5], [-1.5, 0], [1.5, 0]].every(([dx, dy]) => {
+        const on = landAt(px + dx, py + dy);
+        return on !== null && coast.at(on.x, on.y) > 0.03;
+      });
     for (let k = 0, q = 0; q < H; q++) {
       const py = (H - 0.5 - q) / size;
-      const scale = (py - persp.HORIZON_Y) / (persp.CANVAS_H - persp.HORIZON_Y + (eye + drop) * TILE_PX);
-      const ahead = (persp.FOCAL / scale - persp.FOCAL) / proj.TILE_SCALE - proj.CAMERA_BACK_TILES;
+      if (py < top) break;
       for (let p = 0; p < W; p++, k += 4) {
-        if (py < top) continue;
         const px = (p + 0.5) / size;
         // Where two edges meet, half of a pixel can be open.
         if (white[k] - plain[k] > 140) {
@@ -77,12 +88,10 @@ export async function coastSweep({ step = 1, rows = Infinity } = {}) {
         }
         if (sheet[k] - plain[k] < 90) continue;
         found.sheet++;
-        const on = coast.at(x + (px - persp.CANVAS_W / 2) / (TILE_PX * scale), y - ahead);
-        // A pixel far off is as deep as some rows.
-        if (on > 0.3 + 0.02 * ahead * ahead) {
-          found.through++;
-          found.where ??= [Math.round(px), Math.round(py), Math.round(10 * on) / 10];
-        }
+        if (!isLand(px, py)) continue;
+        found.through++;
+        const on = landAt(px, py);
+        found.where ??= [Math.round(px), Math.round(py), on.x.toFixed(2), on.y.toFixed(2), coast.at(on.x, on.y).toFixed(2)];
       }
     }
     for (const what of ['open', 'through', 'sheet']) found[what] = Math.round(found[what] / size ** 2);

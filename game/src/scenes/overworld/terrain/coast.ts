@@ -1,3 +1,4 @@
+import type { ContourPoint } from '../../../art/contours';
 import type { Coast } from '../../../world/shore';
 import type { TerrainPlan } from './types';
 
@@ -83,3 +84,19 @@ export class CoastLine {
 // Whether a tile is too near to the water for anything to stand on it, or in it.
 export const isShore = ({ coast }: TerrainPlan, gx: number, gy: number): boolean => coast !== null && coast.at(gx, gy) < BARE;
 export const isSea = ({ coast }: TerrainPlan, gx: number, gy: number): boolean => coast !== null && coast.at(gx, gy) < 0.7;
+
+// The part of a shape that lies above a level (`side` 1) or under it. A corner on the level is of both
+// parts, since around the road the land ends in whole rows of such corners.
+export type Deep = ContourPoint & { z: number };
+export function cut(pts: Deep[], level: number, side: 1 | -1): Deep[] {
+  const part: Deep[] = [];
+  let a = pts[pts.length - 1];
+  for (const b of pts) {
+    const [da, db] = [side * (a.z - level), side * (b.z - level)];
+    const t = da / (da - db);
+    if (da * db < 0) part.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: level });
+    if (db >= 0) part.push(b);
+    a = b;
+  }
+  return part;
+}
