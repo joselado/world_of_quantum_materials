@@ -44,7 +44,8 @@ export async function readFacts({ edition = true } = {}) {
     format: 'esm',
     platform: 'node',
     logLevel: 'error',
-    banner: { js: `${STAND_IN}\nconst window = __any, document = __any, navigator = __any, localStorage = __any;` },
+    // Node 18 has no `crypto` of its own in a module.
+    banner: { js: `${STAND_IN}\nimport { webcrypto as crypto } from 'node:crypto';\nconst window = __any, document = __any, navigator = __any, localStorage = __any;` },
     define: { 'import.meta.env.DEV': 'false' },
     loader: { '.woff2': 'empty' },
     plugins: [standIn],
