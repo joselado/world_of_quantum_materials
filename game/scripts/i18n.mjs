@@ -230,15 +230,15 @@ export function faults(source, entry) {
 
 // Words that the glossary of LANGUAGES.md rules out, with what stands for them.
 const RULED_OUT = [
-  [/paritta|paritus|paritett/i, '"sitoa pareiksi", "pariutuminen" or "parijako"'],
-  [/pariton elektroni/i, '"ilman paria jäänyt"'],
+  [/paritta(?!i)|paritus|paritett/i, '"sitoa pareiksi", "pariutuminen" or "parijako"'],
+  [/pari(ton|ttoma\S*) elektroni(?!en|m|l)/i, '"ilman paria jäänyt"'],
   [/hyökkäy/i, '"isku"'],
   [/välilyön/i, '"Space"'],
   [/aikakau(dessa|sissa)/i, '"aikakaudella"'],
   [/tavallisi(ssa|sta) tarjouksi/i, '"perustarjoukset"'],
-  [/(Bloch|Kramers|Anderson|Goldstone)in lause/i, '"teoreema"'],
-  [/Kane-Melen/, '"Kanen ja Melen malli"'],
-  [/Dzyaloshinskiin/, '"Dzyaloshinskii-Moriya-vuorovaikutus"'],
+  [/(Bloch|Kramers|Anderson|Goldstone)in lause(?!k)/i, '"teoreema"'],
+  [/Kane-Mele(n|-malli)/, '"Kanen ja Melen malli"'],
+  [/Dzyaloshinskiin ja/, '"Dzyaloshinskii-Moriya-vuorovaikutus"'],
 ];
 
 function main() {

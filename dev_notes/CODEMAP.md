@@ -1636,7 +1636,7 @@ music keyed to the player's progress, is in the spec and is not built.
   does for every guardian's panel (the lore-only fallback passes `trades: false`); every purchase in
   the game is made in one of those ten, so a new guardian panel gets the counter by opening with the
   shared header and a new panel of any other kind is read without it. A panel that rebuilds itself
-  (a page flip, a row picked) clears the container and assigns a new one inside the same frame, so
+  (a page flip, a change of type) clears the container and assigns a new one inside the same frame, so
   the screen under it looks the same from one frame to the next. So a new panel gets the scrim by
   doing what every panel already does (assign `scene.dialogueContainer`, close through
   `closeDialogue`/`destroyPanel`), and a new HUD label that stands on screen all the time joins the

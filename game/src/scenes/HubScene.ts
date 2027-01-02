@@ -208,11 +208,10 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // reset to 0 whenever the station is (re)opened or the type filter changes.
   private materialdexListPage = 0;
   // The currently-selected compound's own name (not a list/page index) --
-  // stable across a type-filter change or list-page flip since it identifies
-  // one compound directly rather than a position in whichever subset is
-  // currently visible; the right-hand detail pane always renders whichever
-  // entry this points at, even if that entry isn't on the list's current
-  // page or has been filtered out of it.
+  // stable across a list-page flip, since it identifies one compound directly
+  // rather than a position on a page; the right-hand detail pane renders the
+  // entry this points at, even if it isn't on the list's current page. Null
+  // means the first one, which is where a change of type begins.
   private materialdexSelectedName: string | null = null;
   // The hover readout floating under whichever guardian avatar the pointer is
   // currently over (spawnGuardianAvatars), destroyed the moment it leaves --
@@ -1386,7 +1385,7 @@ export class HubScene extends Phaser.Scene implements GuardianPanelHost {
   // Public, not private -- see the dialogueContainer field comment above.
   // Shared by every panel this scene opens -- the Lab tip, Qumatex, and
   // scenes/panels/hubStations.ts's seven stations. A panel that only draws
-  // itself again (filter change, row pick, list paging, settings change)
+  // itself again (filter change, list paging, settings change)
   // goes through listDetail.ts's destroyPanel and keeps its page and row.
   closeDialogue() {
     stopMoveEffectPreview();
