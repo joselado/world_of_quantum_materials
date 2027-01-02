@@ -3415,7 +3415,10 @@ land how a part can be built once:
 - `castInAir`: what is cast has a colour of its own (an islet and its mirror image), so it goes into the
   air and does not fade like a shadow.
 - `flatKept`: what of the flat part never moves (the Screened Lakes' glints). The rest of `flat` is drawn on
-  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names.
+  every frame, only above the depth scale `flatFrom` and only on the tiles that `flatOn` names. How
+  far ahead `paint.ts` looks for it (`flatReach`) follows from the materials of the world and of its two
+  neighbours, and from the water of the coast where the map has any, which is how the ripples reach World 10
+  when it mirrors World 6.
 
 An accent receives an
 `AccentTile` -- the tile's projected outline for a full-tile wash, its screen centre and depth
@@ -3491,7 +3494,8 @@ the finished grid, so the impassable ground on the sea side of the way, the lago
 water and no walkable tile carries the tint. The rock is a boulder per tile (`boulder`: the tile's
 outline pulled in toward its centre by a per-corner amount, lifted by its own height with front faces
 dropped to the ground), shaded by `sublattice`, with the domain wall a crack along the tile edge where
-`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land. The sea is
+`domainParity` changes. `coastRock` gives the same boulder as a `Block` for the kept land, and
+`hasCoastMark` names the tiles that have anything flat there, the sea and the rocks beside a wall. The sea is
 one blue with ripples near the camera, and the swells are laid over all of it at once (`sea.ts`).
 
 Three of those fields are the ones a new material most often gets wrong. **Grid coordinates**, not
@@ -5120,7 +5124,8 @@ guardian panels above.
   `quantumLevel`. `passiveStanding`, `makePassiveActive` and `setPassiveAside` of `panels/franklin.ts` serve both pages of Franklin.
 - `smallStage.ts` plays the same animations in the pane of a guardian's panel. It is a scene of its own over
   the panel, `UltraquantumStage`, whose camera has the stage as its viewport and is held (`holdCamera` of
-  `camera.ts`), so an animation cannot move anything of the panel. It lives as long as the zone that
+  `camera.ts`), so an animation cannot move anything of the panel. Its `Stage` says `shown`, and then
+  `dipScore` of `sound.ts`, through which every ultraquantum animation lowers the score, leaves it alone. It lives as long as the zone that
   `upgradePanel.ts` puts into the panel, and sleeps in between. `renderMoveDetailHeader` takes it as `play`.
 - `upgradePanel.ts`'s `CHOICE` names the field and the list page where each ordinary panel keeps its chosen
   row, so that both pages of a guardian stand on the same one. The row of a crystal has its plain name, as on the

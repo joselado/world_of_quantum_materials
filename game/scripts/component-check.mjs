@@ -3606,6 +3606,74 @@ async function runSuite(url, { list = false, names = null } = {}) {
     return { pass: problems.length === 0, detail: problems.join('; ') || `the most that changes at once: ${seen.join(', ')} pixels` };
   }
 
+  // The ripples on the water of the coast come in from afar, also in World 10 when it mirrors
+  // World 6, and no tile that has nothing to show is worked out for them.
+  async function testRipples() {
+    const problems = [];
+    const seen = [];
+    for (const world of [10, 6]) {
+      await resetRegistryOnly();
+      await page.evaluate(async () => window.__game.registry.set('playerForm', (await import('/src/data/materials.ts')).findMaterialByName('Iron')));
+      await jumpToScene('Overworld', { world, regenerate: true });
+      if (!(await waitOverworldActive(world))) return { pass: false, detail: `world ${world} never active` };
+      const entry = await resolveOverworldDialogue(15);
+      if (!entry.cleared) return { pass: false, detail: `world ${world}: entry sequence never cleared (${entry.reason})` };
+      if (!(await page.evaluate(() => !!window.__game.renderer.gl))) return { pass: true, detail: 'no WebGL here, and the land is drawn on every frame' };
+      await page.evaluate(landSweep);
+      const got = await page.evaluate(async () => {
+        const { TERRAIN_MATERIALS } = await import('/src/scenes/overworld/terrain/materials/index.ts');
+        const { isSeaTint } = await import('/src/world/generators/world6.ts');
+        const { coast } = TERRAIN_MATERIALS;
+        const { flat, flatOn } = coast;
+        const W = window.__way;
+        const got = { far: 0, sea: 0, outlines: 0, walls: 0, lost: 0, idle: 0, other: 0 };
+        // Every tile is let through, and what it draws is held against what its rule says.
+        const named = (tile) => !flatOn || flatOn(tile.gx, tile.gy, tile.featureCore, tile.regionTint);
+        coast.flatOn = undefined;
+        coast.flat = (g, tile) => {
+          if (isSeaTint(tile.regionTint)) {
+            got.sea++;
+            got.far = Math.max(got.far, tile.ahead);
+            if (tile.fill.length) got.outlines++;
+            if (!named(tile)) got.lost++;
+            return flat(g, tile);
+          }
+          let drawn = false;
+          const { lineBetween } = g;
+          g.lineBetween = function (...line) {
+            drawn = true;
+            return lineBetween.apply(this, line);
+          };
+          flat(g, tile);
+          delete g.lineBetween;
+          if (drawn) got.walls++;
+          if (drawn && !named(tile)) got.lost++;
+          // A tile on the edge of the road has no straight sides to draw a wall along.
+          if (!drawn && !tile.outline && tile.detail > 0) got[named(tile) ? 'idle' : 'other']++;
+        };
+        try {
+          for (let at = 0; at < W.way.length - 1; at++) W.draw(at);
+        } finally {
+          Object.assign(coast, { flat, flatOn });
+        }
+        return got;
+      });
+      seen.push(`world ${world} from ${got.far.toFixed(1)} tiles, ${got.sea} times water, ${got.walls} walls, ${got.other} rocks left out`);
+      if (got.far < 3.5) problems.push(`world ${world}: the ripples begin ${got.far.toFixed(1)} tiles ahead`);
+      if (got.outlines) problems.push(`world ${world}: ${got.outlines} tiles of water have an outline that nothing reads`);
+      if (world === 6 && !got.walls) problems.push('world 6: no wall between two rocks was seen');
+      if (got.lost) problems.push(`world ${world}: ${got.lost} tiles with something to show are left out`);
+      if (got.idle) problems.push(`world ${world}: ${got.idle} tiles of rock are worked out and show nothing`);
+      await page.evaluate(() => {
+        const s = window.__game.scene.getScene('Overworld');
+        s.time.paused = false;
+        s.tweens.resumeAll();
+        window.__game.loop.wake();
+      });
+    }
+    return { pass: problems.length === 0, detail: problems.join('; ') || seen.join(', ') };
+  }
+
   // The arena of a fight is worked out a little in every frame while the panel before it is
   // read (battle/arenaLand.ts's readyArena). What is ready has to be what the fight would
   // have made itself, and has to be taken for that one place only. A fight that begins
@@ -12631,6 +12699,130 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }
   }
 
+  // The score goes down under an ultraquantum attack that is thrown. An attack shown in a panel
+  // plays over and over, and the score stays as it is under it.
+  async function testScoreUnderShow() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await begin('show');
+      if (!(await waitScene('Battle'))) return { pass: false, detail: 'the show never opened' };
+      await until(() => window.__game.scene.getScene('Battle').children.list.some((o) => o.input && o.text === 'Back to the title'), null, 60000);
+      await settle(4);
+      const dips = await page.evaluate(async () => {
+        const { music } = await import('/src/audio/music.ts');
+        const { playOnSmallStage } = await import('/src/ultraquantum/smallStage.ts');
+        const { FIBONACCI_WEAVE } = await import('/src/ultraquantum/fibonacci.ts');
+        const s = window.__game.scene.getScene('Battle');
+        const { duck } = music;
+        let count = 0;
+        music.duck = () => void count++;
+        const soon = async (ok) => {
+          const end = performance.now() + 60000;
+          while (!ok() && performance.now() < end) await new Promise((done) => setTimeout(done, 30));
+          return ok();
+        };
+        const dips = [];
+        try {
+          for (const move of ['higgsOscillation', 'maelstrom', 'ultimateCataclysm', FIBONACCI_WEAVE, 'ultimateNova']) {
+            count = 0;
+            const frame = s.add.zone(0, 0, 1, 1);
+            playOnSmallStage({ host: s, clip: { x: 500, y: 60, width: 300, height: 160 }, moveId: move, color: 0x66ccff, level: 0 }, frame);
+            let stage;
+            await soon(() => (stage = s.scene.manager.getScene('UltraquantumStage'))?.play);
+            // Once to its end, and the beginning of the second time.
+            let begun = 0;
+            const { play } = Object.getPrototypeOf(stage);
+            stage.play = function () {
+              begun++;
+              return play.call(this);
+            };
+            stage.tweens.timeScale = stage.time.timeScale = 8;
+            const looped = await soon(() => begun >= 2);
+            const shown = count;
+            frame.destroy();
+            delete stage.play;
+            count = 0;
+            let ended = false;
+            s.turnLock = true;
+            s.tweens.timeScale = 8;
+            s.uq.playAttack(move, { from: s.playerCrystal, to: s.opponentCrystal, color: 0x66ccff, level: 0, onImpact: () => {}, onComplete: () => (ended = true) });
+            const over = await soon(() => ended);
+            dips.push({ move, looped, over, shown, thrown: count });
+          }
+        } finally {
+          music.duck = duck;
+        }
+        return dips;
+      });
+      const problems = dips.flatMap(({ move, looped, over, shown, thrown }) => [
+        ...(looped && over ? [] : [`${move} never came to its end (${looped}, ${over})`]),
+        ...(shown ? [`the score goes down ${shown} times under ${move} in a panel`] : []),
+        ...(thrown >= (/^ultimate/.test(move) ? 2 : 1) ? [] : [`the score goes down ${thrown} times under ${move} in a fight`]),
+      ]);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${dips.length} attacks, in a fight ${dips.map((d) => d.thrown).join(', ')} dips and in a panel none` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
+  // The first field of the ending takes the place of the night before it, and nothing goes on
+  // moving what is gone.
+  async function testMorningAlone() {
+    const desk = page;
+    await wirePage();
+    try {
+      await page.goto(`${GAME_URL}${GAME_URL.includes('?') ? '&' : '?'}ultraquantum`);
+      if (!(await waitScene('Title', 60000))) return { pass: false, detail: 'the title never opened' };
+      await settle(4);
+      await page.evaluate(async () => {
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        const { Ending } = await import('/src/ultraquantum/ending.ts');
+        const { addLastScores } = await import('/src/ultraquantum/scores.ts');
+        const title = window.__game.scene.getScene('Title');
+        for (const [key, value] of Object.entries(finishedOriginal())) title.registry.set(key, value);
+        addLastScores();
+        title.scene.add('LastEnding', Ending);
+        title.scene.start('LastEnding');
+      });
+      if (!(await waitScene('LastEnding'))) return { pass: false, detail: 'the ending never opened' };
+      await settle(6);
+      const got = await page.evaluate(async () => {
+        const s = window.__game.scene.getScene('LastEnding');
+        const gone = () => {
+          const { you, she } = s;
+          return [you, she].map((o) => o.active).join();
+        };
+        const before = s.tweens.getTweens().length;
+        const there = gone();
+        s.morning();
+        for (let i = 0; i < 4; i++) await new Promise((done) => s.events.once('postupdate', done));
+        const on = s.tweens.getTweens().filter((t) => !t.isDestroyed?.());
+        const isObject = (o) => !!o && typeof o.destroy === 'function' && 'active' in o;
+        return {
+          before,
+          there,
+          after: gone(),
+          all: on.length,
+          dead: on.filter((t) => t.targets.some((o) => isObject(o) && !o.active)).length,
+          counters: on.filter((t) => t.isNumberTween && t.data.some((d) => d.repeat === -1)).length,
+        };
+      });
+      if (got.there !== 'true,true' || got.after !== 'false,false') return { pass: false, detail: `the night did not go: ${JSON.stringify(got)}` };
+      const problems = [];
+      if (got.dead) problems.push(`${got.dead} of ${got.all} tweens move something that is gone`);
+      if (got.counters) problems.push(`${got.counters} endless counters run on with nothing to hold them`);
+      return problems.length ? { pass: false, detail: problems.join(' | ') } : { pass: true, detail: `${got.before} tweens in the night, ${got.all} in the morning, all of them on what is there` };
+    } finally {
+      await page.close().catch(() => {});
+      page = desk;
+    }
+  }
+
   // Every guardian has the buttons of its pages inside its panel, over the picture. The
   // ultraquantum page plays the ultraquantum animation of the attack that was chosen on
   // the ordinary one, on its stage alone, and both end with the panel.
@@ -14819,6 +15011,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('overworld: a fight while the far country is built', testHalfBuiltCountry);
   add('land: nothing on it changes at once', testLandWithoutPops);
   add('land: it is kept while one is away', testLandIsKept);
+  add('land: the ripples of the coast', testRipples);
   add('battle: the arena made ready while the panel is read', testArenaAhead);
   add('battle: the land at its real scale', testArenaScale);
   add('battle: from the panel into the fight and back', () => testMotif(false));
@@ -14908,6 +15101,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: the last fight and the ending', testLastFight);
   add('edition: the lit nodes of the second stage', () => testLitNodes({ width: CANVAS_W, height: CANVAS_H }));
   add('edition: the lit nodes of the second stage on a phone', () => testLitNodes(PHONE));
+  add('edition: the morning of the ending is alone', testMorningAlone);
+  add('edition: the score under an attack in a panel', testScoreUnderShow);
   add('edition: the talk before the last fight', testLastTalk);
   add('edition: the last picture before its text', testLookFirst);
   add('edition: one form of a move at a time', testOneForm);

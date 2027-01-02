@@ -2,7 +2,8 @@
 // fault a real change could introduce; it is put into a temporary copy of the
 // game, the tests meant to see it are run on that copy, and they have to go red.
 // An entry without `seenBy` is one for mapgen-check, on a tenth of its maps, and one
-// with `lint` is one for content-lint, and one with `guide` is one for the web guide.
+// with `lint` is one for content-lint, one with `i18n` is one for the check of the translations,
+// and one with `guide` is one for the web guide.
 //
 // A test that cannot fail reads exactly like a test that passes, so run this
 // after changing component-check or the helpers it drives the game with, and
@@ -3901,6 +3902,70 @@ const FAULTS = [
     lint: true,
   },
   {
+    name: 'the ripples of the coast are forgotten where World 10 mirrors it',
+    because: /world 10: the ripples begin 0\.\d tiles ahead/,
+    file: 'src/scenes/overworld/terrain/paint.ts',
+    find: "  if (hasCoastWater(view.plan)) kinds.push('coast');\n",
+    put: '',
+    seenBy: '^land: the ripples',
+  },
+  {
+    name: 'every rock of the coast is worked out on each frame',
+    because: /world 6: \d+ tiles of rock are worked out and show nothing/,
+    file: 'src/scenes/overworld/terrain/materials/index.ts',
+    find: ' flatOn: hasCoastMark,',
+    put: '',
+    seenBy: '^land: the ripples',
+  },
+  {
+    name: 'a wall between two rocks is forgotten',
+    because: /world 6: \d+ tiles with something to show are left out/,
+    file: 'src/scenes/overworld/terrain/materials/coast.ts',
+    find: ' || wallBeyond(gx, gy) || wallLeft(gx, gy);',
+    put: ' || wallBeyond(gx, gy);',
+    seenBy: '^land: the ripples',
+  },
+  {
+    name: 'the score goes down under an attack in a panel',
+    because: /the score goes down \d+ times under higgsOscillation in a panel/,
+    file: 'src/ultraquantum/smallStage.ts',
+    find: ', shown: true }',
+    put: ' }',
+    seenBy: '^edition: the score under',
+  },
+  {
+    name: 'the score stays as it is under an ultraquantum attack in a fight',
+    because: /the score goes down 0 times under higgsOscillation in a fight/,
+    file: 'src/ultraquantum/sound.ts',
+    find: 'if (!stage.shown) music.duck',
+    put: 'if (stage.shown) music.duck',
+    seenBy: '^edition: the score under',
+  },
+  {
+    name: 'only the first layer of the night of the ending is stopped',
+    because: /tweens move something that is gone/,
+    file: 'src/ultraquantum/ending.ts',
+    find: 'for (const o of old) killTweensDeep(this, o);',
+    put: 'for (const o of old) this.tweens.killTweensOf(o);',
+    seenBy: '^edition: the morning of',
+  },
+  {
+    name: 'lint: an option brings the article of its prompt again',
+    because: /brings the article of its prompt again: "A vison"/,
+    file: 'src/data/quiz.ts',
+    find: "correct: 'Vison',",
+    put: "correct: 'A vison',",
+    lint: true,
+  },
+  {
+    name: 'i18n: the page of the moves has another word than the glossary',
+    because: /a word that the glossary rules out, and "isku"/,
+    file: 'src/i18n/fi/ui.json',
+    find: '"ISKUT"',
+    put: '"HYÖKKÄYKSET"',
+    i18n: true,
+  },
+  {
     name: 'lint: a heading has an arrow of code',
     because: /an arrow of code/,
     file: 'src/scenes/panels/feynman.ts',
@@ -4218,11 +4283,11 @@ function plant(fault, n) {
   return dir;
 }
 
-function run(dir, { seenBy: pattern, lint, guide, file }) {
+function run(dir, { seenBy: pattern, lint, i18n, guide, file }) {
   // A fault in the shape of one world is looked for in that world.
   const world = file.match(/generators\/world(\d+)\.ts$/)?.[1];
   return new Promise((resolve) => {
-    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : guide ? [path.join(dir, 'scripts/guide-web.mjs'), '--check'] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
+    const args = lint ? [path.join(dir, 'scripts/content-lint.mjs')] : i18n ? [path.join(dir, 'scripts/i18n.mjs'), '--check'] : guide ? [path.join(dir, 'scripts/guide-web.mjs'), '--check'] : pattern ? [path.join(here, 'component-check.mjs'), '--shards', '1', '--seed', '1', '--only', pattern] : [path.join(dir, 'scripts/mapgen-check.mjs')];
     const child = spawn(process.execPath, args, {
       env: { ...process.env, GAME_DIR: dir, QM_URL: '', QM_MAPS: '40', ...(world && { QM_WORLDS: world }) },
     });
@@ -4249,12 +4314,12 @@ async function worker() {
       continue;
     }
     const { code, out } = await run(dir, fault);
-    const reasons = [...out.matchAll(/^(?: {2}- |FAIL )(.*)$/gm)].map((m) => m[1]);
+    const reasons = [...out.matchAll(/^(?: {2}- |FAIL |fi: )(.*)$/gm)].map((m) => m[1]);
     const reason = reasons.find((r) => fault.because.test(r));
     if (code === 1 && reason) console.log(`seen    ${fault.name}\n          ${reason.slice(0, 200)}`);
     else {
       missed++;
-      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : fault.guide ? 'the web guide' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
+      console.log(`MISSED  ${fault.name} -- ${code === 0 ? `${fault.seenBy ?? (fault.lint ? 'content-lint' : fault.i18n ? 'the check of the translations' : fault.guide ? 'the web guide' : 'mapgen-check')} passed` : `it ended with code ${code} for another reason: ${(reasons[0] ?? out).slice(-300)}`}`);
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }

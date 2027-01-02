@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { music } from '../audio/music';
 import { fxGraphics, fxImage } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
@@ -14,7 +13,7 @@ import { PEN, paintPen } from './pen';
 import { paintRose } from './rose';
 import { SHAFT, ensureShaft } from './shaft';
 import { ARMS, paintArms } from './swirl';
-import { playBreathSfx, quantumCue } from './sound';
+import { dipScore, playBreathSfx, quantumCue } from './sound';
 import { lightOf } from './whirl';
 
 // The ultraquantum form of an attack: a white core in the colour of the
@@ -31,6 +30,8 @@ export interface Stage {
   scene: Phaser.Scene;
   // Lays something on the painted land, under the crystals and their shadows.
   onLand: <T extends Phaser.GameObjects.GameObject>(obj: T) => T;
+  // A demonstration in a panel and no cast, so the score stays as loud as it is (sound.ts's dipScore).
+  shown?: boolean;
 }
 
 export interface Cast {
@@ -173,7 +174,7 @@ export function playHiggs(stage: Stage, { from, to, color, level, onImpact, onCo
   const strikes = Array.from({ length: level + 1 }, (_, i) => GATHER_MS + FLIGHT_MS + i * REPEAT_MS);
   const last = strikes[level];
   const total = last + RINGING_MS;
-  music.duck(total);
+  dipScore(stage, total);
 
   const gather = new Fronts(stage, light, 4, onGround(origin.x, origin.y + GROUND_DROP), onGround(to.x, to.y + GROUND_DROP), 'ground');
   const spread = new Fronts(stage, light, 14, onGround(to.x, to.y + GROUND_DROP), onGround(origin.x, origin.y + GROUND_DROP), 'ground');
@@ -193,7 +194,7 @@ export function playHiggs(stage: Stage, { from, to, color, level, onImpact, onCo
   // Close to the one who attacks, along with the ball, and far back.
   moveCamera(scene, origin.x - 10, origin.y - 40, 1.4, GATHER_MS * 0.85);
   playBreathSfx(GATHER_MS + FLIGHT_MS);
-  const cue = quantumCue('swell', GATHER_MS + FLIGHT_MS);
+  const cue = quantumCue(stage, 'swell', GATHER_MS + FLIGHT_MS);
 
   timeline(
     scene,

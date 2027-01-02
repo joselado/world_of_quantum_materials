@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { music } from '../audio/music';
 import { fxImage, fxPlace } from '../art/attackFx';
 import { layFlat, placeAt } from '../art/attackAnalytics';
 import { GROUND_DROP } from '../art/attackShapes';
@@ -9,7 +8,7 @@ import { FIELD_H } from '../scenes/battle/hud';
 import { LitArena, clamp01, farX, outQuad, smooth, timeline, type Cast, type Stage } from './attacks';
 import { FAR_ZOOM, WIDE, moveCamera, returnCamera } from './camera';
 import { ARENA_VIEW, FAR_HALF, Fronts, NEAR_HALF, onGround } from './fronts';
-import { playClosingSfx, playMeetingSfx, playWhirlSfx, quantumCue } from './sound';
+import { dipScore, playClosingSfx, playMeetingSfx, playWhirlSfx, quantumCue } from './sound';
 import { Whirlpool } from './swirl';
 import { lightOf } from './whirl';
 
@@ -36,7 +35,7 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
   for (let i = 0; i <= level; i++) landings.push(i ? landings[i - 1] + NEXT_MS[i - 1] : FIRST);
   const last = landings[level];
   const total = last + FALLOUT_MS;
-  music.duck(total);
+  dipScore(stage, total);
 
   const origin = { x: from.x, y: from.y };
   const foot = to.y + GROUND_DROP;
@@ -66,7 +65,7 @@ export function playMaelstrom(stage: Stage, { from, to, color, level, onImpact, 
 
   moveCamera(scene, to.x - 30, to.y + 60, 1.25, NEAR_MS * 0.9);
   playWhirlSfx(last);
-  const cue = quantumCue('maelstrom', FIRST);
+  const cue = quantumCue(stage, 'maelstrom', FIRST);
 
   timeline(
     scene,
