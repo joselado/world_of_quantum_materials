@@ -1964,9 +1964,25 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.zoomTo(this.arenaZoom, ms, 'Sine.easeInOut', true);
   }
 
+  // The compound that The Adapted becomes after a hit of this class. It is drawn at the cast
+  // (resolveHit), so that its golem is painted while the attack is on its way, and not in the
+  // frame of the swap.
+  private formAgainst(moveClass: MoveClass): Material | null {
+    const hostTypes = typesHosting(moveClass);
+    // A quasiparticle that only the crystals of the edition host is answered with one of them.
+    const known = allCrystals().filter((m) => hostTypes.includes(m.type));
+    const hosts = known.length > 0 ? known : EDITION_CRYSTALS.filter((m) => hostTypes.includes(m.type));
+    const others = hosts.filter((m) => m.name !== this.adaptedAs);
+    return Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts) ?? null;
+  }
+
+  private paintFormAhead({ color, variant }: Material) {
+    paintBossAhead(this, color, variant, { learned: this.learned(), light: this.golemLight() });
+  }
+
   // World 10's rival transmutation (§5/§6, DESIGN.md) -- called from
   // resolveHit's checkEndOrContinue once per player attack that lands on a
-  // still-living Adapted (a whiffed Ultimate doesn't). Picks a new type at random from among
+  // still-living Adapted (a whiffed Ultimate doesn't). Picks (formAgainst) a new type at random from among
   // every MaterialType that genuinely hosts `moveClass` (typesHosting,
   // data/materials.ts's reverse MOVE_COMPATIBILITY lookup), then a real,
   // already-defined compound of that type from the full roster (allCrystals())
@@ -1988,19 +2004,13 @@ export class BattleScene extends Phaser.Scene {
   // glow effect's own exact runtime -- the reshape is a piece of information
   // the player has to take in ("which crystal am I fighting now"), so the hold
   // is sized for reading it rather than gated on the decoration finishing.
-  private transmuteAdapted(moveClass: MoveClass, onDone: () => void) {
-    const hostTypes = typesHosting(moveClass);
-    // A quasiparticle that only the crystals of the edition host is answered with one of them.
-    const known = allCrystals().filter((m) => hostTypes.includes(m.type));
-    const hosts = known.length > 0 ? known : EDITION_CRYSTALS.filter((m) => hostTypes.includes(m.type));
-    if (hosts.length === 0) {
+  private transmuteAdapted(moveClass: MoveClass, onDone: () => void, picked = this.formAgainst(moveClass)) {
+    if (!picked) {
       onDone();
       return;
     }
-    const others = hosts.filter((m) => m.name !== this.adaptedAs);
-    const picked = Phaser.Utils.Array.GetRandom(others.length > 0 ? others : hosts);
     const newForm: Material = { ...picked, name: this.wild.name };
-    paintBossAhead(this, newForm.color, newForm.variant, { learned: this.learned(), light: this.golemLight() });
+    this.paintFormAhead(newForm);
 
     this.playTransmuteGlow(() => {
       this.adaptedForm = newForm;
@@ -2986,6 +2996,8 @@ export class BattleScene extends Phaser.Scene {
       !whiff &&
       guard.has('fullReflection') &&
       Math.random() < pullToward(FULL_REFLECTION_CHANCE, 1, cloudHolds ? this.anomalousPullFor(defenderIsPlayer) : 0);
+    const nextForm = isPlayer && !whiff && (this.finaleStage === 1 || this.uq?.last?.adapts) ? this.formAgainst(effectiveClass) : undefined;
+    if (nextForm && dmg < this.opponentHp) this.paintFormAhead(nextForm);
     // The side this hit's damage actually lands on.
     const hitPlayer = reflected ? isPlayer : defenderIsPlayer;
 
@@ -3122,7 +3134,7 @@ export class BattleScene extends Phaser.Scene {
       }
       if (isPlayer && this.uq?.last?.asks(onDone)) return;
       if (isPlayer && (this.finaleStage === 1 || this.uq?.last?.adapts) && !whiff) {
-        this.transmuteAdapted(effectiveClass, onDone);
+        this.transmuteAdapted(effectiveClass, onDone, nextForm);
         return;
       }
       onDone();

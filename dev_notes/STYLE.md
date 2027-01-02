@@ -2598,7 +2598,7 @@ with a visible far end.
     (`makeBossCrystal` lists what blends normally and what adds in as few runs as it can). The
     painting takes about a tenth of a second at a display scale of 2 and happens when a scene is
     built. The one golem that appears in the middle of a fight, a form of The Adapted, is asked
-    for when its glow begins to rise and painted a few milliseconds a frame (`paintBossAhead`).
+    for at the cast of the attack that sets it off and painted a few milliseconds a frame (`paintBossAhead`).
     The last few atlases are kept, so the map, the gate panel and the battle show the same
     picture. Nothing about the look may move into the frame loop.
   Name label in

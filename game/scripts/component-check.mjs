@@ -2750,6 +2750,13 @@ async function runSuite(url, { list = false, names = null } = {}) {
         s['opponentHp'] = 99999;
         s['updateBars']();
         window.__afPrev = s['adaptedForm'];
+        // The golem of the next form is painted from the cast on, before the hit has landed.
+        window.__afPaint = null;
+        s['paintFormAhead'] = function (form) {
+          window.__afPaint ??= { color: form.color, landed: s['opponentHp'] < 99999 };
+          delete s['paintFormAhead'];
+          s['paintFormAhead'](form);
+        };
       });
 
       await page.evaluate((m) => window.__game.scene.getScene('Battle')['playerAttack'](m), moveId);
@@ -2787,6 +2794,8 @@ async function runSuite(url, { list = false, names = null } = {}) {
             // what tells one swap's result from the next.
             name: s && s['adaptedForm'] ? s['adaptedForm'].type : null,
             plate: !!(s && s['opponentPlate']),
+            paint: window.__afPaint,
+            color: s?.['adaptedForm']?.color,
           };
         });
         stalledPolls = i > 0 && st.frame === prevFrame ? stalledPolls + 1 : 0;
@@ -2803,6 +2812,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
       }
       if (!swapped) return { pass: false, detail: `${moveId}: swap ${swap}: transmute never fired -- forms so far ${JSON.stringify(names)}` };
       if (!swapped.plate) return { pass: false, detail: `${moveId}: swap ${swap}: opponent nameplate missing after the rebuild` };
+      if (swapped.paint?.landed !== false || swapped.paint.color !== swapped.color) return { pass: false, detail: `${moveId}: swap ${swap}: the golem of the next form is not painted while the attack flies, ${JSON.stringify(swapped.paint)}` };
       names.push(swapped.name);
     }
 

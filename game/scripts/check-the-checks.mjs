@@ -30,6 +30,14 @@ import { GAME_DIR, tempDir } from './lib/harness.mjs';
 
 const FAULTS = [
   {
+    name: 'the next form of The Adapted is painted once it is hit',
+    because: /not painted while the attack flies/,
+    file: 'src/scenes/BattleScene.ts',
+    find: 'if (nextForm && dmg < this.opponentHp) this.paintFormAhead(nextForm);',
+    put: '',
+    seenBy: '^adapted transmute via tunnelStrike',
+  },
+  {
     name: 'every name of a world is made as it opens',
     because: /tiles away is made, and nobody can read it there/,
     file: 'src/scenes/OverworldScene.ts',
