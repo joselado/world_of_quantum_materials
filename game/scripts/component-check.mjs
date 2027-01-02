@@ -12878,6 +12878,48 @@ async function runSuite(url, { list = false, names = null } = {}) {
     }, shape);
   }
 
+  // The crystal in the row of the current form sparkles for as long as the page stands, and
+  // turning to the other page takes that with it.
+  async function testPagesOfStats() {
+    return onPhone(async () => {
+      await page.evaluate(async () => {
+        localStorage.clear();
+        const { switchEdition } = await import('/src/data/edition.ts');
+        const { finishedOriginal } = await import('/src/ultraquantum/start.ts');
+        await switchEdition(true);
+        for (const [key, value] of Object.entries(finishedOriginal())) window.__game.registry.set(key, value);
+      });
+      await jumpToScene('Hub');
+      if (!(await waitScene('Hub'))) return { pass: false, detail: 'the Lab never opened' };
+      await settle(4);
+      const turn = async (to) => {
+        await page.evaluate(async (to) => {
+          const { showStatsPanel } = await import('/src/scenes/panels/hubStations.ts');
+          const hub = window.__game.scene.getScene('Hub');
+          if (to === 'open') return showStatsPanel(hub);
+          const walk = (list) => list.flatMap((o) => [o, ...(o.list ? walk(o.list) : [])]);
+          walk(hub.dialogueContainer.list).find((o) => o.text === to && o.input?.enabled).emit('pointerdown', hub.input.activePointer);
+        }, to);
+        await settle(2);
+        await game.pressable(page);
+        return page.evaluate(() => {
+          const hub = window.__game.scene.getScene('Hub');
+          return { tweens: hub.tweens.getTweens().length, counter: hub.tokenText.visible };
+        });
+      };
+      await page.evaluate(() => window.__game.scene.getScene('Hub').closeDialogue());
+      const before = await turn('open');
+      let now = before;
+      for (let i = 0; i < 6; i++) {
+        await turn('Essences');
+        now = await turn('Attributes');
+      }
+      if (now.tweens > before.tweens) return { pass: false, detail: `after six turns of the page ${now.tweens} tweens run, and ${before.tweens} at the start` };
+      if (!before.counter || !now.counter) return { pass: false, detail: 'the counter is not over the Stats' };
+      return { pass: true, detail: `${now.tweens} tweens before and after six turns of the page` };
+    });
+  }
+
   // A walked world fills up again, one thing for each that went: on any of the tiles that
   // suit it, each as likely as the others, with the way through left open, and without
   // measuring the whole map for it.
@@ -14218,6 +14260,7 @@ async function runSuite(url, { list = false, names = null } = {}) {
   add('edition: a paid question on a phone', testPaidQuestion);
   add('edition: the plates of a paid question on a phone', () => testPlatesOfAPaidQuestion(PHONE));
   add('edition: the plates of a paid question on a tablet', () => testPlatesOfAPaidQuestion(TABLET));
+  add('edition: the pages of the Stats leave nothing behind', testPagesOfStats);
   add('edition: the trial fight', testTrialFight);
   add('edition: the life of the state is told', testLifeInTheState);
   add('edition: the Power in the menu is the damage', testPowerIsDamage);

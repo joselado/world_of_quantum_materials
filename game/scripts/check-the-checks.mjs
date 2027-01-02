@@ -2435,6 +2435,14 @@ const FAULTS = [
     seenBy: '^edition: the plates of a paid question on a phone',
   },
   {
+    name: 'a page of the Stats leaves its sparkles running',
+    because: /after six turns of the page/,
+    file: 'src/scenes/panels/hubStations.ts',
+    find: '  destroyPanel(scene);\n\n  const panelWidth = 600;',
+    put: '  scene.dialogueContainer?.destroy(true);\n\n  const panelWidth = 600;',
+    seenBy: '^edition: the pages of the Stats',
+  },
+  {
     name: 'a pick draws every row',
     because: /a pick draws its \d+ rows/,
     file: 'src/scenes/panels/listDetail.ts',
