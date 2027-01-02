@@ -455,7 +455,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
     // insulator that graphene on hBN can become is session 4's.
     {
       prompt: 'What structurally distinguishes a metal from a semiconductor?',
-      correct: "A metal's band is only partially filled, so it can carry a plasmon a gapped semiconductor cannot",
+      correct: 'A metal has a partially filled band, while a semiconductor has a gap above its filled bands',
       incorrect: 'A metal simply has a wider band gap than a semiconductor',
     },
     {
@@ -1679,7 +1679,7 @@ export const WORLD_QUESTIONS: Record<number, MaterialQuestion[]> = {
       incorrect: 'A perturbation that only acts in momentum space',
     },
     {
-      prompt: 'Whether a local defect preserves or breaks time-reversal symmetry is decided by...',
+      prompt: 'A local defect adds an onsite term to a model with one orbital per site. Whether this term preserves or breaks time-reversal symmetry is decided by...',
       correct: 'Whether it distinguishes spin up from spin down',
       incorrect: "Whether it breaks the lattice's translational symmetry",
     },
@@ -2012,12 +2012,12 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
       incorrect: 'Is uniform and nonzero throughout the whole sample',
     },
     {
-      prompt: 'A Haldane-type zero-field Chern insulator and the ordinary field-driven quantum Hall state are...',
+      prompt: 'A Haldane-type zero-field Chern insulator and a field-driven integer quantum Hall state with the same Chern number are...',
       correct: 'Adiabatically connected and in the same topological phase',
       incorrect: 'Fundamentally distinct phases separated by a phase transition',
     },
     {
-      prompt: 'Besides moire materials like twisted MoTe₂, which real material realizes a zero-field quantized Hall conductance through genuine magnetism rather than a lattice pseudo-field?',
+      prompt: 'Besides moiré materials like twisted MoTe₂, in which real material has a quantized Hall conductance been measured with no magnetic field?',
       correct: 'Chromium-doped (Bi,Sb)₂Te₃',
       incorrect: 'Pure, undoped bulk bismuth selenide (Bi₂Se₃)',
     },
@@ -2251,7 +2251,7 @@ export const MATERIAL_QUESTIONS: Record<string, MaterialQuestion[]> = {
 
   'Rhombohedral Pentalayer Graphene/hBN Moiré': [
     {
-      prompt: 'What made the 2023-2024 pentalayer graphene/hBN result significant compared to earlier fractional quantum Hall observations?',
+      prompt: 'What made the 2023-2024 pentalayer graphene/hBN result significant compared to the fractional quantum Hall states of Landau levels?',
       correct: 'It showed fractionally quantized Hall plateaus with no applied magnetic field at all',
       incorrect: 'It required the strongest magnetic field ever applied in a lab',
     },
