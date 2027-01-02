@@ -92,7 +92,7 @@ export interface RoadNotes {
 }
 
 // The pages of one world of the road, under `farEdge`, its line at the far edge. Each is seen once in a quantum epoch, and stands
-// in the notebook from then on.
+// in the notebook from the moment its line can be read.
 export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser.GameObjects.Text): RoadNotes {
   const { registry } = scene.game;
   let open: { steps: number; since: number; page: Page; card: Phaser.GameObjects.Container; words: Phaser.GameObjects.Text; under: Phaser.GameObjects.Text } | null = null;
@@ -105,7 +105,9 @@ export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser
     const under = scene.add
       .text(0, 0, page.under, { fontSize: `${notePx(scene, 11, 1.3)}px`, color: '#e8e6ff', backgroundColor: 'rgba(10,8,34,0.6)', padding: { x: 8, y: 3 }, align: 'center' })
       .setOrigin(0.5, 0);
-    const tall = Math.max(66, scene.make.text({ style: { ...words.style.toJSON(), wordWrap: { width: PAPER_W - 60 } }, text: tr(page.later?.words ?? page.words), add: false }).height + 40);
+    const longest = scene.make.text({ style: { ...words.style.toJSON(), wordWrap: { width: PAPER_W - 60 } }, text: tr(page.later?.words ?? page.words), add: false });
+    const tall = Math.max(66, longest.height + 40);
+    longest.destroy();
     const sheet = scene.add.image(0, 0, PAPER).setDisplaySize(PAPER_W, tall);
     under.setY(tall / 2 + 2);
     const y = Math.max(page.y, farEdge.getBounds().bottom + UNDER_LINE + tall / 2);
@@ -120,10 +122,13 @@ export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser
     scene.tweens.add({ targets: card, alpha: 0, y: '-=8', duration: 700, ease: 'Sine.easeIn', onComplete: () => card.destroy() });
   };
 
-  const once = (id: string, page: () => Page) => {
+  // A page whose line comes later is told when the line stands on it. One who leaves the world
+  // before that finds the empty page again.
+  const once = (id: string, pageOf: () => Page) => {
     if (wasTold(registry, id)) return;
-    markTold(registry, id);
-    show(page());
+    const page = pageOf();
+    if (!page.later) markTold(registry, id);
+    show(page);
   };
 
   return {
@@ -138,6 +143,7 @@ export function layRoadNotes(scene: Phaser.Scene, world: number, farEdge: Phaser
           open.steps = 0;
           open.since = scene.time.now;
           open.page = { ...open.page, later: undefined };
+          markTold(registry, noteTold(world, progressOf(registry).epoch));
         } else if (!later && open.steps >= READ_STEPS && scene.time.now - open.since > READ_MS) leave();
         return;
       }

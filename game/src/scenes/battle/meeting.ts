@@ -97,7 +97,8 @@ export function playMeeting(stage: MeetingStage, meeting: Meeting): () => void {
     over = true;
     panel?.destroy(true);
     armPressGrace();
-    scene.tweens.killTweensOf([view, dark, glow, boss, player]);
+    // Not those of the player, which are the hovering of its crystal.
+    scene.tweens.killTweensOf([view, dark, glow, boss]);
     playEncounterSfx();
     stage.breaks();
     cam.shake(260, 0.004);
