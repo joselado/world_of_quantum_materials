@@ -232,7 +232,9 @@ room. Every guardian that you have met floats in the room, and a click on one
 opens their panel. The game saves as you play, so there is no save button.
 
 - **The door** leads back out to the world that you were walking last. It is the
-  wide button with a road on it, in the colors of that world.
+  wide button with a road on it, in the colors of that world. After you have
+  closed the game or gone back to the title screen, it leads to the start of the
+  farthest world that is open to you, and in Superposition Mode to World 1.
 - **Qumatex** is an index of every crystal in the game, with a note on the real
   physics behind each one. You can sort it by type. What you have not found yet
   shows as "???". After your first win over a crystal the end of the battle says
@@ -355,6 +357,7 @@ are much stronger than the ones that you know.
 **How to get there.** Press Ctrl+Alt+U on the title screen, and the same keys
 bring you back. On a phone or a tablet add `?ultraquantum` to the address of the
 game. Then open Bloch's panel in the Lab, press Ultraworlds, and travel to World 1.
+In Story Mode he is in the Lab once you have met him in World 2.
 
 Both versions share one run, so your crystal, your moves, your stats and your
 qumatessence come with you, and nothing of the original road is lost. It is best
@@ -435,14 +438,15 @@ now.
   often as you like, and it applies from your next battle.
 - **Enemy Density.** Low, Normal, High, or Very High. It sets how many wild
   crystals a world holds at once, and so also how many come back after you have
-  fought them. It takes effect the next time that you enter a world.
+  fought them. It takes effect on the next map. The door of the Lab leads back to
+  the map that you left, and that one stays as it is.
 - **World Size.** Nano, Meso, or Macro. Every world keeps its own shape and
   changes how big it is. Macro roads are three times as wide and three times as
   long, and Nano ones are a short walk through the same place. Crystals and
   qumatessence are spread at the same rate either way, so a bigger world holds
   more of both. A battle zooms into the place where you stand, and the smaller
-  the world, the larger the land around you. It takes effect the next time that
-  you enter a world.
+  the world, the larger the land around you. It takes effect on the next map, as
+  for the Enemy Density.
 
 **Story.**
 

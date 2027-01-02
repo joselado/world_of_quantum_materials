@@ -182,9 +182,11 @@ your levels, passives, clouds or impurities. Its bar is as large as your own.
 
 When that falls comes The Quantum Adapted, a lit smoke that answers as a
 different real compound every round. The log names it before you choose, and it
-throws an ordinary attack whose quasiparticle your own crystal cannot host. Your
-HP is filled again between the three. If you lose at any of them, the next try
-starts from the first.
+throws an ordinary attack whose quasiparticle your own crystal cannot host. In the
+second epoch it also throws Analytic attacks. In the third one, where
+Superposition Mode begins, each of its attacks is an Ultimate, and its bar is
+eight times as long as that of The Adapted. Your HP is filled again between the
+three. If you lose at any of them, the next try starts from the first.
 <!-- SPOILER END -->
 
 <!-- GENERATED:RIVALS_TABLE START -->

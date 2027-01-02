@@ -68,15 +68,16 @@ stand in the water behind the map of the worlds, at the end of World 10. In the
 second a mountain is half out of the sea, and in the third a path leads over the
 water to the portal in its face. Walk into it, or press "Go to the Ultraworlds"
 at the map, and you come out where you once woke up, at the shore of the first
-Ultraworld. The door of the Lab always leads back to where you stood, on both
-roads.
+Ultraworld. The door of the Lab leads back to where you stood, on both roads,
+until you close the game or go back to the title screen.
 
 In the edition Bloch has two buttons over his map. **Worlds** is the road that
 you know, and **Ultraworlds** is the second one. When you travel to a world you
 walk on that road, and the other one waits as you left it. World 1 of the other
 road is always free. A world that you have paid for at Bloch is free on both.
-Bloch leads to the Ultraworlds from any save, also from a young one, but the
-crystals there are much too strong for a run that has just begun.
+In Story Mode you meet Bloch halfway through World 2, and from then on he leads
+to the Ultraworlds from any save, also from a young one. The crystals there are
+much too strong for a run that has just begun.
 
 ## The road through an Ultraworld
 
