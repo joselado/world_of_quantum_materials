@@ -659,9 +659,9 @@ regardless. It always checks this checkout in full: `QM_URL`, `GAME_DIR` and the
 
 **`scripts/box.sh <command>`** runs whatever opens browsers with at most 5 GB, and at most two
 such runs at a time on the whole computer, whichever worktree they come from. It closes every
-browser the run leaves behind, also when the run is stopped. In it the gate runs
-with `-- --shards 2`, which takes about a quarter of an hour. `--alone` takes both places, for a
-measurement of time. The skill `publish-game` is the way from a finished round to both published
+browser the run leaves behind, also when the run is stopped. `--alone` takes both
+places and 9 GB, for a measurement of time and for the gate, which needs 6 to 7 GB there with `-- --shards 2` and
+takes about a quarter of an hour. A run that reaches the limit is ended with exit 143. The skill `publish-game` is the way from a finished round to both published
 branches.
 
 The scripts that need a browser share modules in `game/scripts/lib/`:

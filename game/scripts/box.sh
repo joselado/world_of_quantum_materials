@@ -5,13 +5,15 @@
 #
 #   scripts/box.sh npm run component-check -- --only music
 #   scripts/box.sh --alone node measure.mjs    both places, for a measurement of time
+#   scripts/box.sh --alone npm run gate        and for the whole gate, which needs 6 to 7 GB
 #
-# A command that is given --alone has no other box beside it. It says nothing about the
+# A command that is given --alone has no other box beside it and the memory of both. It says nothing about the
 # other programs of this computer, so look at `uptime` as well.
 places="${XDG_RUNTIME_DIR:-/tmp}/qwm-box-$(id -u)"
 mkdir -p "$places"
 alone=
-if [ "$1" = --alone ]; then alone=1; shift; fi
+memory=5G
+if [ "$1" = --alone ]; then alone=1; memory=9G; shift; fi
 if [ $# -eq 0 ]; then echo "usage: box.sh [--alone] <command>..." >&2; exit 2; fi
 
 # Chrome asks the session bus for a place of its own, outside the box, so it gets no bus.
@@ -27,7 +29,7 @@ boxed() {
   empty() { systemctl --user stop "$unit.scope" 2>/dev/null; }
   trap 'empty; exit 143' TERM
   trap 'empty; exit 130' INT
-  systemd-run --user --scope -q --unit="$unit" -p MemoryMax=5G -p MemorySwapMax=1G -- \
+  systemd-run --user --scope -q --unit="$unit" -p MemoryMax=$memory -p MemorySwapMax=1G -- \
     env DBUS_SESSION_BUS_ADDRESS=disabled: "$@" 8>&- 9>&- &
   wait $!
   code=$?
